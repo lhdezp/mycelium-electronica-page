@@ -1,0 +1,37 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { requirePermission, canWriteLocation } from "@/lib/auth-helpers";
+import { adjustStock } from "@/lib/inventory";
+
+export async function adjustInventoryAction(formData: FormData) {
+  const user = await requirePermission("INVENTORY_WRITE");
+
+  const locationId = String(formData.get("locationId") ?? "");
+  const itemId = String(formData.get("itemId") ?? "");
+  const quantity = Math.trunc(Number(formData.get("quantity") ?? 0) || 0);
+  const reason = String(formData.get("reason") ?? "").trim() || null;
+  const mode = String(formData.get("mode") ?? "set");
+
+  if (!locationId || !itemId) return;
+  if (!canWriteLocation(user, locationId)) {
+    throw new Error("No tenés permiso de escritura en esta sede.");
+  }
+
+  const item = await db.catalogItem.findUnique({ where: { id: itemId } });
+  if (!item) return;
+
+  await adjustStock({
+    locationId,
+    itemId,
+    userId: user.id,
+    quantity,
+    absolute: mode === "set",
+    type: mode === "set" ? "ADJUSTMENT" : "ADJUSTMENT",
+    reason: reason ?? (mode === "set" ? "Ajuste manual de inventario" : "Movimiento manual"),
+  });
+
+  revalidatePath("/admin/inventario");
+  revalidatePath("/admin");
+}

@@ -1,0 +1,65 @@
+import "server-only";
+import { db } from "@/lib/db";
+import { bestDiscountFor, type DiscountWithItems } from "@/lib/discounts";
+import { formatMoney } from "@/lib/money";
+
+export type CatalogContext = {
+  text: string;
+  itemCount: number;
+};
+
+export async function buildCatalogContext(currency = "ARS"): Promise<CatalogContext> {
+  const now = new Date();
+  const [items, groups] = await Promise.all([
+    db.catalogItem.findMany({
+      where: { isActive: true, category: { isActive: true } },
+      include: {
+        category: true,
+        inventory: { where: { location: { isActive: true } } },
+      },
+      orderBy: [{ kind: "asc" }, { name: "asc" }],
+      take: 120,
+    }),
+    db.discountGroup.findMany({
+      where: {
+        isActive: true,
+        OR: [{ startsAt: null }, { startsAt: { lte: now } }],
+        AND: [{ OR: [{ endsAt: null }, { endsAt: { gte: now } }] }],
+      },
+      include: { items: true },
+      orderBy: { priority: "desc" },
+    }) as Promise<DiscountWithItems[]>,
+  ]);
+
+  const byCategory = new Map<string, string[]>();
+
+  for (const item of items) {
+    const stock = item.inventory.reduce((sum, entry) => sum + entry.quantity, 0);
+    const discount = bestDiscountFor(item.id, item.priceCents, 1, groups);
+    const finalPrice = Math.max(0, item.priceCents - (discount?.amountCents ?? 0));
+    const availability =
+      item.kind === "SERVICE" ? "se coordina turno" : stock > 0 ? `stock ${stock}` : "sin stock";
+
+    const line = [
+      `- ${item.name} (${item.kind === "SERVICE" ? "servicio" : "producto"}, SKU ${item.sku})`,
+      `precio ${formatMoney(finalPrice, currency)}`,
+      discount ? `con descuento "${discount.name}"` : null,
+      item.durationMinutes ? `duración ${item.durationMinutes} min` : null,
+      item.warrantyDays ? `garantía ${item.warrantyDays} días` : null,
+      availability,
+      item.description ? `descripción: ${item.description.slice(0, 180)}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    const list = byCategory.get(item.category.name) ?? [];
+    list.push(line);
+    byCategory.set(item.category.name, list);
+  }
+
+  const text = Array.from(byCategory.entries())
+    .map(([category, lines]) => `### ${category}\n${lines.join("\n")}`)
+    .join("\n\n");
+
+  return { text, itemCount: items.length };
+}

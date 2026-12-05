@@ -1,0 +1,47 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { SiteHeader } from "@/components/layout/site-header";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { CartDrawer } from "@/components/cart/cart-drawer";
+import { ChatWidget } from "@/components/chat/chat-widget";
+import { PwaRegister } from "@/components/pwa/pwa-register";
+
+export type ChromeSettings = {
+  businessName: string;
+  tagline: string;
+  whatsapp: string;
+  email: string;
+  facebookUrl: string;
+  instagramUrl: string | null;
+  address: string | null;
+  hours: string | null;
+  aiEnabled: boolean;
+};
+
+export function SiteChrome({
+  children,
+  settings,
+}: {
+  children: React.ReactNode;
+  settings: ChromeSettings;
+}) {
+  const pathname = usePathname();
+  const isAdmin = pathname.startsWith("/admin");
+  const isLogin = pathname.startsWith("/login");
+
+  if (isAdmin || isLogin) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader settings={settings} />
+      <main className="flex-1">{children}</main>
+      <SiteFooter settings={settings} />
+      <CartDrawer />
+      <ChatWidget settings={settings} />
+      <PwaRegister />
+    </div>
+  );
+}

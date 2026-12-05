@@ -1,0 +1,249 @@
+import Link from "next/link";
+import { AlertTriangle, Boxes, History } from "lucide-react";
+import { db } from "@/lib/db";
+import { requirePermission, can, canWriteLocation } from "@/lib/auth-helpers";
+import { PageHeader, EmptyState } from "@/components/admin/shared";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { adjustInventoryAction } from "@/app/admin/inventario/actions";
+import { cn } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export default async function InventoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ location?: string }>;
+}) {
+  const user = await requirePermission("INVENTORY_READ");
+  const { location: locationParam } = await searchParams;
+
+  const locations =
+    user.role === "ADMIN"
+      ? await db.location.findMany({ where: { isActive: true }, orderBy: { name: "asc" } })
+      : await db.location.findMany({
+          where: { isActive: true, userAccess: { some: { userId: user.id } } },
+          orderBy: { name: "asc" },
+        });
+
+  if (locations.length === 0) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Inventario" />
+        <EmptyState
+          title="No tenés sedes asignadas"
+          description="Pedile a un administrador que te asigne al menos una sede para operar inventario y ventas."
+        />
+      </div>
+    );
+  }
+
+  const selected =
+    locations.find((entry) => entry.id === locationParam) ?? locations[0];
+  const canWrite =
+    can(user, "INVENTORY_WRITE") && canWriteLocation(user, selected.id);
+
+  const [products, movements] = await Promise.all([
+    db.catalogItem.findMany({
+      where: { kind: "PRODUCT", isActive: true },
+      include: { inventory: { where: { locationId: selected.id } } },
+      orderBy: { name: "asc" },
+    }),
+    db.stockMovement.findMany({
+      where: { locationId: selected.id },
+      include: { item: true, user: true },
+      orderBy: { createdAt: "desc" },
+      take: 15,
+    }),
+  ]);
+
+  const totalUnits = products.reduce(
+    (sum, item) => sum + (item.inventory[0]?.quantity ?? 0),
+    0,
+  );
+  const lowCount = products.filter((item) => {
+    const entry = item.inventory[0];
+    return entry && entry.quantity <= entry.minQuantity;
+  }).length;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Inventario"
+        description="Stock por sede. Cada ajuste queda registrado con usuario, motivo y fecha."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {locations.map((entry) => (
+              <Link
+                key={entry.id}
+                href={`/admin/inventario?location=${entry.id}`}
+                className={cn(
+                  "inline-flex h-9 items-center rounded-lg border px-3 text-xs font-bold",
+                  entry.id === selected.id
+                    ? "border-brand-blue bg-brand-blue text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-brand-blue hover:text-brand-blue",
+                )}
+              >
+                {entry.name}
+              </Link>
+            ))}
+          </div>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+            Productos
+          </p>
+          <p className="mt-2 text-2xl font-extrabold text-brand-navy">{products.length}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+            Unidades en sede
+          </p>
+          <p className="mt-2 text-2xl font-extrabold text-brand-navy">{totalUnits}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+            Bajo mínimo
+          </p>
+          <p className="mt-2 text-2xl font-extrabold text-amber-600">{lowCount}</p>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <div className="flex items-center gap-2">
+            <Boxes className="h-4 w-4 text-brand-blue" />
+            <h2 className="text-sm font-extrabold text-brand-navy">{selected.name}</h2>
+          </div>
+          {!canWrite ? (
+            <Badge tone="amber">Solo lectura</Badge>
+          ) : (
+            <Badge tone="green">Puede ajustar</Badge>
+          )}
+        </div>
+
+        {products.length === 0 ? (
+          <div className="px-5 py-10 text-center text-sm text-slate-500">
+            No hay productos activos para inventariar.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-sm">
+              <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-bold">Producto</th>
+                  <th className="px-4 py-3 font-bold">Stock</th>
+                  <th className="px-4 py-3 font-bold">Mínimo</th>
+                  <th className="px-4 py-3 font-bold">Ajuste</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {products.map((item) => {
+                  const entry = item.inventory[0];
+                  const quantity = entry?.quantity ?? 0;
+                  const minQuantity = entry?.minQuantity ?? 0;
+                  const low = quantity <= minQuantity;
+                  return (
+                    <tr key={item.id} className="align-top hover:bg-slate-50/60">
+                      <td className="px-4 py-3">
+                        <p className="font-bold text-brand-navy">{item.name}</p>
+                        <p className="text-[11px] text-slate-400">{item.sku}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold",
+                            low ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-700",
+                          )}
+                        >
+                          {low ? <AlertTriangle className="h-3 w-3" /> : null}
+                          {quantity}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{minQuantity}</td>
+                      <td className="px-4 py-3">
+                        {canWrite ? (
+                          <form action={adjustInventoryAction} className="flex flex-wrap items-center gap-2">
+                            <input type="hidden" name="locationId" value={selected.id} />
+                            <input type="hidden" name="itemId" value={item.id} />
+                            <select
+                              name="mode"
+                              className="h-9 rounded-lg border border-slate-200 px-2 text-xs"
+                              defaultValue="set"
+                              aria-label="Modo"
+                            >
+                              <option value="set">Fijar</option>
+                              <option value="delta">Sumar/restar</option>
+                            </select>
+                            <Input
+                              name="quantity"
+                              type="number"
+                              defaultValue={quantity}
+                              className="h-9 w-24"
+                              aria-label="Cantidad"
+                            />
+                            <Input
+                              name="reason"
+                              placeholder="Motivo"
+                              className="h-9 w-36"
+                              aria-label="Motivo"
+                            />
+                            <Button type="submit" size="sm">
+                              Aplicar
+                            </Button>
+                          </form>
+                        ) : (
+                          <span className="text-xs text-slate-400">Sin permiso de escritura</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white">
+        <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-4">
+          <History className="h-4 w-4 text-brand-blue" />
+          <h2 className="text-sm font-extrabold text-brand-navy">Últimos movimientos</h2>
+        </div>
+        {movements.length === 0 ? (
+          <div className="px-5 py-8 text-center text-sm text-slate-500">
+            Todavía no hay movimientos en esta sede.
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {movements.map((movement) => (
+              <li key={movement.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-brand-navy">
+                    {movement.item.name}{" "}
+                    <span className={movement.quantity >= 0 ? "text-emerald-600" : "text-red-600"}>
+                      ({movement.quantity >= 0 ? "+" : ""}
+                      {movement.quantity})
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    {movement.type} · {movement.user.name} ·{" "}
+                    {new Intl.DateTimeFormat("es-AR", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    }).format(movement.createdAt)}
+                    {movement.reason ? ` · ${movement.reason}` : ""}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,162 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import bcrypt from "bcryptjs";
+import { db } from "@/lib/db";
+import { requirePermission } from "@/lib/auth-helpers";
+
+const PERMISSIONS = [
+  "CATALOG_READ",
+  "CATALOG_WRITE",
+  "SALES_READ",
+  "SALES_WRITE",
+  "INVENTORY_READ",
+  "INVENTORY_WRITE",
+  "REPORTS_READ",
+  "AI_USE",
+  "IMAGES_GENERATE",
+  "SOCIAL_GENERATE",
+  "USERS_MANAGE",
+  "LOCATIONS_MANAGE",
+  "SETTINGS_MANAGE",
+  "AI_CONFIG_MANAGE",
+] as const;
+
+type PermissionValue = (typeof PERMISSIONS)[number];
+
+function parsePermissions(formData: FormData): PermissionValue[] {
+  const values = formData.getAll("permissions").map(String);
+  return PERMISSIONS.filter((permission) => values.includes(permission));
+}
+
+export async function createUserAction(formData: FormData) {
+  const admin = await requirePermission("USERS_MANAGE");
+
+  const name = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const role = String(formData.get("role") ?? "WORKER") as "ADMIN" | "WORKER";
+
+  if (name.length < 2 || !email || password.length < 8) return;
+
+  const exists = await db.user.findUnique({ where: { email } });
+  if (exists) return;
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const permissions = parsePermissions(formData);
+
+  const created = await db.user.create({
+    data: {
+      name,
+      email,
+      passwordHash,
+      role,
+      permissions: { create: permissions.map((permission) => ({ permission })) },
+    },
+  });
+
+  const locationIds = formData.getAll("locationIds").map(String).filter(Boolean);
+  if (locationIds.length > 0) {
+    await db.locationAccess.createMany({
+      data: locationIds.map((locationId) => ({
+        userId: created.id,
+        locationId,
+        canWrite: formData.get(`write:${locationId}`) === "on",
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  await db.auditLog.create({
+    data: {
+      userId: admin.id,
+      action: "USER_CREATE",
+      entity: "User",
+      entityId: created.id,
+      after: { email: created.email, role: created.role },
+    },
+  });
+
+  revalidatePath("/admin/usuarios");
+}
+
+export async function updateUserAction(formData: FormData) {
+  const admin = await requirePermission("USERS_MANAGE");
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+
+  const target = await db.user.findUnique({ where: { id } });
+  if (!target) return;
+
+  const name = String(formData.get("name") ?? "").trim();
+  const role = String(formData.get("role") ?? target.role) as "ADMIN" | "WORKER";
+  const isActive = formData.get("isActive") === "on";
+  const password = String(formData.get("password") ?? "");
+
+  if (name.length < 2) return;
+  if (id === admin.id && (!isActive || role !== "ADMIN")) return;
+
+  await db.user.update({
+    where: { id },
+    data: {
+      name,
+      role,
+      isActive,
+      ...(password.length >= 8 ? { passwordHash: await bcrypt.hash(password, 12) } : {}),
+    },
+  });
+
+  const permissions = parsePermissions(formData);
+  await db.userPermission.deleteMany({ where: { userId: id } });
+  if (permissions.length > 0) {
+    await db.userPermission.createMany({
+      data: permissions.map((permission) => ({ userId: id, permission })),
+      skipDuplicates: true,
+    });
+  }
+
+  const locationIds = formData.getAll("locationIds").map(String).filter(Boolean);
+  await db.locationAccess.deleteMany({ where: { userId: id } });
+  if (locationIds.length > 0) {
+    await db.locationAccess.createMany({
+      data: locationIds.map((locationId) => ({
+        userId: id,
+        locationId,
+        canWrite: formData.get(`write:${locationId}`) === "on",
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  await db.auditLog.create({
+    data: {
+      userId: admin.id,
+      action: "USER_UPDATE",
+      entity: "User",
+      entityId: id,
+      after: { name, role, isActive, permissions },
+    },
+  });
+
+  revalidatePath("/admin/usuarios");
+}
+
+export async function deleteUserAction(formData: FormData) {
+  const admin = await requirePermission("USERS_MANAGE");
+  const id = String(formData.get("id") ?? "");
+  if (!id || id === admin.id) return;
+
+  await db.user.update({ where: { id }, data: { isActive: false } });
+
+  await db.auditLog.create({
+    data: {
+      userId: admin.id,
+      action: "USER_DEACTIVATE",
+      entity: "User",
+      entityId: id,
+    },
+  });
+
+  revalidatePath("/admin/usuarios");
+}

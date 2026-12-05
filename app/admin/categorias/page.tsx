@@ -1,0 +1,125 @@
+import { db } from "@/lib/db";
+import { requirePermission, can } from "@/lib/auth-helpers";
+import { PageHeader } from "@/components/admin/shared";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { saveCategoryAction, deleteCategoryAction } from "@/app/admin/categorias/actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function CategoriesPage() {
+  const user = await requirePermission("CATALOG_READ");
+  const canWrite = can(user, "CATALOG_WRITE");
+
+  const categories = await db.category.findMany({
+    include: { _count: { select: { items: true } } },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Categorías"
+        description="Agrupá productos y servicios. El orden se usa en los filtros del catálogo público."
+      />
+
+      {canWrite ? (
+        <form
+          action={saveCategoryAction}
+          className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          <div className="lg:col-span-2">
+            <Label htmlFor="name">Nueva categoría</Label>
+            <Input id="name" name="name" required placeholder="Ej: Reparación" />
+          </div>
+          <div>
+            <Label htmlFor="sortOrder">Orden</Label>
+            <Input id="sortOrder" name="sortOrder" type="number" defaultValue={0} />
+          </div>
+          <div className="flex items-end">
+            <Button type="submit" className="w-full">
+              Agregar
+            </Button>
+          </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <Label htmlFor="description">Descripción (opcional)</Label>
+            <Input id="description" name="description" placeholder="Texto breve para el catálogo" />
+          </div>
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 lg:col-span-4">
+            <input type="checkbox" name="isActive" defaultChecked className="h-4 w-4" />
+            Visible en el catálogo
+          </label>
+        </form>
+      ) : null}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {categories.map((category) => (
+          <div key={category.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-base font-extrabold text-brand-navy">{category.name}</p>
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  {category.slug} · {category._count.items} ítems
+                </p>
+              </div>
+              <Badge tone={category.isActive ? "green" : "slate"}>
+                {category.isActive ? "Activa" : "Oculta"}
+              </Badge>
+            </div>
+
+            {canWrite ? (
+              <form action={saveCategoryAction} className="mt-4 space-y-3">
+                <input type="hidden" name="id" value={category.id} />
+                <div className="grid gap-3 sm:grid-cols-[1fr_90px]">
+                  <Input name="name" defaultValue={category.name} required />
+                  <Input
+                    name="sortOrder"
+                    type="number"
+                    defaultValue={category.sortOrder}
+                    aria-label="Orden"
+                  />
+                </div>
+                <Input
+                  name="description"
+                  defaultValue={category.description ?? ""}
+                  placeholder="Descripción"
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                    <input
+                      type="checkbox"
+                      name="isActive"
+                      defaultChecked={category.isActive}
+                      className="h-4 w-4"
+                    />
+                    Activa
+                  </label>
+                  <div className="flex gap-2">
+                    <Button type="submit" size="sm" variant="outline">
+                      Guardar
+                    </Button>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="ghost"
+                      formAction={deleteCategoryAction}
+                      className="text-red-600 hover:bg-red-50"
+                    >
+                      Eliminar
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            ) : (
+              <p className="mt-3 text-sm text-slate-500">
+                {category.description ?? "Sin descripción."}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

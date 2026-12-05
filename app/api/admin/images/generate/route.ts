@@ -1,0 +1,62 @@
+import { getCurrentUser, can } from "@/lib/auth-helpers";
+import { db } from "@/lib/db";
+import { uploadImageBuffer, isCloudinaryConfigured } from "@/lib/cloudinary";
+import { generatePromoImage } from "@/lib/ai/image";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
+
+export async function POST(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) return Response.json({ error: "No autorizado." }, { status: 401 });
+  if (!can(user, "IMAGES_GENERATE")) {
+    return Response.json({ error: "Sin permiso para generar imágenes." }, { status: 403 });
+  }
+  if (!isCloudinaryConfigured()) {
+    return Response.json(
+      { error: "Cloudinary no está configurado. Agregá las credenciales en el entorno." },
+      { status: 503 },
+    );
+  }
+
+  const form = await request.formData();
+  const prompt = String(form.get("prompt") ?? "").trim();
+  const reference = form.get("reference");
+
+  if (prompt.length < 8) {
+    return Response.json({ error: "Describí la imagen con más detalle." }, { status: 400 });
+  }
+
+  try {
+    const referenceImage =
+      reference instanceof File && reference.size > 0
+        ? { buffer: Buffer.from(await reference.arrayBuffer()), mime: reference.type || "image/png" }
+        : null;
+
+    const generated = await generatePromoImage({ prompt, reference: referenceImage });
+    const upload = await uploadImageBuffer(generated.buffer, "mycelium/promos");
+
+    await db.generatedAsset.create({
+      data: {
+        type: "PROMO_IMAGE",
+        prompt,
+        sourceImageUrl: referenceImage ? "upload:reference" : null,
+        resultUrl: upload.url,
+        publicId: upload.publicId,
+        createdById: user.id,
+      },
+    });
+
+    return Response.json({ url: upload.url, publicId: upload.publicId });
+  } catch (error) {
+    return Response.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "No pudimos generar la imagen. Intentá con otro proveedor o prompt.",
+      },
+      { status: 502 },
+    );
+  }
+}

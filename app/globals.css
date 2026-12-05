@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-blue: #0387d1;
+  --color-brand-blue-dark: #026ba6;
+  --color-brand-green: #81cf5f;
+  --color-brand-circuit: #3eb30d;
+  --color-brand-navy: #0c2235;
+  --color-brand-black: #111111;
+  --color-brand-mist: #f2f7fb;
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-inter);
+  --font-accent: var(--font-lato);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #111111;
+  --surface: #f7fafc;
+  --line: #dbe6ef;
+}
+
+* {
+  border-color: var(--line);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #81cf5f;
+  color: #0c2235;
+}
+
+.circuit-grid {
+  background-image:
+    linear-gradient(rgba(129, 207, 95, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(129, 207, 95, 0.09) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+
+.circuit-glow {
+  background:
+    radial-gradient(circle at 18% 20%, rgba(3, 135, 209, 0.35), transparent 32%),
+    radial-gradient(circle at 82% 68%, rgba(62, 179, 13, 0.18), transparent 30%),
+    #0c2235;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #c6d4df transparent;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.5s ease-out both;
+}

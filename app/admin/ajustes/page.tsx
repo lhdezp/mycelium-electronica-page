@@ -1,0 +1,155 @@
+import { db } from "@/lib/db";
+import { requirePermission } from "@/lib/auth-helpers";
+import { PageHeader } from "@/components/admin/shared";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { updateSettingsAction } from "@/app/admin/ajustes/actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function SettingsPage() {
+  await requirePermission("SETTINGS_MANAGE");
+
+  const settings = await db.businessSettings.findUnique({ where: { id: "singleton" } });
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title="Ajustes del negocio"
+        description="Estos datos alimentan la portada, el footer, los mensajes de WhatsApp y el asistente de IA."
+      />
+
+      <form action={updateSettingsAction} className="space-y-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-sm font-extrabold text-brand-navy">Identidad</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="businessName">Nombre del negocio</Label>
+              <Input
+                id="businessName"
+                name="businessName"
+                defaultValue={settings?.businessName ?? "Mycelium Electrónica"}
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="tagline">Tagline</Label>
+              <Input
+                id="tagline"
+                name="tagline"
+                defaultValue={settings?.tagline ?? "Tecnología que resuelve."}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="heroTitle">Título de portada</Label>
+              <Input id="heroTitle" name="heroTitle" defaultValue={settings?.heroTitle ?? ""} />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="heroSubtitle">Subtítulo de portada</Label>
+              <Textarea
+                id="heroSubtitle"
+                name="heroSubtitle"
+                rows={2}
+                defaultValue={settings?.heroSubtitle ?? ""}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="about">Sobre el negocio</Label>
+              <Textarea id="about" name="about" rows={4} defaultValue={settings?.about ?? ""} />
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-sm font-extrabold text-brand-navy">Contacto</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="whatsapp">WhatsApp (con código país)</Label>
+              <Input
+                id="whatsapp"
+                name="whatsapp"
+                defaultValue={settings?.whatsapp ?? ""}
+                placeholder="5491123456789"
+              />
+            </div>
+            <div>
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                defaultValue={settings?.email ?? ""}
+              />
+            </div>
+            <div>
+              <Label htmlFor="facebookUrl">Facebook</Label>
+              <Input
+                id="facebookUrl"
+                name="facebookUrl"
+                type="url"
+                defaultValue={settings?.facebookUrl ?? ""}
+              />
+            </div>
+            <div>
+              <Label htmlFor="instagramUrl">Instagram</Label>
+              <Input
+                id="instagramUrl"
+                name="instagramUrl"
+                type="url"
+                defaultValue={settings?.instagramUrl ?? ""}
+              />
+            </div>
+            <div>
+              <Label htmlFor="phone">Teléfono</Label>
+              <Input id="phone" name="phone" defaultValue={settings?.phone ?? ""} />
+            </div>
+            <div>
+              <Label htmlFor="hours">Horarios</Label>
+              <Input id="hours" name="hours" defaultValue={settings?.hours ?? ""} />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="address">Dirección</Label>
+              <Input id="address" name="address" defaultValue={settings?.address ?? ""} />
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-sm font-extrabold text-brand-navy">Operación</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="currency">Moneda</Label>
+              <Input id="currency" name="currency" defaultValue={settings?.currency ?? "ARS"} />
+            </div>
+            <div>
+              <Label htmlFor="timezone">Zona horaria</Label>
+              <Input
+                id="timezone"
+                name="timezone"
+                defaultValue={settings?.timezone ?? "America/Argentina/Buenos_Aires"}
+              />
+            </div>
+          </div>
+          <label className="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-xs text-slate-600">
+            <input
+              type="checkbox"
+              name="aiEnabled"
+              defaultChecked={settings?.aiEnabled ?? false}
+              className="mt-0.5 h-4 w-4"
+            />
+            <span>
+              <span className="block font-bold text-brand-navy">Asistente de IA público</span>
+              Si está desactivado, el widget muestra “Servicio no disponible” y deriva a WhatsApp.
+            </span>
+          </label>
+        </section>
+
+        <Button type="submit" size="lg">
+          Guardar ajustes
+        </Button>
+      </form>
+    </div>
+  );
+}

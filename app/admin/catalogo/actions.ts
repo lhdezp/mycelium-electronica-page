@@ -1,0 +1,144 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { requirePermission } from "@/lib/auth-helpers";
+import { slugify } from "@/lib/utils";
+import { toCents } from "@/lib/money";
+
+export type ItemFormState = { error?: string; ok?: boolean };
+
+function optionalInt(value: FormDataEntryValue | null) {
+  if (!value || !String(value).trim()) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.trunc(parsed) : null;
+}
+
+export async function saveItemAction(
+  _prev: ItemFormState,
+  formData: FormData,
+): Promise<ItemFormState> {
+  try {
+    await requirePermission("CATALOG_WRITE");
+
+    const id = String(formData.get("id") ?? "").trim();
+    const name = String(formData.get("name") ?? "").trim();
+    const kind = String(formData.get("kind") ?? "PRODUCT") as "PRODUCT" | "SERVICE";
+    const sku = String(formData.get("sku") ?? "").trim().toUpperCase();
+    const categoryId = String(formData.get("categoryId") ?? "").trim();
+    const description = String(formData.get("description") ?? "").trim() || null;
+    const imageUrl = String(formData.get("imageUrl") ?? "").trim();
+    const priceCents = toCents(String(formData.get("price") ?? "0"));
+    const costCents = toCents(String(formData.get("cost") ?? "0"));
+    const taxRate = optionalInt(formData.get("taxRate")) ?? 0;
+    const durationMinutes = optionalInt(formData.get("durationMinutes"));
+    const warrantyDays = optionalInt(formData.get("warrantyDays"));
+    const isActive = formData.get("isActive") === "on";
+    const isFeatured = formData.get("isFeatured") === "on";
+
+    if (!name || name.length < 2) return { error: "El nombre es obligatorio." };
+    if (!sku || sku.length < 2) return { error: "El SKU es obligatorio." };
+    if (!categoryId) return { error: "Elegí una categoría." };
+    if (priceCents < 0) return { error: "El precio no puede ser negativo." };
+
+    const category = await db.category.findUnique({ where: { id: categoryId } });
+    if (!category) return { error: "La categoría seleccionada no existe." };
+
+    const duplicateSku = await db.catalogItem.findFirst({
+      where: { sku, ...(id ? { NOT: { id } } : {}) },
+      select: { id: true },
+    });
+    if (duplicateSku) return { error: `Ya existe un ítem con el SKU ${sku}.` };
+
+    let slug = slugify(name);
+    const duplicateSlug = await db.catalogItem.findFirst({
+      where: { slug, ...(id ? { NOT: { id } } : {}) },
+      select: { id: true },
+    });
+    if (duplicateSlug) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+
+    const data = {
+      kind,
+      name,
+      slug,
+      sku,
+      categoryId,
+      description,
+      priceCents,
+      costCents,
+      taxRate,
+      durationMinutes,
+      warrantyDays,
+      isActive,
+      isFeatured,
+    };
+
+    let itemId = id;
+    if (id) {
+      await db.catalogItem.update({ where: { id }, data: { ...data, version: { increment: 1 } } });
+    } else {
+      const created = await db.catalogItem.create({ data });
+      itemId = created.id;
+    }
+
+    if (imageUrl) {
+      const existing = await db.itemImage.findFirst({ where: { itemId }, orderBy: { sortOrder: "asc" } });
+      if (existing) {
+        await db.itemImage.update({ where: { id: existing.id }, data: { url: imageUrl } });
+      } else {
+        await db.itemImage.create({ data: { itemId, url: imageUrl, sortOrder: 0, alt: name } });
+      }
+    }
+
+    revalidatePath("/admin/catalogo");
+    revalidatePath("/");
+    redirect("/admin/catalogo?ok=1");
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "digest" in error &&
+      String((error as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")
+    ) {
+      throw error;
+    }
+    return {
+      error:
+        error instanceof Error && error.message
+          ? error.message
+          : "No pudimos guardar el ítem.",
+    };
+  }
+}
+
+export async function toggleItemAction(formData: FormData) {
+  await requirePermission("CATALOG_WRITE");
+  const id = String(formData.get("id") ?? "");
+  const item = await db.catalogItem.findUnique({ where: { id }, select: { isActive: true } });
+  if (!item) return;
+  await db.catalogItem.update({
+    where: { id },
+    data: { isActive: !item.isActive, version: { increment: 1 } },
+  });
+  revalidatePath("/admin/catalogo");
+  revalidatePath("/");
+}
+
+export async function deleteItemAction(formData: FormData) {
+  await requirePermission("CATALOG_WRITE");
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+
+  const saleCount = await db.saleItem.count({ where: { itemId: id } });
+  if (saleCount > 0) {
+    await db.catalogItem.update({ where: { id }, data: { isActive: false } });
+  } else {
+    await db.catalogItem.delete({ where: { id } }).catch(async () => {
+      await db.catalogItem.update({ where: { id }, data: { isActive: false } });
+    });
+  }
+
+  revalidatePath("/admin/catalogo");
+  revalidatePath("/");
+}

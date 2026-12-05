@@ -1,0 +1,489 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  WORKER
+}
+
+enum ItemKind {
+  PRODUCT
+  SERVICE
+}
+
+enum Permission {
+  CATALOG_READ
+  CATALOG_WRITE
+  SALES_READ
+  SALES_WRITE
+  INVENTORY_READ
+  INVENTORY_WRITE
+  REPORTS_READ
+  AI_USE
+  IMAGES_GENERATE
+  SOCIAL_GENERATE
+  USERS_MANAGE
+  LOCATIONS_MANAGE
+  SETTINGS_MANAGE
+  AI_CONFIG_MANAGE
+}
+
+enum StockMovementType {
+  PURCHASE
+  SALE
+  ADJUSTMENT
+  TRANSFER
+  RETURN
+}
+
+enum SaleStatus {
+  COMPLETED
+  VOID
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  CARD
+  OTHER
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum AiProvider {
+  OPENAI
+  OPENROUTER
+  GOOGLE
+}
+
+enum AiStatus {
+  UNKNOWN
+  OK
+  INVALID_KEY
+  QUOTA_EXHAUSTED
+  DISABLED
+  ERROR
+}
+
+enum AssetType {
+  PROMO_IMAGE
+  SOCIAL_POST
+}
+
+enum ProposalStatus {
+  PENDING
+  APPLIED
+  REJECTED
+}
+
+enum SyncOperationType {
+  STOCK_ADJUSTMENT
+  SALE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(WORKER)
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  permissions     UserPermission[]
+  locationAccess  LocationAccess[]
+  stockMovements  StockMovement[]
+  sales           Sale[]
+  auditLogs       AuditLog[]
+  proposals       AgentProposal[]
+  syncReceipts    SyncReceipt[]
+  generatedAssets GeneratedAsset[]
+
+  @@index([role])
+}
+
+model UserPermission {
+  id         String     @id @default(cuid())
+  userId     String
+  permission Permission
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permission])
+  @@index([userId])
+}
+
+model Location {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  address   String?
+  phone     String?
+  hours     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items          LocationItem[]
+  inventory      Inventory[]
+  stockMovements StockMovement[]
+  sales          Sale[]
+  userAccess     LocationAccess[]
+
+  @@index([isActive])
+}
+
+model LocationAccess {
+  id         String   @id @default(cuid())
+  userId     String
+  locationId String
+  canWrite   Boolean  @default(false)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, locationId])
+  @@index([locationId])
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items CatalogItem[]
+
+  @@index([isActive, sortOrder])
+}
+
+model CatalogItem {
+  id               String    @id @default(cuid())
+  kind             ItemKind
+  name             String
+  slug             String    @unique
+  sku              String    @unique
+  description      String?
+  priceCents       Int
+  costCents        Int       @default(0)
+  taxRate          Int       @default(0)
+  durationMinutes  Int?
+  warrantyDays     Int?
+  isActive         Boolean   @default(true)
+  isFeatured       Boolean   @default(false)
+  version          Int       @default(1)
+  categoryId       String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  category       Category           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images         ItemImage[]
+  locations      LocationItem[]
+  inventory      Inventory[]
+  saleItems      SaleItem[]
+  stockMovements StockMovement[]
+  discountGroups DiscountGroupItem[]
+
+  @@index([kind, isActive])
+  @@index([categoryId])
+  @@index([isFeatured])
+}
+
+model ItemImage {
+  id        String   @id @default(cuid())
+  itemId    String
+  publicId  String?
+  url       String
+  alt       String?
+  width     Int?
+  height    Int?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  item CatalogItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, sortOrder])
+}
+
+model LocationItem {
+  id                String   @id @default(cuid())
+  locationId        String
+  itemId            String
+  isAvailable       Boolean  @default(true)
+  priceOverrideCents Int?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  location Location    @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  item     CatalogItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, itemId])
+  @@index([itemId])
+}
+
+model Inventory {
+  id          String   @id @default(cuid())
+  locationId  String
+  itemId      String
+  quantity    Int      @default(0)
+  minQuantity Int      @default(0)
+  version     Int      @default(1)
+  updatedAt   DateTime @updatedAt
+
+  location Location    @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  item     CatalogItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, itemId])
+  @@index([itemId])
+}
+
+model StockMovement {
+  id        String            @id @default(cuid())
+  locationId String
+  itemId    String
+  userId    String
+  type      StockMovementType
+  quantity  Int
+  reason    String?
+  reference String?
+  saleId    String?
+  createdAt DateTime          @default(now())
+
+  location Location    @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  item     CatalogItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  user     User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sale     Sale?       @relation(fields: [saleId], references: [id], onDelete: SetNull)
+
+  @@index([locationId, createdAt])
+  @@index([itemId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Sale {
+  id                String        @id @default(cuid())
+  code              String        @unique
+  locationId        String
+  userId            String
+  customerName      String?
+  customerPhone     String?
+  paymentMethod     PaymentMethod @default(CASH)
+  status            SaleStatus    @default(COMPLETED)
+  subtotalCents     Int
+  discountCents     Int           @default(0)
+  totalCents        Int
+  notes             String?
+  clientOperationId String?       @unique
+  createdAt         DateTime      @default(now())
+  syncedAt          DateTime?
+
+  location       Location        @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items          SaleItem[]
+  stockMovements StockMovement[]
+
+  @@index([locationId, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+model SaleItem {
+  id              String   @id @default(cuid())
+  saleId          String
+  itemId          String?
+  name            String
+  sku             String
+  kind            ItemKind
+  unitPriceCents  Int
+  quantity        Int
+  discountCents   Int      @default(0)
+  lineTotalCents  Int
+  createdAt       DateTime @default(now())
+
+  sale Sale         @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  item CatalogItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([saleId])
+  @@index([itemId])
+}
+
+model DiscountGroup {
+  id          String       @id @default(cuid())
+  name        String
+  description String?
+  type        DiscountType
+  value       Int
+  minQuantity Int          @default(1)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  priority    Int          @default(0)
+  isActive    Boolean      @default(true)
+  stackable   Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  items DiscountGroupItem[]
+
+  @@index([isActive, priority])
+}
+
+model DiscountGroupItem {
+  id        String @id @default(cuid())
+  groupId   String
+  itemId    String
+  group     DiscountGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  item      CatalogItem   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, itemId])
+  @@index([itemId])
+}
+
+model BusinessSettings {
+  id           String   @id @default("singleton")
+  businessName String   @default("Mycelium Electrónica")
+  tagline      String   @default("Tecnología que resuelve.")
+  heroTitle    String   @default("Reparación y mantenimiento de PC y laptops")
+  heroSubtitle String   @default("Diagnóstico preciso, soluciones reales. Tu equipo, en buenas manos.")
+  about        String?
+  whatsapp     String?
+  email        String?
+  facebookUrl  String?
+  instagramUrl String?
+  phone        String?
+  address      String?
+  hours        String?
+  currency     String   @default("ARS")
+  timezone     String   @default("America/Argentina/Buenos_Aires")
+  aiEnabled    Boolean  @default(false)
+  updatedAt    DateTime @updatedAt
+}
+
+model AiProviderConfig {
+  id                String     @id @default(cuid())
+  provider          AiProvider
+  label             String
+  model             String
+  apiKeyCipher      String?
+  apiKeyIv          String?
+  apiKeyTag         String?
+  isEnabled         Boolean    @default(true)
+  isDefault         Boolean    @default(false)
+  temperature       Float      @default(0.4)
+  maxOutputTokens   Int        @default(1200)
+  monthlyBudgetCents Int       @default(0)
+  lastStatus        AiStatus   @default(UNKNOWN)
+  lastError         String?
+  lastCheckedAt     DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([provider])
+  @@index([isDefault])
+}
+
+model AiUsage {
+  id           String     @id @default(cuid())
+  provider     AiProvider
+  model        String
+  date         DateTime
+  requests     Int        @default(0)
+  inputTokens  Int        @default(0)
+  outputTokens Int        @default(0)
+  costCents    Int        @default(0)
+
+  @@unique([provider, model, date])
+  @@index([date])
+}
+
+model SocialTemplate {
+  id        String   @id @default(cuid())
+  name      String
+  header    String?
+  footer    String?
+  hashtags  String?
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GeneratedAsset {
+  id             String    @id @default(cuid())
+  type           AssetType
+  prompt         String?
+  sourceImageUrl String?
+  resultUrl      String?
+  publicId       String?
+  textContent    String?
+  itemIds        Json?
+  createdById    String
+  createdAt      DateTime  @default(now())
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([type, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model AgentProposal {
+  id        String         @id @default(cuid())
+  userId    String
+  action    String
+  summary   String
+  payload   Json
+  status    ProposalStatus @default(PENDING)
+  createdAt DateTime       @default(now())
+  appliedAt DateTime?
+  result    Json?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model SyncReceipt {
+  id          String            @id @default(cuid())
+  operationId String            @unique
+  userId      String
+  type        SyncOperationType
+  payload     Json
+  result      Json?
+  createdAt   DateTime          @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model RateLimit {
+  key         String   @id
+  windowStart DateTime
+  count       Int      @default(1)
+  updatedAt   DateTime @updatedAt
+}

@@ -1,0 +1,173 @@
+import Link from "next/link";
+import { Plus, Search } from "lucide-react";
+import { db } from "@/lib/db";
+import { requirePermission, can } from "@/lib/auth-helpers";
+import { formatMoney } from "@/lib/money";
+import { PageHeader, EmptyState } from "@/components/admin/shared";
+import { Badge } from "@/components/ui/badge";
+import { toggleItemAction } from "@/app/admin/catalogo/actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function CatalogAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; kind?: string }>;
+}) {
+  const user = await requirePermission("CATALOG_READ");
+  const { q, kind } = await searchParams;
+  const query = (q ?? "").trim();
+
+  const items = await db.catalogItem.findMany({
+    where: {
+      ...(kind === "PRODUCT" || kind === "SERVICE" ? { kind } : {}),
+      ...(query
+        ? {
+            OR: [
+              { name: { contains: query, mode: "insensitive" } },
+              { sku: { contains: query, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    },
+    include: {
+      category: true,
+      images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      inventory: true,
+    },
+    orderBy: [{ isActive: "desc" }, { name: "asc" }],
+  });
+
+  const canWrite = can(user, "CATALOG_WRITE");
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Catálogo"
+        description="Productos y servicios que se muestran en la web. Los precios son finales; los descuentos se aplican por grupo."
+        actions={
+          canWrite ? (
+            <Link
+              href="/admin/catalogo/nuevo"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-bold text-white hover:bg-brand-blue-dark"
+            >
+              <Plus className="h-4 w-4" />
+              Nuevo ítem
+            </Link>
+          ) : null
+        }
+      />
+
+      <form className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            name="q"
+            defaultValue={query}
+            placeholder="Buscar por nombre o SKU"
+            className="h-10 w-full rounded-xl border border-slate-200 pl-10 pr-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15"
+          />
+        </div>
+        <select
+          name="kind"
+          defaultValue={kind ?? ""}
+          className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
+        >
+          <option value="">Todos</option>
+          <option value="PRODUCT">Productos</option>
+          <option value="SERVICE">Servicios</option>
+        </select>
+        <button
+          type="submit"
+          className="h-10 rounded-xl bg-brand-navy px-4 text-sm font-bold text-white hover:bg-brand-blue"
+        >
+          Filtrar
+        </button>
+      </form>
+
+      {items.length === 0 ? (
+        <EmptyState
+          title="No hay ítems para mostrar"
+          description="Creá el primer producto o servicio del catálogo."
+          action={
+            canWrite ? (
+              <Link
+                href="/admin/catalogo/nuevo"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-bold text-white"
+              >
+                <Plus className="h-4 w-4" />
+                Crear ítem
+              </Link>
+            ) : null
+          }
+        />
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[820px] text-sm">
+              <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-bold">Ítem</th>
+                  <th className="px-4 py-3 font-bold">Categoría</th>
+                  <th className="px-4 py-3 font-bold">Precio</th>
+                  <th className="px-4 py-3 font-bold">Stock</th>
+                  <th className="px-4 py-3 font-bold">Estado</th>
+                  <th className="px-4 py-3 text-right font-bold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.map((item) => {
+                  const stock = item.inventory.reduce((sum, entry) => sum + entry.quantity, 0);
+                  return (
+                    <tr key={item.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3">
+                        <p className="font-bold text-brand-navy">{item.name}</p>
+                        <p className="text-[11px] text-slate-400">
+                          {item.sku} · {item.kind === "SERVICE" ? "Servicio" : "Producto"}
+                          {item.isFeatured ? " · Destacado" : ""}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{item.category.name}</td>
+                      <td className="px-4 py-3 font-semibold text-brand-navy">
+                        {formatMoney(item.priceCents)}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {item.kind === "SERVICE" ? "—" : stock}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge tone={item.isActive ? "green" : "slate"}>
+                          {item.isActive ? "Activo" : "Oculto"}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-2">
+                          <Link
+                            href={`/admin/catalogo/${item.id}`}
+                            className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-blue hover:bg-brand-blue/10"
+                          >
+                            {canWrite ? "Editar" : "Ver"}
+                          </Link>
+                          {canWrite ? (
+                            <form action={toggleItemAction}>
+                              <input type="hidden" name="id" value={item.id} />
+                              <button
+                                type="submit"
+                                className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100"
+                              >
+                                {item.isActive ? "Ocultar" : "Activar"}
+                              </button>
+                            </form>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

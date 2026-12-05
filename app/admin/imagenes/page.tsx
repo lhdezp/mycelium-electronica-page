@@ -1,0 +1,58 @@
+import Image from "next/image";
+import { db } from "@/lib/db";
+import { requirePermission } from "@/lib/auth-helpers";
+import { PageHeader } from "@/components/admin/shared";
+import { ImageGenerator } from "@/app/admin/imagenes/image-generator";
+
+export const dynamic = "force-dynamic";
+
+export default async function ImagesPage() {
+  const user = await requirePermission("IMAGES_GENERATE");
+  const assets = await db.generatedAsset.findMany({
+    where: { type: "PROMO_IMAGE", createdById: user.id },
+    orderBy: { createdAt: "desc" },
+    take: 8,
+  });
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Imágenes promocionales"
+        description="Generá piezas visuales con IA, opcionalmente a partir de una imagen guía. Se guardan en Cloudinary."
+      />
+
+      <ImageGenerator />
+
+      {assets.length > 0 ? (
+        <section>
+          <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.16em] text-slate-500">
+            Generadas recientemente
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {assets.map((asset) => (
+              <div key={asset.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {asset.resultUrl ? (
+                  <div className="relative aspect-square bg-brand-mist">
+                    <Image
+                      src={asset.resultUrl}
+                      alt={asset.prompt ?? "Imagen generada"}
+                      fill
+                      sizes="(max-width: 768px) 50vw, 25vw"
+                      className="object-cover"
+                    />
+                  </div>
+                ) : null}
+                <div className="p-3">
+                  <p className="line-clamp-2 text-[11px] text-slate-500">{asset.prompt}</p>
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    {new Intl.DateTimeFormat("es-AR", { dateStyle: "short" }).format(asset.createdAt)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}
