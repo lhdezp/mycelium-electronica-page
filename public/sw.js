@@ -1,14 +1,29 @@
-const CACHE_VERSION = "mycelium-v2";
+const CACHE_VERSION = "mycelium-v3";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const OFFLINE_URL = "/offline";
 
-const PRECACHE = ["/", "/carrito", OFFLINE_URL, "/logo.svg", "/manifest.webmanifest"];
+const PRECACHE = [
+  "/",
+  "/carrito",
+  OFFLINE_URL,
+  "/logo.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/manifest.webmanifest",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(PAGE_CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()),
+    caches
+      .open(PAGE_CACHE)
+      .then((cache) =>
+        // Precache each URL independently: a single failing page (for example
+        // when the database is temporarily down) must not abort the install.
+        Promise.allSettled(PRECACHE.map((url) => cache.add(url))),
+      )
+      .then(() => self.skipWaiting()),
   );
 });
 

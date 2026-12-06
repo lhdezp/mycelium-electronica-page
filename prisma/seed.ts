@@ -5,24 +5,37 @@ const prisma = new PrismaClient();
 
 async function main() {
   const username = (process.env.SEED_ADMIN_USERNAME ?? "admin").toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD ?? "cambiar-esta-clave";
-  const passwordHash = await bcrypt.hash(password, 12);
+  const isProduction =
+    process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
 
-  await prisma.user.upsert({
-    where: { username },
-    update: {
-      name: process.env.SEED_ADMIN_NAME ?? "Administrador",
-      passwordHash,
-      role: "ADMIN",
-      isActive: true,
-    },
-    create: {
-      username,
-      name: process.env.SEED_ADMIN_NAME ?? "Administrador",
-      passwordHash,
-      role: "ADMIN",
-    },
-  });
+  // Never reset an existing admin on re-seed. This keeps production credentials
+  // and roles intact when the seed is run again after a deploy.
+  const existingAdmin = await prisma.user.findUnique({ where: { username } });
+  if (!existingAdmin) {
+    const configuredPassword = process.env.SEED_ADMIN_PASSWORD;
+    if (isProduction && !configuredPassword) {
+      throw new Error(
+        "Definí SEED_ADMIN_PASSWORD antes de correr el seed en producción.",
+      );
+    }
+    if (isProduction && configuredPassword === "cambiar-esta-clave") {
+      throw new Error(
+        "SEED_ADMIN_PASSWORD no puede ser el valor por defecto en producción.",
+      );
+    }
+
+    const password = configuredPassword ?? "cambiar-esta-clave";
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    await prisma.user.create({
+      data: {
+        username,
+        name: process.env.SEED_ADMIN_NAME ?? "Administrador",
+        passwordHash,
+        role: "ADMIN",
+      },
+    });
+  }
 
   await prisma.businessSettings.upsert({
     where: { id: "singleton" },

@@ -62,7 +62,7 @@ export function CheckoutClient({
 
   useEffect(() => {
     if (items.length === 0) {
-      setPricing({ lines: [], subtotalCents: 0, discountCents: 0, totalCents: 0, warnings: [] });
+      signature.current = "";
       return;
     }
     if (signature.current === itemsSignature) return;
@@ -103,10 +103,15 @@ export function CheckoutClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemsSignature]);
 
-  const lines = pricing?.lines ?? [];
-  const subtotal = pricing?.subtotalCents ?? 0;
-  const discount = pricing?.discountCents ?? 0;
-  const total = pricing?.totalCents ?? 0;
+  const hasItems = items.length > 0;
+  const lines = useMemo(
+    () => (items.length > 0 ? pricing?.lines ?? [] : []),
+    [items.length, pricing],
+  );
+  const subtotal = hasItems ? pricing?.subtotalCents ?? 0 : 0;
+  const discount = hasItems ? pricing?.discountCents ?? 0 : 0;
+  const total = hasItems ? pricing?.totalCents ?? 0 : 0;
+  const showLoading = loading && hasItems;
 
   const message = useMemo(
     () =>
@@ -179,7 +184,7 @@ export function CheckoutClient({
             Revisá el detalle y enviános el pedido por WhatsApp. No se cobra nada en la web.
           </p>
         </div>
-        {loading ? (
+        {showLoading ? (
           <span className="inline-flex items-center gap-2 text-xs font-semibold text-brand-blue">
             <Loader2 className="h-4 w-4 animate-spin" />
             Actualizando precios

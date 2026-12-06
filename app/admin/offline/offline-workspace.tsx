@@ -95,11 +95,12 @@ export function OfflineWorkspace() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     const first = items[0];
+    // Keep a valid item selected when the cached catalog loads or changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setItemId((current) => current || first?.id || "");
   }, [items]);
 

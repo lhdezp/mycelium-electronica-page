@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { adjustStock } from "@/lib/inventory";
+import { adjustStock, initializeItemLocations } from "@/lib/inventory";
 import { slugify } from "@/lib/utils";
 import { can, canWriteLocation, type CurrentUser } from "@/lib/auth-helpers";
 import type { AgentAction } from "@/lib/agent/proposals";
@@ -54,6 +54,7 @@ export async function applyAgentAction(
             warrantyDays: payload.warrantyDays ?? null,
           },
         });
+        await initializeItemLocations(item.id);
         return { ok: true, message: `Ítem creado: ${item.name}.` };
       }
 

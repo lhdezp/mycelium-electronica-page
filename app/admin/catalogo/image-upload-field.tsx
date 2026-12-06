@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 
-const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 3.5 * 1024 * 1024;
 const MAX_SIDE = 1600;
 
 async function compressImage(file: File): Promise<File> {
@@ -65,7 +65,7 @@ export function ImageUploadField({ defaultValue }: { defaultValue?: string | nul
     const compressed = await compressImage(file);
 
     if (compressed.size > MAX_UPLOAD_BYTES) {
-      setError("La imagen supera los 4 MB incluso después de comprimirla.");
+      setError("La imagen supera los 3.5 MB incluso después de comprimirla.");
       input.value = "";
       setFileName(null);
     } else if (compressed !== file) {

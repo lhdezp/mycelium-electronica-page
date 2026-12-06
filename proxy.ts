@@ -8,6 +8,9 @@ const SESSION_COOKIES = [
 ];
 
 export function proxy(request: NextRequest) {
+  // This only performs a cheap cookie-presence check to redirect anonymous
+  // visitors. Real session validation happens in requireUser()/getCurrentUser(),
+  // which re-reads the user from the database on every protected request.
   const hasSession = SESSION_COOKIES.some((name) => Boolean(request.cookies.get(name)));
   if (!hasSession) {
     const url = new URL("/login", request.url);

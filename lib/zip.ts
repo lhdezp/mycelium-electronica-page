@@ -100,7 +100,9 @@ export function createZip(files: ZipFile[]): Blob {
   endView.setUint32(16, offset, true);
   endView.setUint16(20, 0, true);
 
-  return new Blob([...chunks, ...central, end], { type: "application/zip" });
+  return new Blob([...chunks, ...central, end] as unknown as BlobPart[], {
+    type: "application/zip",
+  });
 }
 
 export function downloadBlob(blob: Blob, fileName: string) {

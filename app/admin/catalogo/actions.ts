@@ -7,8 +7,9 @@ import { requirePermission } from "@/lib/auth-helpers";
 import { slugify } from "@/lib/utils";
 import { priceInputToCupCents, toCents } from "@/lib/money";
 import { isCloudinaryConfigured, uploadImageBuffer } from "@/lib/cloudinary";
+import { initializeItemLocations } from "@/lib/inventory";
 
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 3.5 * 1024 * 1024;
 
 export type ItemFormState = { error?: string; ok?: boolean };
 
@@ -81,7 +82,7 @@ export async function saveItemAction(
         return { error: "La imagen debe ser un archivo de imagen." };
       }
       if (imageFile.size > MAX_IMAGE_BYTES) {
-        return { error: "La imagen supera los 4 MB." };
+        return { error: "La imagen supera los 3.5 MB." };
       }
       if (!isCloudinaryConfigured()) {
         return {
@@ -117,6 +118,7 @@ export async function saveItemAction(
     } else {
       const created = await db.catalogItem.create({ data });
       itemId = created.id;
+      await initializeItemLocations(created.id);
     }
 
     if (imageUrl) {

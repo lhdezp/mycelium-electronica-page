@@ -69,7 +69,6 @@ export async function saveProviderAction(formData: FormData) {
   }
 
   revalidatePath("/admin/ia");
-  revalidatePath("/api/chat/status");
 }
 
 export async function toggleProviderAction(formData: FormData) {

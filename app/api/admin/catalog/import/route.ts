@@ -17,8 +17,8 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return Response.json({ error: "Adjuntá un archivo XLSX." }, { status: 400 });
   }
-  if (file.size > 8 * 1024 * 1024) {
-    return Response.json({ error: "El archivo supera los 8 MB." }, { status: 413 });
+  if (file.size > 4 * 1024 * 1024) {
+    return Response.json({ error: "El archivo supera los 4 MB." }, { status: 413 });
   }
 
   try {

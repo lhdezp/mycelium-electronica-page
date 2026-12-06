@@ -126,8 +126,20 @@ export default async function AgentPage() {
                       }).format(proposal.createdAt)}
                     </p>
                   </div>
-                  <Badge tone={proposal.status === "APPLIED" ? "green" : "slate"}>
-                    {proposal.status === "APPLIED" ? "Aplicada" : "Descartada"}
+                  <Badge
+                    tone={
+                      proposal.status === "APPLIED"
+                        ? "green"
+                        : proposal.status === "PROCESSING"
+                          ? "amber"
+                          : "slate"
+                    }
+                  >
+                    {proposal.status === "APPLIED"
+                      ? "Aplicada"
+                      : proposal.status === "PROCESSING"
+                        ? "Procesando"
+                        : "Descartada"}
                   </Badge>
                 </li>
               ))}

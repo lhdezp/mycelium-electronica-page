@@ -6,9 +6,7 @@ import { cupCentsToUsdCents } from "@/lib/money";
 
 type SaleWithRelations = Sale & { location: Location; user: User; items: SaleItem[] };
 
-const BRAND_BLUE = "FF0387D1";
 const BRAND_NAVY = "FF0C2235";
-const BRAND_GREEN = "FF81CF5F";
 
 type ReportRow = import("exceljs").Row;
 type ReportCell = import("exceljs").CellValue;

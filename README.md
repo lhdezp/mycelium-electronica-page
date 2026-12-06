@@ -55,8 +55,8 @@ pnpm prisma generate
 cp .env.example .env
 #    Editar .env con los valores reales (ver tabla abajo)
 
-# 4. Cargar el esquema y datos iniciales
-pnpm db:push        # o: pnpm db:migrate
+# 4. Aplicar migraciones y datos iniciales
+pnpm db:deploy      # aplica prisma/migrations (o pnpm db:migrate en desarrollo)
 pnpm db:seed
 
 # 5. Arrancar el servidor
@@ -68,15 +68,17 @@ productos/servicios de ejemplo y un descuento. Las publicaciones de redes usan p
 fijos en código (no se guardan como entidades).
 
 Credenciales del administrador (según `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` en
-`.env`): por defecto `admin` / `cambiar-esta-clave`.
+`.env`). En desarrollo, si no definís `SEED_ADMIN_PASSWORD`, el seed usa
+`cambiar-esta-clave`. En producción el seed exige una contraseña propia y nunca
+modifica un administrador existente.
 
 ## Variables de entorno
 
 | Variable | Uso |
 | --- | --- |
-| `DB_DATABASE_URL_POOLED` | Conexión *pooled* de Vercel Postgres para el Prisma Client (runtime). Obligatoria. |
-| `DB_PRISMA_DATABASE_URL` | Conexión *direct* para `db:push` / migraciones / Prisma Studio. Obligatoria. |
-| `AUTH_SECRET` | Secreto de Auth.js (obligatorio). |
+| `DB_DATABASE_URL` | Conexión *pooled* de Neon/Vercel Postgres para el Prisma Client (runtime). Obligatoria. |
+| `DB_DATABASE_URL_UNPOOLED` | Conexión *direct* para `db:deploy` / migraciones / Prisma Studio. Obligatoria. |
+| `AUTH_SECRET` | Secreto de Auth.js (obligatorio). Generá uno con `npx auth secret` u `openssl rand -base64 33`. |
 | `AUTH_TRUST_HOST` | `true` para producción. |
 | `ENCRYPTION_KEY` | 32 bytes en base64 para cifrar claves de IA (`openssl rand -base64 32`). |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp público con código de país (p. ej. `54911...`). |
@@ -97,12 +99,18 @@ cuando la base no tiene valores.
 ## Base de datos en Vercel (Vercel Postgres / Neon)
 
 1. En Vercel, crea el proyecto y el Postgres (Neon) asociado.
-2. Copiá las dos cadenas (pooled y direct) y pusalas en `DB_DATABASE_URL_POOLED` y
-   `DB_PRISMA_DATABASE_URL` del `.env` (o en las variables del proyecto Vercel).
-3. Al hacer deploy, Vercel ejecuta `prisma generate` (vía `postinstall`) y
-   `prisma migrate deploy` si se lo configuras; localmente usá `pnpm db:push` o
-   `pnpm db:migrate` para crear la estructura.
-4. Después de cada deploy que modifique el esquema, ejecutá `pnpm db:deploy`.
+2. Copiá las dos cadenas (pooled y direct) y pusalas en `DB_DATABASE_URL` y
+   `DB_DATABASE_URL_UNPOOLED` del `.env` (o en las variables del proyecto Vercel).
+   Si tu integración inyecta otros nombres (por ejemplo `POSTGRES_PRISMA_URL`),
+   creá variables con los nombres que espera `prisma/schema.prisma`.
+3. El comando `vercel-build` ejecuta `prisma migrate deploy` antes de `next build`,
+   así que las migraciones se aplican en cada deploy. Las migraciones viven en
+   `prisma/migrations`.
+4. Para cambios de esquema locales usá `pnpm db:migrate`; para aplicar en producción
+   manualmente, `pnpm db:deploy`.
+5. Si la base de producción ya tenía tablas creadas con `prisma db push`, marcá la
+   migración inicial como aplicada antes del primer deploy con migraciones:
+   `pnpm prisma migrate resolve --applied 20261206000000_init`. Hacé un backup antes.
 
 ## Cloudinary
 
@@ -179,10 +187,10 @@ Tipografías: **Inter** y **Lato**. Logo: `public/logo.svg`.
 ## Despliegue en Vercel (plan gratuito)
 
 1. Subí el código a un repo y conectalo a Vercel.
-2. Agregá todas las variables del `.env` (incluidas `DB_DATABASE_URL_POOLED`, `DB_PRISMA_DATABASE_URL` y `AUTH_SECRET`).
-3. Vercel ejecuta `pnpm install` → `prisma generate` → `next build`.
-4. Tras el deploy, corré `pnpm db:deploy` para aplicar el esquema a Postgres.
-5. Ingresá a `/login` con el usuario del seed y configurá WhatsApp, Cloudinary y
+2. Agregá todas las variables del `.env` (incluidas `DB_DATABASE_URL`, `DB_DATABASE_URL_UNPOOLED`, `AUTH_SECRET` y `ENCRYPTION_KEY`).
+3. Vercel ejecuta `vercel-build`: `prisma migrate deploy` y después `next build`
+   (el `postinstall` corre `prisma generate`).
+4. Ingresá a `/login` con el usuario del seed y configurá WhatsApp, Cloudinary y
    proveedores de IA desde el panel.
 
 ### Límites que condicionan el diseño

@@ -7,6 +7,7 @@ export type CartRequestLine = { itemId: string; quantity: number };
 export type CartPricedLine = {
   itemId: string;
   name: string;
+  sku: string;
   slug: string;
   kind: "PRODUCT" | "SERVICE";
   quantity: number;
@@ -40,7 +41,10 @@ async function activeDiscountGroups(): Promise<DiscountWithItems[]> {
   });
 }
 
-export async function priceCart(lines: CartRequestLine[]): Promise<CartPricing> {
+export async function priceCart(
+  lines: CartRequestLine[],
+  locationId?: string | null,
+): Promise<CartPricing> {
   const warnings: string[] = [];
   const clean = lines
     .filter((line) => line.itemId && Number.isFinite(line.quantity))
@@ -58,7 +62,12 @@ export async function priceCart(lines: CartRequestLine[]): Promise<CartPricing> 
       where: { id: { in: clean.map((line) => line.itemId) }, isActive: true },
       include: {
         images: { orderBy: { sortOrder: "asc" }, take: 1 },
-        inventory: { where: { location: { isActive: true } } },
+        inventory: {
+          where: locationId ? { locationId } : { location: { isActive: true } },
+        },
+        locations: locationId
+          ? { where: { locationId } }
+          : { where: { location: { isActive: true } } },
       },
     }),
     activeDiscountGroups(),
@@ -76,30 +85,43 @@ export async function priceCart(lines: CartRequestLine[]): Promise<CartPricing> 
       continue;
     }
 
+    const locationEntry = locationId
+      ? item.locations.find((entry) => entry.locationId === locationId)
+      : null;
+    const effectivePriceCents = locationEntry?.priceOverrideCents ?? item.priceCents;
+    // With an explicit location, only that branch matters. Without one (public
+    // cart), the item is sellable if at least one active branch carries it;
+    // items created before per-location rows existed stay available.
+    const availableAtLocation = locationId
+      ? !locationEntry || locationEntry.isAvailable
+      : item.locations.length === 0 || item.locations.some((entry) => entry.isAvailable);
+
     const stock = item.inventory.reduce((sum, entry) => sum + entry.quantity, 0);
-    const inStock = item.kind === "SERVICE" ? true : stock >= line.quantity;
+    const inStock =
+      item.kind === "SERVICE" ? true : availableAtLocation && stock >= line.quantity;
     if (item.kind === "PRODUCT" && !inStock) {
       warnings.push(
         `${item.name}: pediste ${line.quantity} y hay ${Math.max(0, stock)} disponibles.`,
       );
     }
 
-    const discount = bestDiscountFor(item.id, item.priceCents, line.quantity, groups);
-    const unitPrice = Math.max(0, item.priceCents - (discount?.amountCents ?? 0));
+    const discount = bestDiscountFor(item.id, effectivePriceCents, line.quantity, groups);
+    const unitPrice = Math.max(0, effectivePriceCents - (discount?.amountCents ?? 0));
     const lineDiscount = (discount?.amountCents ?? 0) * line.quantity;
     const lineTotal = unitPrice * line.quantity;
 
-    subtotalCents += item.priceCents * line.quantity;
+    subtotalCents += effectivePriceCents * line.quantity;
     discountCents += lineDiscount;
 
     priced.push({
       itemId: item.id,
       name: item.name,
+      sku: item.sku,
       slug: item.slug,
       kind: item.kind,
       quantity: line.quantity,
       unitPriceCents: unitPrice,
-      originalUnitPriceCents: item.priceCents,
+      originalUnitPriceCents: effectivePriceCents,
       discountCents: lineDiscount,
       discountLabel: discount
         ? `${discount.name} (-${

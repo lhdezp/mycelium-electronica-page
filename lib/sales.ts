@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { priceCart, type CartRequestLine } from "@/lib/cart-pricing";
@@ -23,14 +24,16 @@ function saleCode() {
   const stamp = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}${String(
     date.getDate(),
   ).padStart(2, "0")}`;
-  const random = Math.random().toString(36).slice(2, 6).toUpperCase();
+  // 8 random hex characters give ~4 billion combinations per day.
+  const random = randomBytes(4).toString("hex").toUpperCase();
   return `VTA-${stamp}-${random}`;
 }
 
 export async function createSale(input: SaleInput): Promise<SaleResult> {
   if (input.items.length === 0) return { ok: false, reason: "empty" };
 
-  const pricing = await priceCart(input.items);
+  // Price against the selected location so stock checks match what will be decremented.
+  const pricing = await priceCart(input.items, input.locationId);
   if (pricing.lines.length === 0) return { ok: false, reason: "missing_items" };
 
   const settings = await db.businessSettings
@@ -51,24 +54,8 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
     };
   }
 
-  try {
-    const result = await db.$transaction(async (tx) => {
-      const inventoryEntries = await tx.inventory.findMany({
-        where: {
-          locationId: input.locationId,
-          itemId: { in: pricing.lines.filter((line) => line.kind === "PRODUCT").map((line) => line.itemId) },
-        },
-      });
-      const inventoryMap = new Map(inventoryEntries.map((entry) => [entry.itemId, entry]));
-
-      for (const line of pricing.lines) {
-        if (line.kind !== "PRODUCT") continue;
-        const entry = inventoryMap.get(line.itemId);
-        if (!entry || entry.quantity < line.quantity) {
-          throw new Error(`STOCK:${line.name}`);
-        }
-      }
-
+  const run = () =>
+    db.$transaction(async (tx) => {
       const sale = await tx.sale.create({
         data: {
           code: saleCode(),
@@ -101,10 +88,19 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
 
       for (const line of pricing.lines) {
         if (line.kind !== "PRODUCT") continue;
-        await tx.inventory.update({
-          where: { locationId_itemId: { locationId: input.locationId, itemId: line.itemId } },
+        // Conditional decrement: the row is only updated when enough stock remains,
+        // which prevents concurrent sales from overselling.
+        const updated = await tx.inventory.updateMany({
+          where: {
+            locationId: input.locationId,
+            itemId: line.itemId,
+            quantity: { gte: line.quantity },
+          },
           data: { quantity: { decrement: line.quantity }, version: { increment: 1 } },
         });
+        if (updated.count === 0) {
+          throw new Error(`STOCK:${line.name}`);
+        }
 
         await tx.stockMovement.create({
           data: {
@@ -123,31 +119,44 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
       return sale;
     });
 
-    return { ok: true, id: result.id, code: result.code, totalCents: result.totalCents };
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith("STOCK:")) {
-      return { ok: false, reason: "insufficient_stock", detail: error.message.slice(6) };
-    }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002" &&
-      input.clientOperationId
-    ) {
-      const existing = await db.sale.findUnique({
-        where: { clientOperationId: input.clientOperationId },
-        select: { id: true, code: true, totalCents: true },
-      });
-      if (existing) {
-        return {
-          ok: true,
-          id: existing.id,
-          code: existing.code,
-          totalCents: existing.totalCents,
-        };
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const result = await run();
+      return { ok: true, id: result.id, code: result.code, totalCents: result.totalCents };
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("STOCK:")) {
+        return { ok: false, reason: "insufficient_stock", detail: error.message.slice(6) };
       }
+
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const target = error.meta?.target;
+        const isCodeCollision = Array.isArray(target)
+          ? target.includes("code")
+          : String(target ?? "").includes("code");
+
+        if (input.clientOperationId) {
+          const existing = await db.sale.findUnique({
+            where: { clientOperationId: input.clientOperationId },
+            select: { id: true, code: true, totalCents: true },
+          });
+          if (existing) {
+            return {
+              ok: true,
+              id: existing.id,
+              code: existing.code,
+              totalCents: existing.totalCents,
+            };
+          }
+        }
+
+        if (isCodeCollision && attempt < 2) continue;
+      }
+
+      throw error;
     }
-    throw error;
   }
+
+  throw new Error("No pudimos generar un código de venta único.");
 }
 
 export async function voidSale(saleId: string, userId: string) {
@@ -155,7 +164,12 @@ export async function voidSale(saleId: string, userId: string) {
     const sale = await tx.sale.findUnique({ where: { id: saleId }, include: { items: true } });
     if (!sale || sale.status === "VOID") return null;
 
-    await tx.sale.update({ where: { id: saleId }, data: { status: "VOID" } });
+    // Claim the sale atomically so two concurrent void requests cannot restore stock twice.
+    const claimed = await tx.sale.updateMany({
+      where: { id: saleId, status: "COMPLETED" },
+      data: { status: "VOID" },
+    });
+    if (claimed.count === 0) return null;
 
     for (const item of sale.items) {
       if (item.kind !== "PRODUCT" || !item.itemId) continue;

@@ -19,8 +19,6 @@ const lato = Lato({
   display: "swap",
 });
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: {
     default: "Mycelium Electrónica | Tecnología que resuelve",

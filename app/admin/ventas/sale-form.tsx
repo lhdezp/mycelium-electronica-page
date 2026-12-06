@@ -48,12 +48,10 @@ export function SaleForm({
   }, [items, query]);
 
   const signature = lines.map((line) => `${line.itemId}:${line.quantity}`).join("|");
+  const displayedPricing = lines.length === 0 ? null : pricing;
 
   useEffect(() => {
-    if (lines.length === 0) {
-      setPricing(null);
-      return;
-    }
+    if (lines.length === 0) return;
     let cancelled = false;
     fetch("/api/cart/validate", {
       method: "POST",
@@ -74,6 +72,8 @@ export function SaleForm({
 
   useEffect(() => {
     if (state.ok) {
+      // Reset the draft once a sale has been registered successfully.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLines([]);
       setPricing(null);
     }
@@ -247,11 +247,11 @@ export function SaleForm({
         <div className="space-y-1 rounded-xl bg-brand-mist px-4 py-3 text-sm">
           <div className="flex justify-between text-slate-500">
             <span>Descuentos</span>
-            <span>{pricing ? `-${formatMoney(pricing.discountCents)}` : "—"}</span>
+            <span>{displayedPricing ? `-${formatMoney(displayedPricing.discountCents)}` : "—"}</span>
           </div>
           <div className="flex justify-between text-lg font-extrabold text-brand-navy">
             <span>Total</span>
-            <span>{pricing ? formatMoney(pricing.totalCents) : "—"}</span>
+            <span>{displayedPricing ? formatMoney(displayedPricing.totalCents) : "—"}</span>
           </div>
         </div>
 

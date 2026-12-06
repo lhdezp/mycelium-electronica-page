@@ -55,6 +55,16 @@ export function can(user: Pick<CurrentUser, "role" | "permissions">, permission:
   return user.permissions.includes(permission as Permission);
 }
 
+export function isAdmin(user: Pick<CurrentUser, "role">) {
+  return user.role === "ADMIN";
+}
+
+export function requireAdminRole(user: Pick<CurrentUser, "role">) {
+  if (user.role !== "ADMIN") {
+    throw new Error("Solo un administrador puede realizar esta acción.");
+  }
+}
+
 export function canAny(user: Pick<CurrentUser, "role" | "permissions">, permissions: PermissionKey[]) {
   return permissions.some((permission) => can(user, permission));
 }

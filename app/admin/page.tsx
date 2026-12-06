@@ -2,19 +2,22 @@ import Link from "next/link";
 import { AlertTriangle, ArrowRight, Bot, Package, ShoppingCart, TrendingUp } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser, can } from "@/lib/auth-helpers";
+import { getSettings } from "@/lib/settings";
+import { startOfMonthInTimeZone } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { PageHeader, StatCard, EmptyState } from "@/components/admin/shared";
+import { PageHeader, StatCard } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
   const user = await requireUser();
-  const thirtyDaysAgo = new Date();
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
+  const settings = await getSettings();
+  const monthStart = startOfMonthInTimeZone(settings.timezone);
+  const locationScope =
+    user.role === "ADMIN"
+      ? {}
+      : { locationId: { in: user.locations.map((entry) => entry.id) } };
 
   const canSales = can(user, "SALES_READ");
   const canInventory = can(user, "INVENTORY_READ");
@@ -25,14 +28,14 @@ export default async function AdminDashboardPage() {
       db.catalogItem.count({ where: { isActive: true } }),
       canSales
         ? db.sale.aggregate({
-            where: { status: "COMPLETED", createdAt: { gte: monthStart } },
+            where: { status: "COMPLETED", createdAt: { gte: monthStart }, ...locationScope },
             _sum: { totalCents: true },
             _count: true,
           })
         : Promise.resolve(null),
       canSales
         ? db.sale.findMany({
-            where: { status: "COMPLETED" },
+            where: { status: "COMPLETED", ...locationScope },
             orderBy: { createdAt: "desc" },
             take: 6,
             include: { location: true, user: true },
@@ -40,7 +43,7 @@ export default async function AdminDashboardPage() {
         : Promise.resolve([]),
       canInventory
         ? db.inventory.findMany({
-            where: { quantity: { lte: db.inventory.fields.minQuantity } },
+            where: { quantity: { lte: db.inventory.fields.minQuantity }, ...locationScope },
             include: { item: true, location: true },
             take: 8,
             orderBy: { quantity: "asc" },

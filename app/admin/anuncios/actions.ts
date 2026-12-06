@@ -11,7 +11,7 @@ import {
 
 export type AnnouncementFormState = { error?: string; ok?: boolean };
 
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 3.5 * 1024 * 1024;
 
 function revalidateAnnouncements() {
   revalidatePath("/admin/anuncios");
@@ -41,7 +41,7 @@ export async function saveAnnouncementAction(
         return { error: "El archivo debe ser una imagen." };
       }
       if (imageFile.size > MAX_IMAGE_BYTES) {
-        return { error: "La imagen supera los 4 MB." };
+        return { error: "La imagen supera los 3.5 MB." };
       }
       if (!isCloudinaryConfigured()) {
         return { error: "Cloudinary no está configurado." };

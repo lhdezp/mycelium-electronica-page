@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
-import { requirePermission } from "@/lib/auth-helpers";
+import { requirePermission, requireAdminRole } from "@/lib/auth-helpers";
+import { ADMIN_ONLY_PERMISSIONS } from "@/lib/permissions";
 
 const PERMISSIONS = [
   "CATALOG_READ",
@@ -29,6 +30,12 @@ function parsePermissions(formData: FormData): PermissionValue[] {
   return PERMISSIONS.filter((permission) => values.includes(permission));
 }
 
+function hasAdminOnlyPermission(permissions: PermissionValue[]) {
+  return permissions.some((permission) =>
+    (ADMIN_ONLY_PERMISSIONS as readonly string[]).includes(permission),
+  );
+}
+
 export async function createUserAction(formData: FormData) {
   const admin = await requirePermission("USERS_MANAGE");
 
@@ -39,11 +46,15 @@ export async function createUserAction(formData: FormData) {
 
   if (name.length < 2 || username.length < 3 || password.length < 8) return;
 
+  const permissions = parsePermissions(formData);
+  if (role === "ADMIN" || hasAdminOnlyPermission(permissions)) {
+    requireAdminRole(admin);
+  }
+
   const exists = await db.user.findUnique({ where: { username } });
   if (exists) return;
 
   const passwordHash = await bcrypt.hash(password, 12);
-  const permissions = parsePermissions(formData);
 
   const created = await db.user.create({
     data: {
@@ -100,6 +111,16 @@ export async function updateUserAction(formData: FormData) {
   if (name.length < 2 || username.length < 3) return;
   if (id === admin.id && (!isActive || role !== "ADMIN")) return;
 
+  const permissions = parsePermissions(formData);
+  if (
+    role !== target.role ||
+    target.role === "ADMIN" ||
+    role === "ADMIN" ||
+    hasAdminOnlyPermission(permissions)
+  ) {
+    requireAdminRole(admin);
+  }
+
   if (username !== target.username) {
     const taken = await db.user.findUnique({ where: { username } });
     if (taken) return;
@@ -116,7 +137,6 @@ export async function updateUserAction(formData: FormData) {
     },
   });
 
-  const permissions = parsePermissions(formData);
   await db.userPermission.deleteMany({ where: { userId: id } });
   if (permissions.length > 0) {
     await db.userPermission.createMany({
@@ -155,6 +175,10 @@ export async function deleteUserAction(formData: FormData) {
   const admin = await requirePermission("USERS_MANAGE");
   const id = String(formData.get("id") ?? "");
   if (!id || id === admin.id) return;
+
+  const target = await db.user.findUnique({ where: { id }, select: { role: true } });
+  if (!target) return;
+  if (target.role === "ADMIN") requireAdminRole(admin);
 
   await db.user.update({ where: { id }, data: { isActive: false } });
 

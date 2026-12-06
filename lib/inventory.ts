@@ -39,19 +39,36 @@ export async function adjustStock(input: AdjustInput): Promise<StockResult> {
     const next = input.absolute ? Math.max(0, input.quantity) : Math.max(0, current + input.quantity);
     const delta = next - current;
 
-    const saved = existing
-      ? await tx.inventory.update({
-          where: { id: existing.id },
-          data: { quantity: next, version: { increment: 1 } },
-        })
-      : await tx.inventory.create({
-          data: {
-            locationId: input.locationId,
-            itemId: input.itemId,
-            quantity: next,
-            version: 1,
-          },
-        });
+    if (existing) {
+      // Include the version in the WHERE clause so concurrent writers cannot
+      // silently overwrite each other (lost update / offline sync conflict).
+      const updated = await tx.inventory.updateMany({
+        where:
+          input.expectedVersion != null
+            ? { id: existing.id, version: input.expectedVersion }
+            : { id: existing.id },
+        data: { quantity: next, version: { increment: 1 } },
+      });
+
+      if (updated.count === 0) {
+        const fresh = await tx.inventory.findUnique({ where: { id: existing.id } });
+        return {
+          ok: false as const,
+          reason: "conflict" as const,
+          currentQuantity: fresh?.quantity ?? current,
+          currentVersion: fresh?.version ?? existing.version,
+        };
+      }
+    } else {
+      await tx.inventory.create({
+        data: {
+          locationId: input.locationId,
+          itemId: input.itemId,
+          quantity: next,
+          version: 1,
+        },
+      });
+    }
 
     if (delta !== 0) {
       await tx.stockMovement.create({
@@ -68,7 +85,7 @@ export async function adjustStock(input: AdjustInput): Promise<StockResult> {
       });
     }
 
-    return { ok: true as const, quantity: saved.quantity, version: saved.version };
+    return { ok: true as const, quantity: next, version: (existing?.version ?? 0) + 1 };
   });
 }
 
@@ -76,4 +93,29 @@ export async function setStockAbsolute(input: Omit<AdjustInput, "absolute" | "qu
   quantity: number;
 }) {
   return adjustStock({ ...input, absolute: true });
+}
+
+/**
+ * Creates the per-location rows a new catalog item needs to be sellable and
+ * visible in every active branch. Safe to call more than once.
+ */
+export async function initializeItemLocations(itemId: string) {
+  const locations = await db.location.findMany({
+    where: { isActive: true },
+    select: { id: true },
+  });
+  if (locations.length === 0) return;
+
+  await db.locationItem.createMany({
+    data: locations.map((location) => ({ itemId, locationId: location.id })),
+    skipDuplicates: true,
+  });
+  await db.inventory.createMany({
+    data: locations.map((location) => ({
+      itemId,
+      locationId: location.id,
+      quantity: 0,
+    })),
+    skipDuplicates: true,
+  });
 }

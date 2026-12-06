@@ -1,16 +1,13 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const settings = await db.businessSettings.findUnique({
-      where: { id: "singleton" },
-      select: { aiEnabled: true },
-    });
-
-    if (settings && !settings.aiEnabled) {
+    const settings = await getSettings();
+    if (!settings.aiEnabled) {
       return NextResponse.json({ available: false, reason: "disabled" });
     }
 

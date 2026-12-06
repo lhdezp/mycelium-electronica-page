@@ -1,5 +1,7 @@
 import { db } from "@/lib/db";
 import { getCurrentUser, can, canReadLocation } from "@/lib/auth-helpers";
+import { getSettings } from "@/lib/settings";
+import { endOfDayInTimeZone, startOfDayInTimeZone } from "@/lib/dates";
 import { salesWorkbook } from "@/lib/xlsx";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +23,9 @@ export async function GET(request: Request) {
     return Response.json({ error: "Sin acceso a esa sede." }, { status: 403 });
   }
 
-  const fromDate = from ? new Date(`${from}T00:00:00`) : null;
-  const toDate = to ? new Date(`${to}T23:59:59`) : null;
+  const settings = await getSettings();
+  const fromDate = from ? startOfDayInTimeZone(from, settings.timezone) : null;
+  const toDate = to ? endOfDayInTimeZone(to, settings.timezone) : null;
 
   const sales = await db.sale.findMany({
     where: {

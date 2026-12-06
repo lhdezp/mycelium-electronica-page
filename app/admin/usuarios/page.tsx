@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PERMISSION_GROUPS, PERMISSION_OPTIONS } from "@/lib/permissions";
+import { PERMISSION_GROUPS, PERMISSION_OPTIONS, ADMIN_ONLY_PERMISSIONS } from "@/lib/permissions";
 import {
   createUserAction,
   updateUserAction,
@@ -17,10 +17,18 @@ export const dynamic = "force-dynamic";
 function PermissionMatrix({
   selected,
   prefix,
+  isAdmin = false,
 }: {
   selected?: string[];
   prefix?: string;
+  isAdmin?: boolean;
 }) {
+  const options = isAdmin
+    ? PERMISSION_OPTIONS
+    : PERMISSION_OPTIONS.filter(
+        (option) => !(ADMIN_ONLY_PERMISSIONS as readonly string[]).includes(option.key),
+      );
+
   return (
     <div className="space-y-3">
       {PERMISSION_GROUPS.map((group) => (
@@ -29,7 +37,7 @@ function PermissionMatrix({
             {group}
           </p>
           <div className="mt-1 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-            {PERMISSION_OPTIONS.filter((option) => option.group === group).map((option) => (
+            {options.filter((option) => option.group === group).map((option) => (
               <label
                 key={`${prefix ?? ""}${option.key}`}
                 className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
@@ -94,7 +102,8 @@ function LocationAccess({
 }
 
 export default async function UsersPage() {
-  await requirePermission("USERS_MANAGE");
+  const currentUser = await requirePermission("USERS_MANAGE");
+  const isAdmin = currentUser.role === "ADMIN";
 
   const [users, locations] = await Promise.all([
     db.user.findMany({
@@ -141,15 +150,24 @@ export default async function UsersPage() {
             </div>
             <div>
               <Label htmlFor="new-role">Rol</Label>
-              <select
-                id="new-role"
-                name="role"
-                className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"
-                defaultValue="WORKER"
-              >
-                <option value="WORKER">Trabajador</option>
-                <option value="ADMIN">Administrador</option>
-              </select>
+              {isAdmin ? (
+                <select
+                  id="new-role"
+                  name="role"
+                  className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"
+                  defaultValue="WORKER"
+                >
+                  <option value="WORKER">Trabajador</option>
+                  <option value="ADMIN">Administrador</option>
+                </select>
+              ) : (
+                <>
+                  <input type="hidden" name="role" value="WORKER" />
+                  <p className="flex h-11 items-center rounded-xl border border-slate-200 px-3 text-sm text-slate-500">
+                    Trabajador
+                  </p>
+                </>
+              )}
             </div>
           </div>
 
@@ -157,7 +175,7 @@ export default async function UsersPage() {
             <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-600">
               Permisos
             </p>
-            <PermissionMatrix />
+            <PermissionMatrix isAdmin={isAdmin} />
           </div>
 
           <div>
@@ -190,6 +208,7 @@ export default async function UsersPage() {
                   {user.locationAccess.length} sedes
                 </p>
               </div>
+              {isAdmin || user.role !== "ADMIN" ? (
               <details>
                 <summary className="cursor-pointer text-xs font-bold text-brand-blue">
                   Editar
@@ -213,14 +232,23 @@ export default async function UsersPage() {
                       </div>
                       <div>
                         <Label>Rol</Label>
-                        <select
-                          name="role"
-                          defaultValue={user.role}
-                          className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"
-                        >
-                          <option value="WORKER">Trabajador</option>
-                          <option value="ADMIN">Administrador</option>
-                        </select>
+                        {isAdmin ? (
+                          <select
+                            name="role"
+                            defaultValue={user.role}
+                            className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"
+                          >
+                            <option value="WORKER">Trabajador</option>
+                            <option value="ADMIN">Administrador</option>
+                          </select>
+                        ) : (
+                          <>
+                            <input type="hidden" name="role" value={user.role} />
+                            <p className="flex h-11 items-center rounded-xl border border-slate-200 px-3 text-sm text-slate-500">
+                              {user.role === "ADMIN" ? "Administrador" : "Trabajador"}
+                            </p>
+                          </>
+                        )}
                       </div>
                       <div>
                         <Label>Nueva contraseña</Label>
@@ -245,6 +273,7 @@ export default async function UsersPage() {
                     <PermissionMatrix
                       selected={user.permissions.map((entry) => entry.permission)}
                       prefix={`u-${user.id}-`}
+                      isAdmin={isAdmin}
                     />
 
                     <LocationAccess
@@ -272,6 +301,7 @@ export default async function UsersPage() {
                   </form>
                 </div>
               </details>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap gap-1.5 px-5 py-3">

@@ -16,6 +16,7 @@ export function AnnouncementSlider({ announcements }: { announcements: Announcem
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const total = announcements.length;
+  const safeIndex = total > 0 ? index % total : 0;
 
   useEffect(() => {
     if (total <= 1 || paused) return;
@@ -24,10 +25,6 @@ export function AnnouncementSlider({ announcements }: { announcements: Announcem
     }, 6000);
     return () => clearInterval(timer);
   }, [total, paused]);
-
-  useEffect(() => {
-    if (index >= total) setIndex(0);
-  }, [index, total]);
 
   if (total === 0) return null;
 
@@ -51,9 +48,9 @@ export function AnnouncementSlider({ announcements }: { announcements: Announcem
               key={announcement.id}
               className={cn(
                 "absolute inset-0 transition-opacity duration-700",
-                position === index ? "opacity-100" : "pointer-events-none opacity-0",
+                position === safeIndex ? "opacity-100" : "pointer-events-none opacity-0",
               )}
-              aria-hidden={position !== index}
+              aria-hidden={position !== safeIndex}
             >
               <Image
                 src={announcement.imageUrl}
@@ -104,7 +101,7 @@ export function AnnouncementSlider({ announcements }: { announcements: Announcem
                   onClick={() => setIndex(position)}
                   className={cn(
                     "h-2 rounded-full transition-all",
-                    position === index ? "w-6 bg-brand-green" : "w-2 bg-white/60 hover:bg-white",
+                    position === safeIndex ? "w-6 bg-brand-green" : "w-2 bg-white/60 hover:bg-white",
                   )}
                   aria-label={`Ir al anuncio ${position + 1}`}
                 />
