@@ -6,6 +6,8 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { ChatWidget } from "@/components/chat/chat-widget";
 import { PwaRegister } from "@/components/pwa/pwa-register";
+import { CatalogCache } from "@/components/offline/catalog-cache";
+import { CurrencyProvider } from "@/components/currency/currency-provider";
 
 export type ChromeSettings = {
   businessName: string;
@@ -17,6 +19,9 @@ export type ChromeSettings = {
   address: string | null;
   hours: string | null;
   aiEnabled: boolean;
+  currency: string;
+  exchangeRateCupPerUsd: number;
+  showUsdPrices: boolean;
 };
 
 export function SiteChrome({
@@ -35,13 +40,22 @@ export function SiteChrome({
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader settings={settings} />
-      <main className="flex-1">{children}</main>
-      <SiteFooter settings={settings} />
-      <CartDrawer />
-      <ChatWidget settings={settings} />
-      <PwaRegister />
-    </div>
+    <CurrencyProvider
+      value={{
+        currency: settings.currency,
+        cupPerUsd: settings.exchangeRateCupPerUsd,
+        showUsd: settings.showUsdPrices,
+      }}
+    >
+      <div className="flex min-h-screen flex-col">
+        <SiteHeader settings={settings} />
+        <main className="flex-1">{children}</main>
+        <SiteFooter settings={settings} />
+        <CartDrawer />
+        <ChatWidget settings={settings} />
+        <PwaRegister />
+        <CatalogCache />
+      </div>
+    </CurrencyProvider>
   );
 }

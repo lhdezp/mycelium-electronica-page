@@ -14,6 +14,7 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Package,
   Percent,
@@ -26,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { clearOfflineData } from "@/lib/offline/clear";
 import type { PermissionKey } from "@/lib/permissions";
 
 type NavItem = {
@@ -44,6 +46,7 @@ const groups: { label: string; items: NavItem[] }[] = [
       { href: "/admin/catalogo", label: "Catálogo", icon: Package, permission: "CATALOG_READ" },
       { href: "/admin/categorias", label: "Categorías", icon: Tags, permission: "CATALOG_READ" },
       { href: "/admin/descuentos", label: "Descuentos", icon: Percent, permission: "CATALOG_READ" },
+      { href: "/admin/anuncios", label: "Anuncios", icon: Megaphone, permission: "CATALOG_WRITE" },
     ],
   },
   {
@@ -81,13 +84,21 @@ export function AdminShell({
   children: React.ReactNode;
   user: {
     name: string;
-    email: string;
+    username: string;
     role: "ADMIN" | "WORKER";
     permissions: string[];
   };
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    await clearOfflineData();
+    await signOut({ callbackUrl: "/login" });
+  }
 
   const allowed = (permission?: PermissionKey) =>
     !permission || user.role === "ADMIN" || user.permissions.includes(permission);
@@ -147,10 +158,11 @@ export function AdminShell({
         <div className="scrollbar-thin flex-1 overflow-y-auto px-3 py-5">{nav}</div>
         <div className="border-t border-white/10 p-4">
           <p className="truncate text-xs font-bold text-white">{user.name}</p>
-          <p className="truncate text-[11px] text-slate-400">{user.email}</p>
+          <p className="truncate text-[11px] text-slate-400">@{user.username}</p>
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: "/login" })}
+            disabled={signingOut}
+            onClick={handleSignOut}
             className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-bold text-slate-300 hover:border-brand-green hover:text-brand-green"
           >
             <LogOut className="h-3.5 w-3.5" />
@@ -183,7 +195,8 @@ export function AdminShell({
             <div className="border-t border-white/10 p-4">
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: "/login" })}
+                disabled={signingOut}
+                onClick={handleSignOut}
                 className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-bold text-slate-300"
               >
                 <LogOut className="h-3.5 w-3.5" />

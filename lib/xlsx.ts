@@ -2,6 +2,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import type { Sale, SaleItem, Location, User } from "@prisma/client";
 import { db } from "@/lib/db";
+import { cupCentsToUsdCents } from "@/lib/money";
 
 type SaleWithRelations = Sale & { location: Location; user: User; items: SaleItem[] };
 
@@ -37,7 +38,10 @@ export async function salesWorkbook(sales: SaleWithRelations[], rangeLabel: stri
     { header: "Estado", key: "status", width: 12 },
     { header: "Subtotal", key: "subtotal", width: 14 },
     { header: "Descuento", key: "discount", width: 14 },
-    { header: "Total", key: "total", width: 14 },
+    { header: "Total (CUP)", key: "total", width: 14 },
+    { header: "Moneda", key: "currency", width: 10 },
+    { header: "Tasa CUP/USD", key: "rate", width: 14 },
+    { header: "Total USD", key: "totalUsd", width: 14 },
     { header: "Ítems", key: "items", width: 60 },
   ];
   styleHeader(sheet.getRow(1));
@@ -65,11 +69,15 @@ export async function salesWorkbook(sales: SaleWithRelations[], rangeLabel: stri
       subtotal: sale.subtotalCents / 100,
       discount: sale.discountCents / 100,
       total: sale.totalCents / 100,
+      currency: sale.currency,
+      rate: sale.exchangeRateCupPerUsd,
+      totalUsd: cupCentsToUsdCents(sale.totalCents, sale.exchangeRateCupPerUsd) / 100,
       items: sale.items.map((item) => `${item.quantity}x ${item.name}`).join(", "),
     });
     row.getCell("subtotal").numFmt = '"$"#,##0.00';
     row.getCell("discount").numFmt = '"$"#,##0.00';
     row.getCell("total").numFmt = '"$"#,##0.00';
+    row.getCell("totalUsd").numFmt = '"US$"#,##0.00';
   }
 
   const summary = workbook.addWorksheet("Resumen");

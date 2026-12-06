@@ -1,14 +1,17 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { bestDiscountFor, type DiscountWithItems } from "@/lib/discounts";
-import { formatMoney } from "@/lib/money";
+import { formatPriceFromCup } from "@/lib/money";
 
 export type CatalogContext = {
   text: string;
   itemCount: number;
 };
 
-export async function buildCatalogContext(currency = "ARS"): Promise<CatalogContext> {
+export async function buildCatalogContext(
+  currency = "CUP",
+  cupPerUsd = 1,
+): Promise<CatalogContext> {
   const now = new Date();
   const [items, groups] = await Promise.all([
     db.catalogItem.findMany({
@@ -42,7 +45,7 @@ export async function buildCatalogContext(currency = "ARS"): Promise<CatalogCont
 
     const line = [
       `- ${item.name} (${item.kind === "SERVICE" ? "servicio" : "producto"}, SKU ${item.sku})`,
-      `precio ${formatMoney(finalPrice, currency)}`,
+      `precio ${formatPriceFromCup(finalPrice, currency, cupPerUsd)}`,
       discount ? `con descuento "${discount.name}"` : null,
       item.durationMinutes ? `duración ${item.durationMinutes} min` : null,
       item.warrantyDays ? `garantía ${item.warrantyDays} días` : null,

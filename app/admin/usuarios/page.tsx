@@ -125,8 +125,15 @@ export default async function UsersPage() {
               <Input id="new-name" name="name" required />
             </div>
             <div>
-              <Label htmlFor="new-email">Email</Label>
-              <Input id="new-email" name="email" type="email" required />
+              <Label htmlFor="new-username">Usuario</Label>
+              <Input
+                id="new-username"
+                name="username"
+                type="text"
+                autoComplete="username"
+                minLength={3}
+                required
+              />
             </div>
             <div>
               <Label htmlFor="new-password">Contraseña</Label>
@@ -179,7 +186,7 @@ export default async function UsersPage() {
                   </Badge>
                 </div>
                 <p className="mt-0.5 text-[11px] text-slate-400">
-                  {user.email} · {user.permissions.length} permisos ·{" "}
+                  @{user.username} · {user.permissions.length} permisos ·{" "}
                   {user.locationAccess.length} sedes
                 </p>
               </div>
@@ -194,6 +201,15 @@ export default async function UsersPage() {
                       <div>
                         <Label>Nombre</Label>
                         <Input name="name" defaultValue={user.name} required />
+                      </div>
+                      <div>
+                        <Label>Usuario</Label>
+                        <Input
+                          name="username"
+                          defaultValue={user.username}
+                          minLength={3}
+                          required
+                        />
                       </div>
                       <div>
                         <Label>Rol</Label>

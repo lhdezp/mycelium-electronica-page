@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 export const loginSchema = z.object({
-  email: z.string().email("Ingresá un email válido."),
+  username: z
+    .string()
+    .min(3, "El usuario debe tener al menos 3 caracteres.")
+    .max(40, "El usuario es demasiado largo."),
   password: z.string().min(1, "Ingresá tu contraseña."),
 });
 
@@ -26,6 +29,7 @@ export const catalogItemSchema = z.object({
   isActive: z.coerce.boolean().default(true),
   isFeatured: z.coerce.boolean().default(false),
   imageUrl: z.string().url().optional().or(z.literal("")),
+  priceCurrency: z.enum(["CUP", "USD"]).default("CUP"),
 });
 
 export const discountSchema = z.object({
@@ -107,14 +111,16 @@ export const settingsSchema = z.object({
   phone: z.string().max(50).optional().or(z.literal("")),
   address: z.string().max(200).optional().or(z.literal("")),
   hours: z.string().max(200).optional().or(z.literal("")),
-  currency: z.string().length(3).default("ARS"),
+  currency: z.enum(["CUP", "USD"]).default("CUP"),
+  exchangeRateCupPerUsd: z.coerce.number().int().min(1).default(1),
+  showUsdPrices: z.coerce.boolean().default(true),
   timezone: z.string().max(80).default("America/Argentina/Buenos_Aires"),
   aiEnabled: z.coerce.boolean().default(false),
 });
 
 export const userSchema = z.object({
   name: z.string().min(2).max(100),
-  email: z.string().email(),
+  username: z.string().min(3).max(40),
   password: z.string().min(8).max(200),
   role: z.enum(["ADMIN", "WORKER"]).default("WORKER"),
 });

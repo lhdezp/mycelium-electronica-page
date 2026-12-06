@@ -1,4 +1,4 @@
-import { createTextStreamResponse, streamText, toTextStream, type ModelMessage } from "ai";
+import { generateText, type ModelMessage } from "ai";
 import { z } from "zod";
 import { getSettings } from "@/lib/settings";
 import { buildCatalogContext } from "@/lib/ai/catalog-context";
@@ -51,7 +51,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "Servicio no disponible." }, { status: 503 });
   }
 
-  const catalog = await buildCatalogContext(settings.currency).catch(() => ({
+  const catalog = await buildCatalogContext(
+    settings.currency,
+    settings.exchangeRateCupPerUsd,
+  ).catch(() => ({
     text: "Catálogo no disponible en este momento.",
     itemCount: 0,
   }));
@@ -85,32 +88,26 @@ export async function POST(request: Request) {
   }));
 
   try {
-    const result = streamText({
+    const result = await generateText({
       model: provider.model,
       system,
       messages: history,
       temperature: provider.temperature,
       maxOutputTokens: provider.maxOutputTokens,
-      onError: async ({ error }) => {
-        await recordProviderError(provider.configId, error);
-      },
-      onEnd: async ({ usage }) => {
-        await recordProviderSuccess(provider.configId);
-        await recordUsage({
-          provider: provider.provider,
-          model: provider.modelId,
-          inputTokens: usage.inputTokens,
-          outputTokens: usage.outputTokens,
-        });
-      },
     });
 
-    return createTextStreamResponse({
-      stream: toTextStream({ stream: result.stream }),
-      headers: {
-        "Cache-Control": "no-store",
-      },
+    await recordProviderSuccess(provider.configId);
+    await recordUsage({
+      provider: provider.provider,
+      model: provider.modelId,
+      inputTokens: result.usage.inputTokens,
+      outputTokens: result.usage.outputTokens,
     });
+
+    return Response.json(
+      { reply: result.text },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     await recordProviderError(provider.configId, error);
     return Response.json({ error: "Servicio no disponible." }, { status: 503 });

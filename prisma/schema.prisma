@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DB_DATABASE_URL_POOLED")
+  directUrl = env("DB_PRISMA_DATABASE_URL")
 }
 
 enum Role {
@@ -92,7 +93,7 @@ enum SyncOperationType {
 
 model User {
   id           String   @id @default(cuid())
-  email        String   @unique
+  username     String   @unique
   name         String
   passwordHash String
   role         Role     @default(WORKER)
@@ -284,6 +285,8 @@ model Sale {
   subtotalCents     Int
   discountCents     Int           @default(0)
   totalCents        Int
+  currency          String        @default("CUP")
+  exchangeRateCupPerUsd Int       @default(1)
   notes             String?
   clientOperationId String?       @unique
   createdAt         DateTime      @default(now())
@@ -364,7 +367,9 @@ model BusinessSettings {
   phone        String?
   address      String?
   hours        String?
-  currency     String   @default("ARS")
+  currency     String   @default("CUP")
+  exchangeRateCupPerUsd Int @default(1)
+  showUsdPrices Boolean @default(true)
   timezone     String   @default("America/Argentina/Buenos_Aires")
   aiEnabled    Boolean  @default(false)
   updatedAt    DateTime @updatedAt
@@ -407,15 +412,18 @@ model AiUsage {
   @@index([date])
 }
 
-model SocialTemplate {
+model Announcement {
   id        String   @id @default(cuid())
-  name      String
-  header    String?
-  footer    String?
-  hashtags  String?
-  isDefault Boolean  @default(false)
+  title     String
+  details   String?
+  imageUrl  String
+  publicId  String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
 }
 
 model GeneratedAsset {

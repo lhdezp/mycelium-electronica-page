@@ -14,7 +14,11 @@ export type PublicSettings = {
   phone: string | null;
   address: string | null;
   hours: string | null;
+  /** Primary display currency. The database always stores CUP cents. */
   currency: string;
+  /** CUP per 1 USD, used to show the optional USD equivalent. */
+  exchangeRateCupPerUsd: number;
+  showUsdPrices: boolean;
   timezone: string;
   aiEnabled: boolean;
 };
@@ -32,7 +36,9 @@ const fallback: PublicSettings = {
   phone: null,
   address: null,
   hours: null,
-  currency: "ARS",
+  currency: "CUP",
+  exchangeRateCupPerUsd: Number(process.env.NEXT_PUBLIC_CUP_PER_USD ?? 1) || 1,
+  showUsdPrices: true,
   timezone: "America/Argentina/Buenos_Aires",
   aiEnabled: false,
 };
@@ -63,6 +69,8 @@ export async function getSettings(): Promise<PublicSettings> {
     address: settings.address,
     hours: settings.hours,
     currency: settings.currency,
+    exchangeRateCupPerUsd: settings.exchangeRateCupPerUsd,
+    showUsdPrices: settings.showUsdPrices,
     timezone: settings.timezone,
     aiEnabled: settings.aiEnabled,
   };

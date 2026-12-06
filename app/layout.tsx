@@ -65,6 +65,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             address: settings.address,
             hours: settings.hours,
             aiEnabled: settings.aiEnabled,
+            currency: settings.currency,
+            exchangeRateCupPerUsd: settings.exchangeRateCupPerUsd,
+            showUsdPrices: settings.showUsdPrices,
           }}
         >
           {children}

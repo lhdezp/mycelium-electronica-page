@@ -6,8 +6,13 @@ control granular de permisos, inventario y ventas por sede, reportes y exportaci
 generación de imágenes y publicaciones con IA, PWA instalable y flujo offline para
 inventario/ventas.
 
-Moneda: **ARS**. Los precios se almacenan siempre como **enteros en centavos** y se
-formatean con `Intl.NumberFormat("es-AR")`.
+Moneda base: **CUP**. Los precios se almacenan siempre como **enteros en centavos de
+CUP** y se formatean con `Intl.NumberFormat("es-AR")`. El admin puede cargar precios en
+CUP o USD: si elige USD, la equivalencia configurada en `/admin/ajustes`
+(`exchangeRateCupPerUsd`) los convierte a CUP antes de guardar. La portada muestra CUP
+como precio principal y, si está activado, el equivalente aproximado en USD. Cada venta
+guarda una copia de la moneda y la tasa usadas en ese momento para los reportes
+históricos.
 
 ## Stack
 
@@ -59,27 +64,31 @@ pnpm dev
 ```
 
 Abri `http://localhost:3000`. El seed crea el administrador, una sede, categorías,
-productos/servicios de ejemplo, un descuento y una plantilla de redes.
+productos/servicios de ejemplo y un descuento. Las publicaciones de redes usan presets
+fijos en código (no se guardan como entidades).
 
-Credenciales del administrador (según `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` en
-`.env`): por defecto `admin@myceliumelectronica.com` / `cambiar-esta-clave`.
+Credenciales del administrador (según `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` en
+`.env`): por defecto `admin` / `cambiar-esta-clave`.
 
 ## Variables de entorno
 
 | Variable | Uso |
 | --- | --- |
-| `DATABASE_URL` | Conexión a Postgres (obligatoria). |
+| `DB_DATABASE_URL_POOLED` | Conexión *pooled* de Vercel Postgres para el Prisma Client (runtime). Obligatoria. |
+| `DB_PRISMA_DATABASE_URL` | Conexión *direct* para `db:push` / migraciones / Prisma Studio. Obligatoria. |
 | `AUTH_SECRET` | Secreto de Auth.js (obligatorio). |
 | `AUTH_TRUST_HOST` | `true` para producción. |
 | `ENCRYPTION_KEY` | 32 bytes en base64 para cifrar claves de IA (`openssl rand -base64 32`). |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp público con código de país (p. ej. `54911...`). |
+| `NEXT_PUBLIC_CUP_PER_USD` | Equivalencia inicial de CUP por 1 USD (fallback; se configura en Ajustes). |
 | `BUSINESS_EMAIL`, `FACEBOOK_URL` | Datos de contacto por defecto. |
 | `NEXT_PUBLIC_SITE_URL` | URL pública del sitio. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Subida y generación de imágenes. |
 | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | URL pública de Cloudinary (opcional). |
 | `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` | Claves de IA (opcionales; también se pueden guardar cifradas en el admin). |
 | `OPENAI_MODEL`, `OPENAI_IMAGE_MODEL`, `OPENROUTER_MODEL`, `GOOGLE_MODEL` | Modelos por defecto. |
-| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | Datos del seed. |
+| `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | Datos del seed. |
+| `SEED_CUP_PER_USD` | Tasa CUP/USD inicial del seed (por defecto `400`). |
 
 Los datos de negocio (WhatsApp, email, Facebook, etc.) se editan desde
 `/admin/ajustes` y se guardan en la base; las variables de entorno son el *fallback*
@@ -88,8 +97,8 @@ cuando la base no tiene valores.
 ## Base de datos en Vercel (Vercel Postgres / Neon)
 
 1. En Vercel, crea el proyecto y el Postgres (Neon) asociado.
-2. Copiá la cadena de conexión y pusalá en `DATABASE_URL` del `.env` (o en las
-   variables del proyecto Vercel).
+2. Copiá las dos cadenas (pooled y direct) y pusalas en `DB_DATABASE_URL_POOLED` y
+   `DB_PRISMA_DATABASE_URL` del `.env` (o en las variables del proyecto Vercel).
 3. Al hacer deploy, Vercel ejecuta `prisma generate` (vía `postinstall`) y
    `prisma migrate deploy` si se lo configuras; localmente usá `pnpm db:push` o
    `pnpm db:migrate` para crear la estructura.
@@ -118,11 +127,20 @@ devuelve `GET /api/chat/status`.
 ## PWA y modo offline
 
 - `app/manifest.ts` expone `/manifest.webmanifest`.
-- `public/sw.js` precachea `/`, `/carrito`, `/offline` y el logo, y sirve la
-  versión *stale-while-revalidate* para páginas y *cache-first* para assets.
+- `public/sw.js` precachea `/`, `/carrito`, `/offline` y el logo; usa
+  *network-first* para páginas, *stale-while-revalidate* para imágenes de Cloudinary y
+  un fallback de catálogo cacheado para `/api/catalog`.
 - `components/pwa/pwa-register.tsx` registra el SW en páginas públicas.
 
-El modo offline aplica solo a **inventario y ventas**:
+### Catálogo offline
+
+- `GET /api/catalog` devuelve el catálogo público (precios ya con descuentos).
+- `components/offline/catalog-cache.tsx` guarda una copia en IndexedDB (tabla `meta`).
+- `/offline` muestra ese catálogo cuando no hay conexión.
+- Al cerrar sesión desde el panel se borran IndexedDB y las cachés `mycelium-*`
+  (`lib/offline/clear.ts`), para que no queden datos de admin en un dispositivo compartido.
+
+### Inventario y ventas offline
 
 - El bootstrap `GET /api/admin/offline/bootstrap` descarga sedes, ítems e inventario.
 - `lib/offline/db.ts` (Dexie) guarda operaciones pendientes y un snapshot local.
@@ -158,11 +176,33 @@ operación.
 Colores: `#0387D1` `#81CF5F` `#3EB30D` `#0C2235` `#111111` `#FFFFFF`.
 Tipografías: **Inter** y **Lato**. Logo: `public/logo.svg`.
 
-## Despliegue en Vercel
+## Despliegue en Vercel (plan gratuito)
 
 1. Subí el código a un repo y conectalo a Vercel.
-2. Agregá todas las variables del `.env` (incluida `DATABASE_URL` y `AUTH_SECRET`).
+2. Agregá todas las variables del `.env` (incluidas `DB_DATABASE_URL_POOLED`, `DB_PRISMA_DATABASE_URL` y `AUTH_SECRET`).
 3. Vercel ejecuta `pnpm install` → `prisma generate` → `next build`.
 4. Tras el deploy, corré `pnpm db:deploy` para aplicar el esquema a Postgres.
-5. Ingresá a `/login` con las credenciales del seed y configurá WhatsApp, Cloudinary
-   y proveedores de IA desde el panel.
+5. Ingresá a `/login` con el usuario del seed y configurá WhatsApp, Cloudinary y
+   proveedores de IA desde el panel.
+
+### Límites que condicionan el diseño
+
+- **Duración de funciones**: el plan gratuito corta a **60 s**. Todas las rutas usan
+  `maxDuration` ≤ 60 (chat 45 s, agente/sync/import/generación de imágenes 60 s).
+- **Tamaño del request**: Vercel limita el body a ~**4.5 MB**. Las imágenes se
+  comprimen en el navegador y las Server Actions tienen `bodySizeLimit: "4mb"`.
+- **Conexiones a Postgres**: usá la URL *pooled* (`DB_DATABASE_URL_POOLED`) para el
+  Prisma Client y la *direct* (`DB_PRISMA_DATABASE_URL`) para migraciones/CLI, para
+  evitar agotar conexiones con el serverless.
+- **Cron / trabajos largos**: no hay procesos en background; la sincronización offline
+  se dispara desde el navegador y la IA responde en una sola llamada REST.
+- **Chat sin WebSockets**: `/api/chat` devuelve JSON `{ reply }`; no hay streaming ni
+  conexiones persistentes.
+
+### Seguridad
+
+- No hay secretos hardcodeados: todo pasa por variables de entorno.
+- El login tiene rate limit por IP (10 intentos / 10 minutos) usando la tabla
+  `RateLimit`.
+- Las rutas de admin validan sesión y permisos; las descargas XLSX filtran por sede.
+- Los uploads validan tipo y tamaño antes de llegar a Cloudinary.

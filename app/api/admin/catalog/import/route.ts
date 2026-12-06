@@ -3,7 +3,7 @@ import { getCurrentUser, can } from "@/lib/auth-helpers";
 import { importCatalogWorkbook } from "@/lib/xlsx";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();

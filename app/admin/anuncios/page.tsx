@@ -1,0 +1,107 @@
+import Image from "next/image";
+import { db } from "@/lib/db";
+import { requirePermission } from "@/lib/auth-helpers";
+import { PageHeader, EmptyState } from "@/components/admin/shared";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { AnnouncementForm } from "@/app/admin/anuncios/announcement-form";
+import { deleteAnnouncementAction } from "@/app/admin/anuncios/actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function AnnouncementsPage() {
+  await requirePermission("CATALOG_WRITE");
+
+  const announcements = await db.announcement.findMany({
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+  });
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Anuncios de portada"
+        description="Imagen + título + detalle que rotan en el slider de la portada. El marco es fijo para evitar desbordes."
+      />
+
+      <details className="rounded-2xl border border-slate-200 bg-white">
+        <summary className="cursor-pointer px-5 py-4 text-sm font-extrabold text-brand-navy">
+          Nuevo anuncio
+        </summary>
+        <div className="border-t border-slate-100 p-5">
+          <AnnouncementForm />
+        </div>
+      </details>
+
+      {announcements.length === 0 ? (
+        <EmptyState
+          title="Todavía no hay anuncios"
+          description="Creá el primero para que aparezca en la portada."
+        />
+      ) : (
+        <div className="space-y-4">
+          {announcements.map((announcement) => (
+            <div
+              key={announcement.id}
+              className="rounded-2xl border border-slate-200 bg-white p-5"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <Image
+                    src={announcement.imageUrl}
+                    alt={announcement.title}
+                    width={112}
+                    height={64}
+                    className="h-16 w-28 rounded-lg border border-slate-200 object-cover"
+                  />
+                  <div>
+                    <p className="text-sm font-extrabold text-brand-navy">
+                      {announcement.title}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Orden {announcement.sortOrder}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge tone={announcement.isActive ? "green" : "red"}>
+                    {announcement.isActive ? "Visible" : "Oculto"}
+                  </Badge>
+                  <form action={deleteAnnouncementAction}>
+                    <input type="hidden" name="id" value={announcement.id} />
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="ghost"
+                      className="text-red-600 hover:bg-red-50"
+                    >
+                      Eliminar
+                    </Button>
+                  </form>
+                </div>
+              </div>
+
+              <details className="mt-4">
+                <summary className="cursor-pointer text-xs font-bold text-brand-blue">
+                  Editar
+                </summary>
+                <div className="mt-4 rounded-xl border border-slate-200 p-4">
+                  <AnnouncementForm
+                    announcement={{
+                      id: announcement.id,
+                      title: announcement.title,
+                      details: announcement.details,
+                      imageUrl: announcement.imageUrl,
+                      publicId: announcement.publicId,
+                      sortOrder: announcement.sortOrder,
+                      isActive: announcement.isActive,
+                    }}
+                  />
+                </div>
+              </details>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

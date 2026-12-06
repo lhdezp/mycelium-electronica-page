@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { CatalogItemView } from "@/types/catalog";
-import { formatMoney } from "@/lib/money";
+import { Price } from "@/components/currency/price";
 import { useCartStore } from "@/stores/cart";
 import { useUIStore } from "@/stores/ui";
 import { Badge } from "@/components/ui/badge";
@@ -126,13 +126,15 @@ export function ItemDetail({ item }: { item: CatalogItemView }) {
             <div className="flex items-end justify-between gap-3">
               <div>
                 {item.discountCents > 0 ? (
-                  <p className="text-sm font-semibold text-slate-400 line-through">
-                    {formatMoney(item.originalPriceCents)}
-                  </p>
+                  <Price
+                    cents={item.originalPriceCents}
+                    className="text-sm font-semibold text-slate-400 line-through"
+                  />
                 ) : null}
-                <p className="text-3xl font-extrabold tracking-tight text-brand-navy">
-                  {formatMoney(item.priceCents)}
-                </p>
+                <Price
+                  cents={item.priceCents}
+                  className="text-3xl font-extrabold tracking-tight text-brand-navy"
+                />
                 {item.discountLabel ? (
                   <p className="mt-1 text-xs font-bold text-brand-circuit">{item.discountLabel}</p>
                 ) : null}
@@ -169,7 +171,7 @@ export function ItemDetail({ item }: { item: CatalogItemView }) {
             </div>
             <p className="mt-3 text-center text-xs text-slate-500">
               Total por {quantity} {quantity === 1 ? "unidad" : "unidades"}:{" "}
-              <span className="font-bold text-brand-navy">{formatMoney(lineTotal)}</span>
+              <Price cents={lineTotal} className="font-bold text-brand-navy" />
             </p>
           </div>
         </div>

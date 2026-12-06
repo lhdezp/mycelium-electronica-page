@@ -48,3 +48,8 @@ export async function uploadImageBuffer(
     stream.end(buffer);
   });
 }
+
+export async function destroyImage(publicId: string) {
+  if (!configured || !publicId) return;
+  await cloudinary.uploader.destroy(publicId).catch(() => undefined);
+}

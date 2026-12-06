@@ -4,12 +4,12 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@myceliumelectronica.com").toLowerCase();
+  const username = (process.env.SEED_ADMIN_USERNAME ?? "admin").toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD ?? "cambiar-esta-clave";
   const passwordHash = await bcrypt.hash(password, 12);
 
   await prisma.user.upsert({
-    where: { email },
+    where: { username },
     update: {
       name: process.env.SEED_ADMIN_NAME ?? "Administrador",
       passwordHash,
@@ -17,7 +17,7 @@ async function main() {
       isActive: true,
     },
     create: {
-      email,
+      username,
       name: process.env.SEED_ADMIN_NAME ?? "Administrador",
       passwordHash,
       role: "ADMIN",
@@ -41,7 +41,9 @@ async function main() {
       facebookUrl: process.env.FACEBOOK_URL ?? "",
       address: "Buenos Aires, Argentina",
       hours: "Lunes a viernes de 9 a 18 h. Sábados de 9 a 13 h.",
-      currency: "ARS",
+      currency: "CUP",
+      exchangeRateCupPerUsd: Number(process.env.SEED_CUP_PER_USD ?? 400) || 400,
+      showUsdPrices: true,
       aiEnabled: false,
     },
   });
@@ -272,23 +274,7 @@ async function main() {
     });
   }
 
-  const existingTemplate = await prisma.socialTemplate.findFirst({
-    where: { name: "Publicación de catálogo" },
-  });
-
-  if (!existingTemplate) {
-    await prisma.socialTemplate.create({
-      data: {
-        name: "Publicación de catálogo",
-        header: "Mycelium Electrónica | Tecnología que resuelve",
-        footer: "Consultá disponibilidad y coordiná tu visita.",
-        hashtags: "#MyceliumElectronica #Tecnologia #ServicioTecnico",
-        isDefault: true,
-      },
-    });
-  }
-
-  console.log(`Seed completo. Admin: ${email}`);
+  console.log(`Seed completo. Admin: ${username}`);
 }
 
 main()

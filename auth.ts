@@ -3,9 +3,10 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { checkRateLimit, clientIp } from "@/lib/ai/rate-limit";
 
 const credentialsSchema = z.object({
-  email: z.string().email(),
+  username: z.string().min(3).max(40),
   password: z.string().min(1),
 });
 
@@ -15,17 +16,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/login" },
   providers: [
     Credentials({
-      name: "Email y contraseña",
+      name: "Usuario y contraseña",
       credentials: {
-        email: { label: "Email", type: "email" },
+        username: { label: "Usuario", type: "text" },
         password: { label: "Contraseña", type: "password" },
       },
-      authorize: async (credentials) => {
+      authorize: async (credentials, request) => {
         const parsed = credentialsSchema.safeParse(credentials);
         if (!parsed.success) return null;
 
+        const limited = await checkRateLimit(
+          `login:${clientIp(request)}`,
+          10,
+          10,
+        ).catch(() => ({ allowed: true }));
+        if (!limited.allowed) return null;
+
         const user = await db.user.findUnique({
-          where: { email: parsed.data.email.toLowerCase().trim() },
+          where: { username: parsed.data.username.toLowerCase().trim() },
         });
 
         if (!user || !user.isActive) return null;
@@ -40,7 +48,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         return {
           id: user.id,
-          email: user.email,
+          username: user.username,
           name: user.name,
           role: user.role,
         };
@@ -51,6 +59,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.username = user.username;
         token.role = user.role;
       }
       return token;
@@ -58,6 +67,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
+        session.user.username = token.username as string;
         session.user.role = token.role as typeof session.user.role;
       }
       return session;

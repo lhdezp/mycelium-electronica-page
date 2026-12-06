@@ -17,6 +17,7 @@ export default async function CartPage() {
       whatsapp={settings.whatsapp}
       businessName={settings.businessName}
       currency={settings.currency}
+      cupPerUsd={settings.exchangeRateCupPerUsd}
     />
   );
 }

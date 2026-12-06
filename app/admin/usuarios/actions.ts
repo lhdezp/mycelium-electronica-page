@@ -33,13 +33,13 @@ export async function createUserAction(formData: FormData) {
   const admin = await requirePermission("USERS_MANAGE");
 
   const name = String(formData.get("name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const role = String(formData.get("role") ?? "WORKER") as "ADMIN" | "WORKER";
 
-  if (name.length < 2 || !email || password.length < 8) return;
+  if (name.length < 2 || username.length < 3 || password.length < 8) return;
 
-  const exists = await db.user.findUnique({ where: { email } });
+  const exists = await db.user.findUnique({ where: { username } });
   if (exists) return;
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -48,7 +48,7 @@ export async function createUserAction(formData: FormData) {
   const created = await db.user.create({
     data: {
       name,
-      email,
+      username,
       passwordHash,
       role,
       permissions: { create: permissions.map((permission) => ({ permission })) },
@@ -73,7 +73,7 @@ export async function createUserAction(formData: FormData) {
       action: "USER_CREATE",
       entity: "User",
       entityId: created.id,
-      after: { email: created.email, role: created.role },
+      after: { username: created.username, role: created.role },
     },
   });
 
@@ -90,17 +90,26 @@ export async function updateUserAction(formData: FormData) {
   if (!target) return;
 
   const name = String(formData.get("name") ?? "").trim();
+  const username = String(formData.get("username") ?? target.username)
+    .trim()
+    .toLowerCase();
   const role = String(formData.get("role") ?? target.role) as "ADMIN" | "WORKER";
   const isActive = formData.get("isActive") === "on";
   const password = String(formData.get("password") ?? "");
 
-  if (name.length < 2) return;
+  if (name.length < 2 || username.length < 3) return;
   if (id === admin.id && (!isActive || role !== "ADMIN")) return;
+
+  if (username !== target.username) {
+    const taken = await db.user.findUnique({ where: { username } });
+    if (taken) return;
+  }
 
   await db.user.update({
     where: { id },
     data: {
       name,
+      username,
       role,
       isActive,
       ...(password.length >= 8 ? { passwordHash: await bcrypt.hash(password, 12) } : {}),
@@ -135,7 +144,7 @@ export async function updateUserAction(formData: FormData) {
       action: "USER_UPDATE",
       entity: "User",
       entityId: id,
-      after: { name, role, isActive, permissions },
+      after: { name, username, role, isActive, permissions },
     },
   });
 

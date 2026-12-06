@@ -1,4 +1,4 @@
-import { formatMoney } from "@/lib/money";
+import { formatPriceFromCup } from "@/lib/money";
 
 export type WhatsAppLine = {
   name: string;
@@ -17,15 +17,18 @@ export function buildWhatsAppMessage(input: {
   discountCents: number;
   totalCents: number;
   currency?: string;
+  cupPerUsd?: number;
   customerName?: string;
   notes?: string;
   businessName?: string;
 }) {
-  const currency = input.currency ?? "ARS";
+  const currency = input.currency ?? "CUP";
+  const cupPerUsd = input.cupPerUsd && input.cupPerUsd > 0 ? input.cupPerUsd : 1;
+  const money = (cents: number) => formatPriceFromCup(cents, currency, cupPerUsd);
   const header = `Hola ${input.businessName ?? "Mycelium Electrónica"}, quiero confirmar este pedido:`;
   const rows = input.lines.slice(0, 30).map((line) => {
     const lineTotal = line.unitPriceCents * line.quantity;
-    return `• ${line.quantity} x ${line.name} — ${formatMoney(lineTotal, currency)}`;
+    return `• ${line.quantity} x ${line.name} — ${money(lineTotal)}`;
   });
 
   if (input.lines.length > 30) {
@@ -34,9 +37,9 @@ export function buildWhatsAppMessage(input: {
 
   const footer = [
     "",
-    `Subtotal: ${formatMoney(input.subtotalCents, currency)}`,
-    input.discountCents > 0 ? `Descuento: -${formatMoney(input.discountCents, currency)}` : null,
-    `Total: ${formatMoney(input.totalCents, currency)}`,
+    `Subtotal: ${money(input.subtotalCents)}`,
+    input.discountCents > 0 ? `Descuento: -${money(input.discountCents)}` : null,
+    `Total: ${money(input.totalCents)}`,
     input.customerName ? `Nombre: ${input.customerName}` : null,
     input.notes ? `Notas: ${input.notes}` : null,
     "",
@@ -54,7 +57,7 @@ export function buildWhatsAppMessage(input: {
       ...compactRows,
       input.lines.length > 12 ? `• y ${input.lines.length - 12} ítem(s) más.` : "",
       "",
-      `Total: ${formatMoney(input.totalCents, currency)}`,
+      `Total: ${money(input.totalCents)}`,
       "El detalle completo está en la web.",
     ]
       .filter(Boolean)

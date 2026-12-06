@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Clock, Package, ShieldCheck, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import type { CatalogItemView } from "@/types/catalog";
-import { formatMoney } from "@/lib/money";
+import { Price } from "@/components/currency/price";
 import { useCartStore } from "@/stores/cart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -93,13 +93,15 @@ export function CatalogCard({ item }: { item: CatalogItemView }) {
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <div>
             {item.discountCents > 0 ? (
-              <p className="text-xs font-semibold text-slate-400 line-through">
-                {formatMoney(item.originalPriceCents)}
-              </p>
+              <Price
+                cents={item.originalPriceCents}
+                className="text-xs font-semibold text-slate-400 line-through"
+              />
             ) : null}
-            <p className="text-xl font-extrabold tracking-tight text-brand-navy">
-              {formatMoney(item.priceCents)}
-            </p>
+            <Price
+              cents={item.priceCents}
+              className="text-xl font-extrabold tracking-tight text-brand-navy"
+            />
           </div>
           <Button type="button" onClick={add} variant="green" size="sm" className="shrink-0">
             Agregar

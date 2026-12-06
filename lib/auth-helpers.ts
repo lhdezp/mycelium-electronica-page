@@ -7,7 +7,7 @@ import type { PermissionKey } from "@/lib/permissions";
 
 export type CurrentUser = {
   id: string;
-  email: string;
+  username: string;
   name: string;
   role: Role;
   permissions: Permission[];
@@ -32,7 +32,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 
   return {
     id: user.id,
-    email: user.email,
+    username: user.username,
     name: user.name,
     role: user.role,
     permissions: user.permissions.map((entry) => entry.permission),

@@ -61,7 +61,12 @@ export function ChatWidget({ settings }: { settings: ChromeSettings }) {
         }),
       });
 
-      if (!response.ok || !response.body) {
+      const data = (await response.json().catch(() => ({}))) as {
+        reply?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !data.reply) {
         setStatus("unavailable");
         setMessages((current) => {
           const copy = [...current];
@@ -78,20 +83,11 @@ export function ChatWidget({ settings }: { settings: ChromeSettings }) {
         return;
       }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let assistant = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        assistant += decoder.decode(value, { stream: true });
-        setMessages((current) => {
-          const copy = [...current];
-          copy[copy.length - 1] = { role: "assistant", content: assistant };
-          return copy;
-        });
-      }
+      setMessages((current) => {
+        const copy = [...current];
+        copy[copy.length - 1] = { role: "assistant", content: data.reply as string };
+        return copy;
+      });
     } catch {
       setStatus("unavailable");
     } finally {

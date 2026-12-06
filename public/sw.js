@@ -1,6 +1,7 @@
-const CACHE_VERSION = "mycelium-v1";
+const CACHE_VERSION = "mycelium-v2";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
+const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const OFFLINE_URL = "/offline";
 
 const PRECACHE = ["/", "/carrito", OFFLINE_URL, "/logo.svg", "/manifest.webmanifest"];
@@ -26,14 +27,58 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+async function staleWhileRevalidate(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  const network = fetch(request)
+    .then((response) => {
+      if (response.ok) cache.put(request, response.clone());
+      return response;
+    })
+    .catch(() => null);
+
+  return cached || (await network) || Response.error();
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+
+  // Product images from Cloudinary: keep the catalog usable offline.
+  if (url.hostname === "res.cloudinary.com") {
+    event.respondWith(staleWhileRevalidate(request, IMAGE_CACHE));
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin")) return;
+  if (url.pathname.startsWith("/admin")) return;
   if (url.pathname.startsWith("/serwist") || url.pathname.startsWith("/_next/webpack")) return;
+
+  // Public catalog JSON: network-first with cached fallback for offline.
+  if (url.pathname === "/api/catalog") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(PAGE_CACHE).then((cache) => cache.put(request, copy));
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request);
+          return (
+            cached ||
+            new Response(JSON.stringify({ categories: [], items: [], featured: [] }), {
+              headers: { "Content-Type": "application/json" },
+            })
+          );
+        }),
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(

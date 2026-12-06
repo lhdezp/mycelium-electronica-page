@@ -6,7 +6,7 @@ import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useEffect } from "react";
 import { useUIStore } from "@/stores/ui";
 import { useCartStore, cartSubtotal, cartDiscount, cartTotal } from "@/stores/cart";
-import { formatMoney } from "@/lib/money";
+import { Price } from "@/components/currency/price";
 import { Button } from "@/components/ui/button";
 
 export function CartDrawer() {
@@ -133,7 +133,7 @@ export function CartDrawer() {
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-extrabold text-brand-navy">
-                          {formatMoney(item.priceCents * item.quantity)}
+                          <Price cents={item.priceCents * item.quantity} />
                         </p>
                         {item.discountCents ? (
                           <p className="text-[11px] font-semibold text-brand-circuit">
@@ -151,17 +151,17 @@ export function CartDrawer() {
               <div className="space-y-1.5 text-sm">
                 <div className="flex justify-between text-slate-500">
                   <span>Subtotal</span>
-                  <span>{formatMoney(subtotal)}</span>
+                  <Price cents={subtotal} />
                 </div>
                 {discount > 0 ? (
                   <div className="flex justify-between font-semibold text-brand-circuit">
                     <span>Descuento</span>
-                    <span>-{formatMoney(discount)}</span>
+                    <span>-<Price cents={discount} /></span>
                   </div>
                 ) : null}
                 <div className="flex justify-between pt-2 text-base font-extrabold text-brand-navy">
                   <span>Total</span>
-                  <span>{formatMoney(total)}</span>
+                  <Price cents={total} />
                 </div>
               </div>
               <Link href="/carrito" onClick={close} className="mt-4 block">

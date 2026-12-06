@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Loader2, MessageCircle, ShieldCheck, ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useCartStore } from "@/stores/cart";
-import { formatMoney } from "@/lib/money";
+import { Price } from "@/components/currency/price";
 import { buildWhatsAppMessage, whatsappUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,10 +40,12 @@ export function CheckoutClient({
   whatsapp,
   businessName,
   currency,
+  cupPerUsd,
 }: {
   whatsapp: string;
   businessName: string;
   currency: string;
+  cupPerUsd: number;
 }) {
   const items = useCartStore((state) => state.items);
   const setQuantity = useCartStore((state) => state.setQuantity);
@@ -119,11 +121,12 @@ export function CheckoutClient({
         discountCents: discount,
         totalCents: total,
         currency,
+        cupPerUsd,
         customerName: customerName.trim() || undefined,
         notes: notes.trim() || undefined,
         businessName,
       }),
-    [lines, subtotal, discount, total, currency, customerName, notes, businessName],
+    [lines, subtotal, discount, total, currency, cupPerUsd, customerName, notes, businessName],
   );
 
   function sendOrder() {
@@ -264,10 +267,10 @@ export function CheckoutClient({
                       </p>
                     ) : null}
                     <p className="text-lg font-extrabold text-brand-navy">
-                      {formatMoney(line.lineTotalCents, currency)}
+                      <Price cents={line.lineTotalCents} />
                     </p>
                     <p className="text-[11px] text-slate-400">
-                      {formatMoney(line.unitPriceCents, currency)} c/u
+                      <Price cents={line.unitPriceCents} /> c/u
                     </p>
                   </div>
                 </div>
@@ -292,17 +295,17 @@ export function CheckoutClient({
           <div className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between text-slate-500">
               <span>Subtotal</span>
-              <span>{formatMoney(subtotal, currency)}</span>
+              <Price cents={subtotal} />
             </div>
             {discount > 0 ? (
               <div className="flex justify-between font-semibold text-brand-circuit">
                 <span>Descuento</span>
-                <span>-{formatMoney(discount, currency)}</span>
+                <span>-<Price cents={discount} /></span>
               </div>
             ) : null}
             <div className="flex justify-between border-t border-slate-100 pt-3 text-lg font-extrabold text-brand-navy">
               <span>Total</span>
-              <span>{formatMoney(total, currency)}</span>
+              <Price cents={total} />
             </div>
           </div>
 

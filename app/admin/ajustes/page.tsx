@@ -120,8 +120,34 @@ export default async function SettingsPage() {
           <h2 className="text-sm font-extrabold text-brand-navy">Operación</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="currency">Moneda</Label>
-              <Input id="currency" name="currency" defaultValue={settings?.currency ?? "ARS"} />
+              <Label htmlFor="currency">Moneda principal</Label>
+              <select
+                id="currency"
+                name="currency"
+                defaultValue={settings?.currency ?? "CUP"}
+                className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"
+              >
+                <option value="CUP">CUP (peso cubano)</option>
+                <option value="USD">USD (dólar)</option>
+              </select>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Los precios se guardan en CUP; esta opción define cómo se muestran.
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="exchangeRateCupPerUsd">Equivalencia (CUP por 1 USD)</Label>
+              <Input
+                id="exchangeRateCupPerUsd"
+                name="exchangeRateCupPerUsd"
+                type="number"
+                min={1}
+                step={1}
+                defaultValue={settings?.exchangeRateCupPerUsd ?? 1}
+                required
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                Se usa para convertir precios cargados en USD y para mostrar el equivalente.
+              </p>
             </div>
             <div>
               <Label htmlFor="timezone">Zona horaria</Label>
@@ -133,6 +159,18 @@ export default async function SettingsPage() {
             </div>
           </div>
           <label className="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-xs text-slate-600">
+            <input
+              type="checkbox"
+              name="showUsdPrices"
+              defaultChecked={settings?.showUsdPrices ?? true}
+              className="mt-0.5 h-4 w-4"
+            />
+            <span>
+              <span className="block font-bold text-brand-navy">Mostrar equivalente en USD</span>
+              Agrega el precio aproximado en dólares junto al precio principal.
+            </span>
+          </label>
+          <label className="mt-3 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-xs text-slate-600">
             <input
               type="checkbox"
               name="aiEnabled"

@@ -33,6 +33,15 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
   const pricing = await priceCart(input.items);
   if (pricing.lines.length === 0) return { ok: false, reason: "missing_items" };
 
+  const settings = await db.businessSettings
+    .findUnique({
+      where: { id: "singleton" },
+      select: { currency: true, exchangeRateCupPerUsd: true },
+    })
+    .catch(() => null);
+  const currency = settings?.currency ?? "CUP";
+  const exchangeRateCupPerUsd = settings?.exchangeRateCupPerUsd ?? 1;
+
   const unavailable = pricing.lines.find((line) => line.kind === "PRODUCT" && !line.inStock);
   if (unavailable) {
     return {
@@ -73,6 +82,8 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
           subtotalCents: pricing.subtotalCents,
           discountCents: pricing.discountCents,
           totalCents: pricing.totalCents,
+          currency,
+          exchangeRateCupPerUsd,
           items: {
             create: pricing.lines.map((line) => ({
               itemId: line.itemId,

@@ -9,6 +9,8 @@ export async function updateSettingsAction(formData: FormData) {
 
   const get = (key: string) => String(formData.get(key) ?? "").trim();
 
+  const exchangeRate = Math.max(1, Math.trunc(Number(get("exchangeRateCupPerUsd")) || 1));
+
   const data = {
     businessName: get("businessName") || "Mycelium Electrónica",
     tagline: get("tagline"),
@@ -22,7 +24,9 @@ export async function updateSettingsAction(formData: FormData) {
     phone: get("phone") || null,
     address: get("address") || null,
     hours: get("hours") || null,
-    currency: get("currency") || "ARS",
+    currency: get("currency") === "USD" ? "USD" : "CUP",
+    exchangeRateCupPerUsd: exchangeRate,
+    showUsdPrices: formData.get("showUsdPrices") === "on",
     timezone: get("timezone") || "America/Argentina/Buenos_Aires",
     aiEnabled: formData.get("aiEnabled") === "on",
   };

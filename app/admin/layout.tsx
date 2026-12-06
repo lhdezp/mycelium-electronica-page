@@ -16,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <AdminShell
       user={{
         name: user.name,
-        email: user.email,
+        username: user.username,
         role: user.role,
         permissions: user.permissions,
       }}

@@ -14,8 +14,10 @@ import {
 } from "lucide-react";
 import { getPublicCatalog } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
+import { db } from "@/lib/db";
 import { CatalogClient } from "@/components/catalog/catalog-client";
 import { CatalogCard } from "@/components/catalog/catalog-card";
+import { AnnouncementSlider } from "@/components/home/announcement-slider";
 import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +66,17 @@ const steps = [
 const categoriesIcons = [Wrench, Laptop, HardDrive, Cpu, Sparkles];
 
 export default async function HomePage() {
-  const [catalog, settings] = await Promise.all([getPublicCatalog(), getSettings()]);
+  const [catalog, settings, announcements] = await Promise.all([
+    getPublicCatalog(),
+    getSettings(),
+    db.announcement
+      .findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+        take: 8,
+      })
+      .catch(() => []),
+  ]);
   const whatsappHref = `https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`;
   const featured = catalog.featured.length > 0 ? catalog.featured : catalog.items.slice(0, 6);
   const services = catalog.items.filter((item) => item.kind === "SERVICE").slice(0, 4);
@@ -164,6 +176,17 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {announcements.length > 0 ? (
+        <AnnouncementSlider
+          announcements={announcements.map((announcement) => ({
+            id: announcement.id,
+            title: announcement.title,
+            details: announcement.details,
+            imageUrl: announcement.imageUrl,
+          }))}
+        />
+      ) : null}
 
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">

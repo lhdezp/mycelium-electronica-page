@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 
 export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +21,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
     setError(null);
 
     const result = await signIn("credentials", {
-      email,
+      username,
       password,
       redirect: false,
     });
@@ -29,7 +29,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
     setLoading(false);
 
     if (result?.error) {
-      setError("Email o contraseña incorrectos.");
+      setError("Usuario o contraseña incorrectos.");
       return;
     }
 
@@ -40,15 +40,18 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <div>
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="username">Usuario</Label>
         <Input
-          id="email"
-          type="email"
-          autoComplete="email"
+          id="username"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          minLength={3}
           required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="admin@myceliumelectronica.com"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          placeholder="admin"
         />
       </div>
       <div>

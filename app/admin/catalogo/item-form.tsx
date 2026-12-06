@@ -107,8 +107,8 @@ export function ItemForm({
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="text-sm font-extrabold text-brand-navy">Precios y garantía</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Los precios se cargan en pesos. El sistema los guarda en centavos para evitar errores de
-          redondeo.
+          Podés cargar el precio en CUP o USD. Si elegís USD, se convierte a CUP con la equivalencia
+          configurada en Ajustes y se guarda en CUP.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
@@ -119,8 +119,15 @@ export function ItemForm({
               inputMode="decimal"
               defaultValue={item ? (item.priceCents / 100).toFixed(2) : ""}
               required
-              placeholder="120000.00"
+              placeholder="1200"
             />
+          </div>
+          <div>
+            <Label htmlFor="priceCurrency">Moneda del precio</Label>
+            <Select id="priceCurrency" name="priceCurrency" defaultValue="CUP">
+              <option value="CUP">CUP</option>
+              <option value="USD">USD</option>
+            </Select>
           </div>
           <div>
             <Label htmlFor="cost">Costo</Label>
@@ -129,7 +136,7 @@ export function ItemForm({
               name="cost"
               inputMode="decimal"
               defaultValue={item ? (item.costCents / 100).toFixed(2) : "0"}
-              placeholder="85000.00"
+              placeholder="850"
             />
           </div>
           <div>

@@ -5,7 +5,10 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { slugify } from "@/lib/utils";
-import { toCents } from "@/lib/money";
+import { priceInputToCupCents, toCents } from "@/lib/money";
+import { isCloudinaryConfigured, uploadImageBuffer } from "@/lib/cloudinary";
+
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 export type ItemFormState = { error?: string; ok?: boolean };
 
@@ -28,9 +31,22 @@ export async function saveItemAction(
     const sku = String(formData.get("sku") ?? "").trim().toUpperCase();
     const categoryId = String(formData.get("categoryId") ?? "").trim();
     const description = String(formData.get("description") ?? "").trim() || null;
-    const imageUrl = String(formData.get("imageUrl") ?? "").trim();
-    const priceCents = toCents(String(formData.get("price") ?? "0"));
-    const costCents = toCents(String(formData.get("cost") ?? "0"));
+    const priceCurrency = String(formData.get("priceCurrency") ?? "CUP") === "USD" ? "USD" : "CUP";
+    const settings = await db.businessSettings.findUnique({
+      where: { id: "singleton" },
+      select: { exchangeRateCupPerUsd: true },
+    });
+    const cupPerUsd = settings?.exchangeRateCupPerUsd ?? 1;
+    const priceCents = priceInputToCupCents(
+      toCents(String(formData.get("price") ?? "0")),
+      priceCurrency,
+      cupPerUsd,
+    );
+    const costCents = priceInputToCupCents(
+      toCents(String(formData.get("cost") ?? "0")),
+      priceCurrency,
+      cupPerUsd,
+    );
     const taxRate = optionalInt(formData.get("taxRate")) ?? 0;
     const durationMinutes = optionalInt(formData.get("durationMinutes"));
     const warrantyDays = optionalInt(formData.get("warrantyDays"));
@@ -57,6 +73,27 @@ export async function saveItemAction(
       select: { id: true },
     });
     if (duplicateSlug) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+
+    let imageUrl = String(formData.get("imageUrl") ?? "").trim();
+    const imageFile = formData.get("imageFile");
+    if (imageFile instanceof File && imageFile.size > 0) {
+      if (!imageFile.type.startsWith("image/")) {
+        return { error: "La imagen debe ser un archivo de imagen." };
+      }
+      if (imageFile.size > MAX_IMAGE_BYTES) {
+        return { error: "La imagen supera los 4 MB." };
+      }
+      if (!isCloudinaryConfigured()) {
+        return {
+          error: "Cloudinary no está configurado. No se puede guardar la imagen.",
+        };
+      }
+      const uploaded = await uploadImageBuffer(
+        Buffer.from(await imageFile.arrayBuffer()),
+        "mycelium/catalogo",
+      );
+      imageUrl = uploaded.url;
+    }
 
     const data = {
       kind,
@@ -89,6 +126,8 @@ export async function saveItemAction(
       } else {
         await db.itemImage.create({ data: { itemId, url: imageUrl, sortOrder: 0, alt: name } });
       }
+    } else if (id) {
+      await db.itemImage.deleteMany({ where: { itemId } });
     }
 
     revalidatePath("/admin/catalogo");
