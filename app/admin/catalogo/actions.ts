@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { slugify } from "@/lib/utils";
-import { priceInputToCupCents, toCents } from "@/lib/money";
+import { moneyToNumber, parseMoney, priceInputToCup } from "@/lib/money";
 import { isCloudinaryConfigured, uploadImageBuffer } from "@/lib/cloudinary";
 import { initializeItemLocations } from "@/lib/inventory";
 
@@ -38,15 +38,11 @@ export async function saveItemAction(
       select: { exchangeRateCupPerUsd: true },
     });
     const cupPerUsd = settings?.exchangeRateCupPerUsd ?? 1;
-    const priceCents = priceInputToCupCents(
-      toCents(String(formData.get("price") ?? "0")),
-      priceCurrency,
-      cupPerUsd,
+    const price = moneyToNumber(
+      priceInputToCup(parseMoney(String(formData.get("price") ?? "0")), priceCurrency, cupPerUsd),
     );
-    const costCents = priceInputToCupCents(
-      toCents(String(formData.get("cost") ?? "0")),
-      priceCurrency,
-      cupPerUsd,
+    const cost = moneyToNumber(
+      priceInputToCup(parseMoney(String(formData.get("cost") ?? "0")), priceCurrency, cupPerUsd),
     );
     const taxRate = optionalInt(formData.get("taxRate")) ?? 0;
     const durationMinutes = optionalInt(formData.get("durationMinutes"));
@@ -57,7 +53,7 @@ export async function saveItemAction(
     if (!name || name.length < 2) return { error: "El nombre es obligatorio." };
     if (!sku || sku.length < 2) return { error: "El SKU es obligatorio." };
     if (!categoryId) return { error: "Elegí una categoría." };
-    if (priceCents < 0) return { error: "El precio no puede ser negativo." };
+    if (price < 0) return { error: "El precio no puede ser negativo." };
 
     const category = await db.category.findUnique({ where: { id: categoryId } });
     if (!category) return { error: "La categoría seleccionada no existe." };
@@ -103,8 +99,8 @@ export async function saveItemAction(
       sku,
       categoryId,
       description,
-      priceCents,
-      costCents,
+      price,
+      cost,
       taxRate,
       durationMinutes,
       warrantyDays,

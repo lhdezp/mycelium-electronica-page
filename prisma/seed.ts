@@ -98,7 +98,7 @@ async function main() {
       sku: "SRV-DIAG-001",
       description:
         "Revisión completa de hardware y software. Informe técnico y presupuesto claro antes de intervenir.",
-      priceCents: 1500000,
+      price: 15000,
       categorySlug: "reparacion",
       durationMinutes: 45,
       warrantyDays: 7,
@@ -111,7 +111,7 @@ async function main() {
       sku: "SRV-MANT-001",
       description:
         "Limpieza interna, cambio de pasta térmica, revisión de ventilación y test de estabilidad.",
-      priceCents: 2500000,
+      price: 25000,
       categorySlug: "mantenimiento",
       durationMinutes: 90,
       warrantyDays: 30,
@@ -124,7 +124,7 @@ async function main() {
       sku: "SRV-BOARD-001",
       description:
         "Diagnóstico a nivel componente, microsoldadura y reparación de circuitos de alimentación.",
-      priceCents: 4500000,
+      price: 45000,
       categorySlug: "reparacion",
       durationMinutes: 180,
       warrantyDays: 90,
@@ -136,7 +136,7 @@ async function main() {
       sku: "SRV-SSD-001",
       description:
         "Instalación de unidad SSD, clonado del sistema y optimización de arranque.",
-      priceCents: 1800000,
+      price: 18000,
       categorySlug: "mantenimiento",
       durationMinutes: 60,
       warrantyDays: 30,
@@ -148,8 +148,8 @@ async function main() {
       sku: "PRD-SSD-1TB",
       description:
         "Unidad de estado sólido NVMe de alto rendimiento para notebooks y PCs compatibles.",
-      priceCents: 12000000,
-      costCents: 8500000,
+      price: 120000,
+      cost: 85000,
       categorySlug: "componentes",
       warrantyDays: 365,
       isFeatured: true,
@@ -161,8 +161,8 @@ async function main() {
       sku: "PRD-RAM-16GB",
       description:
         "Módulo de memoria DDR4 de 16 GB, ideal para equipos de trabajo y gaming.",
-      priceCents: 6500000,
-      costCents: 4800000,
+      price: 65000,
+      cost: 48000,
       categorySlug: "componentes",
       warrantyDays: 365,
     },
@@ -173,8 +173,8 @@ async function main() {
       sku: "PRD-THERM-001",
       description:
         "Compuesto térmico de alta conductividad para CPU y GPU. Aplicación profesional incluida.",
-      priceCents: 1200000,
-      costCents: 650000,
+      price: 12000,
+      cost: 6500,
       categorySlug: "accesorios",
     },
     {
@@ -184,8 +184,8 @@ async function main() {
       sku: "PRD-CHARGER-65W",
       description:
         "Cargador compacto con conectores intercambiables y protección contra sobrecarga.",
-      priceCents: 8900000,
-      costCents: 6200000,
+      price: 89000,
+      cost: 62000,
       categorySlug: "accesorios",
       warrantyDays: 180,
     },
@@ -196,8 +196,8 @@ async function main() {
       sku: "PRD-STAND-001",
       description:
         "Soporte de aluminio regulable para mejorar la postura y la ventilación del equipo.",
-      priceCents: 4500000,
-      costCents: 2800000,
+      price: 45000,
+      cost: 28000,
       categorySlug: "accesorios",
     },
   ];
@@ -212,8 +212,8 @@ async function main() {
       update: {
         name: item.name,
         description: item.description,
-        priceCents: item.priceCents,
-        costCents: "costCents" in item ? item.costCents : 0,
+        price: item.price,
+        cost: "cost" in item ? item.cost : 0,
         categoryId,
         kind: item.kind,
         durationMinutes: "durationMinutes" in item ? item.durationMinutes : null,
@@ -227,8 +227,8 @@ async function main() {
         slug: item.slug,
         sku: item.sku,
         description: item.description,
-        priceCents: item.priceCents,
-        costCents: "costCents" in item ? item.costCents : 0,
+        price: item.price,
+        cost: "cost" in item ? item.cost : 0,
         categoryId,
         durationMinutes: "durationMinutes" in item ? item.durationMinutes : null,
         warrantyDays: "warrantyDays" in item ? item.warrantyDays : null,

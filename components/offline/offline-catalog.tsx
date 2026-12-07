@@ -101,7 +101,7 @@ export function OfflineCatalog() {
             <p className="mt-1 text-[11px] uppercase tracking-wide text-slate-400">
               {item.categoryName}
             </p>
-            <Price cents={item.priceCents} className="mt-2 text-base font-bold text-brand-navy" />
+            <Price cents={item.price} className="mt-2 text-base font-bold text-brand-navy" />
           </Link>
         ))}
       </div>

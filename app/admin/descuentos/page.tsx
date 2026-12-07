@@ -29,7 +29,7 @@ export default async function DiscountsPage() {
     db.catalogItem.findMany({
       where: { isActive: true },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, priceCents: true, kind: true },
+      select: { id: true, name: true, price: true, kind: true },
     }),
   ]);
 
@@ -55,12 +55,12 @@ export default async function DiscountsPage() {
               <Label htmlFor="type">Tipo</Label>
               <Select id="type" name="type" defaultValue="PERCENT">
                 <option value="PERCENT">Porcentaje</option>
-                <option value="FIXED">Monto fijo (centavos)</option>
+                <option value="FIXED">Monto fijo (pesos)</option>
               </Select>
             </div>
             <div>
               <Label htmlFor="value">Valor</Label>
-              <Input id="value" name="value" type="number" min={0} required placeholder="10" />
+              <Input id="value" name="value" type="number" min={0} step="0.01" required placeholder="10" />
             </div>
             <div>
               <Label htmlFor="minQuantity">Cantidad mínima</Label>
@@ -170,7 +170,7 @@ export default async function DiscountsPage() {
                       <option value="PERCENT">Porcentaje</option>
                       <option value="FIXED">Monto fijo</option>
                     </Select>
-                    <Input name="value" type="number" defaultValue={group.value} />
+                    <Input name="value" type="number" step="0.01" defaultValue={Number(group.value)} />
                     <Input name="minQuantity" type="number" defaultValue={group.minQuantity} />
                     <Input name="priority" type="number" defaultValue={group.priority} />
                     <Input

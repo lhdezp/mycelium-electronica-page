@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { moneyToNumber } from "@/lib/money";
 
 export type ReportRange = {
   from?: Date | null;
@@ -35,33 +36,33 @@ export async function salesReport(range: ReportRange) {
 
   const byLocation = new Map<
     string,
-    { name: string; count: number; totalCents: number; discountCents: number }
+    { name: string; count: number; total: number; discount: number }
   >();
   const byItem = new Map<
     string,
-    { name: string; sku: string; kind: string; quantity: number; totalCents: number }
+    { name: string; sku: string; kind: string; quantity: number; total: number }
   >();
-  const byUser = new Map<string, { name: string; count: number; totalCents: number }>();
+  const byUser = new Map<string, { name: string; count: number; total: number }>();
 
   for (const sale of sales) {
     const location = byLocation.get(sale.locationId) ?? {
       name: sale.location.name,
       count: 0,
-      totalCents: 0,
-      discountCents: 0,
+      total: 0,
+      discount: 0,
     };
     location.count += 1;
-    location.totalCents += sale.totalCents;
-    location.discountCents += sale.discountCents;
+    location.total += moneyToNumber(sale.total);
+    location.discount += moneyToNumber(sale.discount);
     byLocation.set(sale.locationId, location);
 
     const user = byUser.get(sale.userId) ?? {
       name: sale.user.name,
       count: 0,
-      totalCents: 0,
+      total: 0,
     };
     user.count += 1;
-    user.totalCents += sale.totalCents;
+    user.total += moneyToNumber(sale.total);
     byUser.set(sale.userId, user);
 
     for (const item of sale.items) {
@@ -71,24 +72,24 @@ export async function salesReport(range: ReportRange) {
         sku: item.sku,
         kind: item.kind,
         quantity: 0,
-        totalCents: 0,
+        total: 0,
       };
       entry.quantity += item.quantity;
-      entry.totalCents += item.lineTotalCents;
+      entry.total += moneyToNumber(item.lineTotal);
       byItem.set(key, entry);
     }
   }
 
-  const totalCents = sales.reduce((sum, sale) => sum + sale.totalCents, 0);
-  const discountCents = sales.reduce((sum, sale) => sum + sale.discountCents, 0);
+  const total = sales.reduce((sum, sale) => sum + moneyToNumber(sale.total), 0);
+  const discount = sales.reduce((sum, sale) => sum + moneyToNumber(sale.discount), 0);
 
   return {
     sales,
-    totalCents,
-    discountCents,
+    total,
+    discount,
     count: sales.length,
-    locations: Array.from(byLocation.values()).sort((a, b) => b.totalCents - a.totalCents),
-    users: Array.from(byUser.values()).sort((a, b) => b.totalCents - a.totalCents),
-    items: Array.from(byItem.values()).sort((a, b) => b.totalCents - a.totalCents).slice(0, 20),
+    locations: Array.from(byLocation.values()).sort((a, b) => b.total - a.total),
+    users: Array.from(byUser.values()).sort((a, b) => b.total - a.total),
+    items: Array.from(byItem.values()).sort((a, b) => b.total - a.total).slice(0, 20),
   };
 }

@@ -146,13 +146,13 @@ export async function POST(request: Request) {
 
     const existingSale = await db.sale.findUnique({
       where: { clientOperationId: operation.operationId },
-      select: { id: true, code: true, totalCents: true },
+      select: { id: true, code: true, total: true },
     });
     if (existingSale) {
       const result = {
         saleId: existingSale.id,
         code: existingSale.code,
-        totalCents: existingSale.totalCents,
+        total: existingSale.total,
       };
       await db.syncReceipt.upsert({
         where: { operationId: operation.operationId },
@@ -198,7 +198,7 @@ export async function POST(request: Request) {
       continue;
     }
 
-    const result = { saleId: sale.id, code: sale.code, totalCents: sale.totalCents };
+    const result = { saleId: sale.id, code: sale.code, total: sale.total };
     await db.syncReceipt.upsert({
       where: { operationId: operation.operationId },
       update: {},

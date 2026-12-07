@@ -26,7 +26,7 @@ export async function saveProviderAction(formData: FormData) {
   const isDefault = formData.get("isDefault") === "on";
   const temperature = Math.min(2, Math.max(0, Number(formData.get("temperature") ?? 0.4)));
   const maxOutputTokens = Math.max(100, Math.min(8000, Number(formData.get("maxOutputTokens") ?? 1200)));
-  const monthlyBudgetCents = Math.max(0, Number(formData.get("monthlyBudgetCents") ?? 0));
+  const monthlyBudget = Math.max(0, Number(formData.get("monthlyBudget") ?? 0));
 
   if (!model) return;
 
@@ -46,7 +46,7 @@ export async function saveProviderAction(formData: FormData) {
     isDefault,
     temperature,
     maxOutputTokens,
-    monthlyBudgetCents,
+    monthlyBudget,
     ...(secret
       ? {
           apiKeyCipher: secret.cipher,

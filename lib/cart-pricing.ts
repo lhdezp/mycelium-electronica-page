@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { bestDiscountFor, type DiscountWithItems } from "@/lib/discounts";
+import { moneyToNumber, roundMoney } from "@/lib/money";
 
 export type CartRequestLine = { itemId: string; quantity: number };
 
@@ -11,20 +12,20 @@ export type CartPricedLine = {
   slug: string;
   kind: "PRODUCT" | "SERVICE";
   quantity: number;
-  unitPriceCents: number;
-  originalUnitPriceCents: number;
-  discountCents: number;
+  unitPrice: number;
+  originalUnitPrice: number;
+  discount: number;
   discountLabel: string | null;
-  lineTotalCents: number;
+  lineTotal: number;
   imageUrl: string | null;
   inStock: boolean;
 };
 
 export type CartPricing = {
   lines: CartPricedLine[];
-  subtotalCents: number;
-  discountCents: number;
-  totalCents: number;
+  subtotal: number;
+  discount: number;
+  total: number;
   warnings: string[];
 };
 
@@ -54,7 +55,7 @@ export async function priceCart(
     }));
 
   if (clean.length === 0) {
-    return { lines: [], subtotalCents: 0, discountCents: 0, totalCents: 0, warnings };
+    return { lines: [], subtotal: 0, discount: 0, total: 0, warnings };
   }
 
   const [items, groups] = await Promise.all([
@@ -75,8 +76,8 @@ export async function priceCart(
 
   const itemMap = new Map(items.map((item) => [item.id, item]));
   const priced: CartPricedLine[] = [];
-  let subtotalCents = 0;
-  let discountCents = 0;
+  let subtotal = 0;
+  let discountTotal = 0;
 
   for (const line of clean) {
     const item = itemMap.get(line.itemId);
@@ -88,30 +89,31 @@ export async function priceCart(
     const locationEntry = locationId
       ? item.locations.find((entry) => entry.locationId === locationId)
       : null;
-    const effectivePriceCents = locationEntry?.priceOverrideCents ?? item.priceCents;
-    // With an explicit location, only that branch matters. Without one (public
-    // cart), the item is sellable if at least one active branch carries it;
-    // items created before per-location rows existed stay available.
+    const effectivePrice = moneyToNumber(locationEntry?.priceOverride ?? item.price);
+
+    // Public cart (no location): global availability across active locations.
+    // Location cart (sales): respect that location's availability flag.
     const availableAtLocation = locationId
       ? !locationEntry || locationEntry.isAvailable
-      : item.locations.length === 0 || item.locations.some((entry) => entry.isAvailable);
+      : true;
 
     const stock = item.inventory.reduce((sum, entry) => sum + entry.quantity, 0);
     const inStock =
       item.kind === "SERVICE" ? true : availableAtLocation && stock >= line.quantity;
     if (item.kind === "PRODUCT" && !inStock) {
       warnings.push(
-        `${item.name}: pediste ${line.quantity} y hay ${Math.max(0, stock)} disponibles.`,
+        `${item.name}: pediste ${line.quantity} y hay ${Math.max(0, stock)} disponible(s).`,
       );
     }
 
-    const discount = bestDiscountFor(item.id, effectivePriceCents, line.quantity, groups);
-    const unitPrice = Math.max(0, effectivePriceCents - (discount?.amountCents ?? 0));
-    const lineDiscount = (discount?.amountCents ?? 0) * line.quantity;
-    const lineTotal = unitPrice * line.quantity;
+    const discount = bestDiscountFor(item.id, effectivePrice, line.quantity, groups);
+    const unitDiscount = discount?.amount ?? 0;
+    const unitPrice = Math.max(0, moneyToNumber(roundMoney(effectivePrice - unitDiscount)));
+    const lineDiscount = moneyToNumber(roundMoney(unitDiscount * line.quantity));
+    const lineTotal = moneyToNumber(roundMoney(unitPrice * line.quantity));
 
-    subtotalCents += effectivePriceCents * line.quantity;
-    discountCents += lineDiscount;
+    subtotal = moneyToNumber(roundMoney(subtotal + effectivePrice * line.quantity));
+    discountTotal = moneyToNumber(roundMoney(discountTotal + lineDiscount));
 
     priced.push({
       itemId: item.id,
@@ -120,15 +122,13 @@ export async function priceCart(
       slug: item.slug,
       kind: item.kind,
       quantity: line.quantity,
-      unitPriceCents: unitPrice,
-      originalUnitPriceCents: effectivePriceCents,
-      discountCents: lineDiscount,
+      unitPrice,
+      originalUnitPrice: moneyToNumber(roundMoney(effectivePrice)),
+      discount: lineDiscount,
       discountLabel: discount
-        ? `${discount.name} (-${
-            discount.type === "PERCENT" ? `${discount.value}%` : "monto fijo"
-          })`
+        ? `${discount.name} (-${discount.type === "PERCENT" ? `${discount.value}%` : "monto fijo"})`
         : null,
-      lineTotalCents: lineTotal,
+      lineTotal,
       imageUrl: item.images[0]?.url ?? null,
       inStock,
     });
@@ -136,9 +136,9 @@ export async function priceCart(
 
   return {
     lines: priced,
-    subtotalCents,
-    discountCents,
-    totalCents: Math.max(0, subtotalCents - discountCents),
+    subtotal,
+    discount: discountTotal,
+    total: Math.max(0, moneyToNumber(roundMoney(subtotal - discountTotal))),
     warnings,
   };
 }

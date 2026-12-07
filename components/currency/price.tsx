@@ -5,16 +5,20 @@ import { cn } from "@/lib/utils";
 import { useCurrency } from "@/components/currency/currency-provider";
 
 export function Price({
+  amount,
   cents,
   className,
   usdClassName,
 }: {
-  cents: number;
+  amount?: number | string;
+  /** @deprecated use amount */
+  cents?: number | string;
   className?: string;
   usdClassName?: string;
 }) {
   const { currency, cupPerUsd, showUsd } = useCurrency();
-  const primary = formatPriceFromCup(cents, currency, cupPerUsd);
+  const value = amount ?? cents ?? 0;
+  const primary = formatPriceFromCup(value, currency, cupPerUsd);
   // When the primary currency is already USD there is nothing extra to show.
   const showEquivalent = showUsd && currency.toUpperCase() === "CUP" && cupPerUsd > 0;
 
@@ -23,7 +27,7 @@ export function Price({
       <span>{primary}</span>
       {showEquivalent ? (
         <span className={cn("text-[0.72em] font-semibold text-slate-400", usdClassName)}>
-          ≈ {formatUsdEquivalent(cents, cupPerUsd)}
+          ≈ {formatUsdEquivalent(value, cupPerUsd)}
         </span>
       ) : null}
     </span>

@@ -46,7 +46,7 @@ export async function GET() {
       name: item.name,
       sku: item.sku,
       kind: item.kind,
-      priceCents: item.priceCents,
+      price: Number(item.price),
       category: item.category.name,
     })),
     inventory: inventory.map((entry) => ({

@@ -5,9 +5,9 @@ export type CatalogItemView = {
   slug: string;
   sku: string;
   description: string | null;
-  priceCents: number;
-  originalPriceCents: number;
-  discountCents: number;
+  price: number;
+  originalPrice: number;
+  discount: number;
   discountLabel: string | null;
   imageUrl: string | null;
   categoryId: string;

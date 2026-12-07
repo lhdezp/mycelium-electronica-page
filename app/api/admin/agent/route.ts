@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     "Solo podés proponer acciones sobre catálogo, categorías, descuentos, stock y ajustes del negocio.",
     "Nunca propongas acciones sobre usuarios, permisos, ventas, claves de API ni datos de clientes.",
     "Usá únicamente IDs existentes del contexto. Si falta un dato obligatorio, no inventes: devolvé la acción más conservadora posible o un resumen pidiendo el dato.",
-    "Los precios y montos fijos se expresan en centavos (ej: $12.500 = 1250000).",
+    "Los precios y montos fijos se expresan en pesos con decimales (ej: $12.500,50 = 12500.50).",
     "El resumen debe explicar en una frase qué se va a hacer, en español rioplatense.",
     `Fecha actual: ${now}.`,
     "",

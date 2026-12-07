@@ -60,7 +60,7 @@ export default async function SalesPage({
   });
 
   const completed = sales.filter((sale) => sale.status === "COMPLETED");
-  const total = completed.reduce((sum, sale) => sum + sale.totalCents, 0);
+  const total = completed.reduce((sum, sale) => sum + Number(sale.total), 0);
 
   const saleItems =
     canWrite && locations.length > 0
@@ -186,7 +186,7 @@ export default async function SalesPage({
                 name: item.name,
                 sku: item.sku,
                 kind: item.kind,
-                priceCents: item.priceCents,
+                price: Number(item.price),
                 stock: item.inventory[0]?.quantity ?? 0,
               }))}
             />
@@ -237,7 +237,7 @@ export default async function SalesPage({
                       {paymentLabels[sale.paymentMethod] ?? sale.paymentMethod}
                     </td>
                     <td className="px-4 py-3 font-extrabold text-brand-navy">
-                      {formatMoney(sale.totalCents)}
+                      {formatMoney(sale.total)}
                     </td>
                     <td className="px-4 py-3">
                       <Badge tone={sale.status === "VOID" ? "red" : "green"}>

@@ -17,7 +17,7 @@ export type CachedCatalogItem = {
   name: string;
   sku: string;
   kind: "PRODUCT" | "SERVICE";
-  priceCents: number;
+  price: number;
   category: string;
 };
 
@@ -53,6 +53,17 @@ class MyceliumOfflineDB extends Dexie {
       inventory: "key, locationId, itemId",
       locations: "id",
       meta: "key",
+    });
+    // v2: priceCents -> price (pesos). Data is refreshed via bootstrap.
+    this.version(2).stores({
+      operations: "operationId, status, type, createdAt",
+      catalog: "id, name, sku, kind",
+      inventory: "key, locationId, itemId",
+      locations: "id",
+      meta: "key",
+    }).upgrade(async (tx) => {
+      await tx.table("catalog").clear();
+      await tx.table("meta").clear();
     });
   }
 }

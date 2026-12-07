@@ -23,7 +23,7 @@ export async function cacheBootstrap() {
       name: string;
       sku: string;
       kind: "PRODUCT" | "SERVICE";
-      priceCents: number;
+      price: number;
       category: string;
     }[];
     inventory: { locationId: string; itemId: string; quantity: number; version: number }[];

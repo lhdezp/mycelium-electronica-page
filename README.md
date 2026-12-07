@@ -6,8 +6,7 @@ control granular de permisos, inventario y ventas por sede, reportes y exportaci
 generación de imágenes y publicaciones con IA, PWA instalable y flujo offline para
 inventario/ventas.
 
-Moneda base: **CUP**. Los precios se almacenan siempre como **enteros en centavos de
-CUP** y se formatean con `Intl.NumberFormat("es-AR")`. El admin puede cargar precios en
+Moneda base: **CUP**. Los precios se almacenan como **pesos con 2 decimales** (`Decimal(12,2)`) y se formatean con `Intl.NumberFormat("es-AR")`. El admin puede cargar precios en
 CUP o USD: si elige USD, la equivalencia configurada en `/admin/ajustes`
 (`exchangeRateCupPerUsd`) los convierte a CUP antes de guardar. La portada muestra CUP
 como precio principal y, si está activado, el equivalente aproximado en USD. Cada venta

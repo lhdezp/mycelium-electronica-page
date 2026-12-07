@@ -4,7 +4,7 @@ import type { SocialNetwork } from "@/lib/social-presets";
 
 export type SocialFormatItem = {
   name: string;
-  priceCents: number;
+  price: number;
   kind: "PRODUCT" | "SERVICE";
   category: string;
 };
@@ -62,9 +62,9 @@ export function formatSocialPost(input: SocialFormatInput) {
   );
 
   const lines = input.items.map((item) => {
-    const price = formatPriceFromCup(item.priceCents, currency, cupPerUsd);
+    const price = formatPriceFromCup(item.price, currency, cupPerUsd);
     const usd = showUsd
-      ? ` (${formatUsdEquivalent(item.priceCents, cupPerUsd)})`
+      ? ` (${formatUsdEquivalent(item.price, cupPerUsd)})`
       : "";
     return `• ${bold(item.name, input.network)} — ${price}${usd}`;
   });

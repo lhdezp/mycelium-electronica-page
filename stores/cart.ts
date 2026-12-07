@@ -8,11 +8,11 @@ export type CartItem = {
   name: string;
   slug: string;
   kind: "PRODUCT" | "SERVICE";
-  priceCents: number;
-  originalPriceCents: number;
+  price: number;
+  originalPrice: number;
   quantity: number;
   imageUrl?: string | null;
-  discountCents?: number;
+  discount?: number;
   discountLabel?: string | null;
 };
 
@@ -58,26 +58,27 @@ export const useCartStore = create<CartState>()(
       replaceItems: (items) => set({ items }),
     }),
     {
-      name: "mycelium-cart",
+      name: "mycelium-cart-v2",
+      version: 2,
       storage: createJSONStorage(() => localStorage),
+      migrate: () => ({ items: [] }),
     },
   ),
 );
 
 export function cartSubtotal(items: CartItem[]) {
-  return items.reduce((total, item) => total + item.originalPriceCents * item.quantity, 0);
+  return items.reduce((total, item) => total + item.originalPrice * item.quantity, 0);
 }
 
 export function cartDiscount(items: CartItem[]) {
   return items.reduce(
-    (total, item) =>
-      total + Math.max(0, item.originalPriceCents - item.priceCents) * item.quantity,
+    (total, item) => total + Math.max(0, item.originalPrice - item.price) * item.quantity,
     0,
   );
 }
 
 export function cartTotal(items: CartItem[]) {
-  return items.reduce((total, item) => total + item.priceCents * item.quantity, 0);
+  return items.reduce((total, item) => total + item.price * item.quantity, 0);
 }
 
 export function cartCount(items: CartItem[]) {

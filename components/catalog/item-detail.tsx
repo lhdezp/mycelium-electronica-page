@@ -27,7 +27,7 @@ export function ItemDetail({ item }: { item: CatalogItemView }) {
   const openCart = useUIStore((state) => state.openCart);
 
   const backHref = item.kind === "SERVICE" ? "/#servicios" : "/#catalogo";
-  const lineTotal = useMemo(() => item.priceCents * quantity, [item.priceCents, quantity]);
+  const lineTotal = useMemo(() => item.price * quantity, [item.price, quantity]);
 
   function addToCart(openDrawer = false) {
     addItem(
@@ -36,10 +36,10 @@ export function ItemDetail({ item }: { item: CatalogItemView }) {
         name: item.name,
         slug: item.slug,
         kind: item.kind,
-        priceCents: item.priceCents,
-        originalPriceCents: item.originalPriceCents,
+        price: item.price,
+        originalPrice: item.originalPrice,
         imageUrl: item.imageUrl,
-        discountCents: item.discountCents,
+        discount: item.discount,
         discountLabel: item.discountLabel,
       },
       quantity,
@@ -86,7 +86,7 @@ export function ItemDetail({ item }: { item: CatalogItemView }) {
               {item.kind === "SERVICE" ? "Servicio" : "Producto"}
             </Badge>
             <Badge tone="slate">{item.categoryName}</Badge>
-            {item.discountCents > 0 ? <Badge tone="amber">Oferta vigente</Badge> : null}
+            {item.discount > 0 ? <Badge tone="amber">Oferta vigente</Badge> : null}
           </div>
 
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-brand-navy sm:text-4xl">
@@ -125,14 +125,14 @@ export function ItemDetail({ item }: { item: CatalogItemView }) {
           <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex items-end justify-between gap-3">
               <div>
-                {item.discountCents > 0 ? (
+                {item.discount > 0 ? (
                   <Price
-                    cents={item.originalPriceCents}
+                    amount={item.originalPrice}
                     className="text-sm font-semibold text-slate-400 line-through"
                   />
                 ) : null}
                 <Price
-                  cents={item.priceCents}
+                  cents={item.price}
                   className="text-3xl font-extrabold tracking-tight text-brand-navy"
                 />
                 {item.discountLabel ? (

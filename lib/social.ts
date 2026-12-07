@@ -28,7 +28,7 @@ export async function buildSocialPost(input: SocialPostInput) {
 
   const formattedItems: SocialFormatItem[] = items.map((item) => ({
     name: item.name,
-    priceCents: item.priceCents,
+    price: Number(item.price),
     kind: item.kind,
     category: item.category.name,
   }));

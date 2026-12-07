@@ -1,5 +1,5 @@
-import type { DiscountType } from "@prisma/client";
-import type { CatalogItem, DiscountGroup, DiscountGroupItem } from "@prisma/client";
+import type { DiscountType, CatalogItem, DiscountGroup, DiscountGroupItem } from "@prisma/client";
+import { moneyToNumber, percentOf, roundMoney } from "@/lib/money";
 
 export type DiscountWithItems = DiscountGroup & {
   items: (DiscountGroupItem & { item?: CatalogItem })[];
@@ -12,7 +12,7 @@ export type EffectiveDiscount = {
   value: number;
   priority: number;
   stackable: boolean;
-  amountCents: number;
+  amount: number;
 };
 
 function isVigente(discount: Pick<DiscountGroup, "startsAt" | "endsAt" | "isActive">, now: Date) {
@@ -23,18 +23,21 @@ function isVigente(discount: Pick<DiscountGroup, "startsAt" | "endsAt" | "isActi
 }
 
 export function calculateDiscountAmount(
-  priceCents: number,
+  price: number,
   discount: Pick<DiscountGroup, "type" | "value">,
 ) {
+  const safePrice = Math.max(0, moneyToNumber(price));
   if (discount.type === "PERCENT") {
-    return Math.round((priceCents * Math.max(0, Math.min(100, discount.value))) / 100);
+    const pct = Math.max(0, Math.min(100, moneyToNumber(discount.value)));
+    return moneyToNumber(percentOf(safePrice, pct));
   }
-  return Math.max(0, Math.min(priceCents, discount.value));
+  const fixed = Math.max(0, moneyToNumber(discount.value));
+  return Math.min(safePrice, moneyToNumber(roundMoney(fixed)));
 }
 
 export function bestDiscountFor(
   itemId: string,
-  priceCents: number,
+  price: number,
   quantity: number,
   groups: DiscountWithItems[],
   now = new Date(),
@@ -50,13 +53,13 @@ export function bestDiscountFor(
       groupId: group.id,
       name: group.name,
       type: group.type,
-      value: group.value,
+      value: moneyToNumber(group.value),
       priority: group.priority,
       stackable: group.stackable,
-      amountCents: calculateDiscountAmount(priceCents, group),
+      amount: calculateDiscountAmount(price, group),
     }))
     .sort((a, b) => {
-      if (b.amountCents !== a.amountCents) return b.amountCents - a.amountCents;
+      if (b.amount !== a.amount) return b.amount - a.amount;
       return b.priority - a.priority;
     });
 
@@ -65,10 +68,10 @@ export function bestDiscountFor(
   const best = candidates[0];
   const stackable = candidates.filter((candidate) => candidate.stackable);
   if (best.stackable && stackable.length > 1) {
-    const total = stackable.reduce((sum, candidate) => sum + candidate.amountCents, 0);
+    const total = stackable.reduce((sum, candidate) => sum + candidate.amount, 0);
     return {
       ...best,
-      amountCents: Math.min(total, priceCents),
+      amount: Math.min(moneyToNumber(price), moneyToNumber(roundMoney(total))),
       name: `${stackable.map((candidate) => candidate.name).join(" + ")}`,
     };
   }
@@ -78,13 +81,13 @@ export function bestDiscountFor(
 
 export function itemDiscounts(
   itemId: string,
-  priceCents: number,
+  price: number,
   groups: DiscountWithItems[],
 ) {
   return groups
     .filter((group) => group.items.some((entry) => entry.itemId === itemId))
     .map((group) => ({
       group,
-      preview: calculateDiscountAmount(priceCents, group),
+      preview: calculateDiscountAmount(price, group),
     }));
 }

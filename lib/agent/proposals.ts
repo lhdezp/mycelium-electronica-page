@@ -12,8 +12,8 @@ export const agentActionSchema = z.discriminatedUnion("action", [
       sku: z.string().min(2).max(60),
       categoryName: z.string().min(1),
       description: z.string().max(4000).optional(),
-      priceCents: z.number().int().min(0),
-      costCents: z.number().int().min(0).optional(),
+      price: z.number().min(0),
+      cost: z.number().min(0).optional(),
       durationMinutes: z.number().int().min(0).optional(),
       warrantyDays: z.number().int().min(0).optional(),
     }),
@@ -25,8 +25,8 @@ export const agentActionSchema = z.discriminatedUnion("action", [
       itemId: z.string().min(1),
       name: z.string().min(2).max(140).optional(),
       description: z.string().max(4000).optional(),
-      priceCents: z.number().int().min(0).optional(),
-      costCents: z.number().int().min(0).optional(),
+      price: z.number().min(0).optional(),
+      cost: z.number().min(0).optional(),
       isActive: z.boolean().optional(),
       isFeatured: z.boolean().optional(),
       warrantyDays: z.number().int().min(0).optional(),
@@ -57,7 +57,7 @@ export const agentActionSchema = z.discriminatedUnion("action", [
     payload: z.object({
       name: z.string().min(2).max(100),
       type: z.enum(["PERCENT", "FIXED"]),
-      value: z.number().int().min(0),
+      value: z.number().min(0),
       minQuantity: z.number().int().min(1).optional(),
       itemIds: z.array(z.string()).min(1),
       description: z.string().max(500).optional(),
@@ -72,7 +72,7 @@ export const agentActionSchema = z.discriminatedUnion("action", [
       discountId: z.string().min(1),
       name: z.string().min(2).max(100).optional(),
       type: z.enum(["PERCENT", "FIXED"]).optional(),
-      value: z.number().int().min(0).optional(),
+      value: z.number().min(0).optional(),
       minQuantity: z.number().int().min(1).optional(),
       isActive: z.boolean().optional(),
       priority: z.number().int().optional(),
@@ -135,7 +135,7 @@ export async function buildAgentContext() {
   lines.push("", "ÍTEMS:");
   for (const item of items) {
     lines.push(
-      `- id=${item.id} · ${item.name} · ${item.kind} · SKU ${item.sku} · categoría ${item.category.name} · precio ${item.priceCents} centavos · activo=${item.isActive} · destacado=${item.isFeatured}`,
+      `- id=${item.id} · ${item.name} · ${item.kind} · SKU ${item.sku} · categoría ${item.category.name} · precio ${item.price} pesos · activo=${item.isActive} · destacado=${item.isFeatured}`,
     );
   }
 

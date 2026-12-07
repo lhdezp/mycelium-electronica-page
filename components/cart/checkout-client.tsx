@@ -19,20 +19,20 @@ type PricedLine = {
   slug: string;
   kind: "PRODUCT" | "SERVICE";
   quantity: number;
-  unitPriceCents: number;
-  originalUnitPriceCents: number;
-  discountCents: number;
+  unitPrice: number;
+  originalUnitPrice: number;
+  discount: number;
   discountLabel: string | null;
-  lineTotalCents: number;
+  lineTotal: number;
   imageUrl: string | null;
   inStock: boolean;
 };
 
 type Pricing = {
   lines: PricedLine[];
-  subtotalCents: number;
-  discountCents: number;
-  totalCents: number;
+  subtotal: number;
+  discount: number;
+  total: number;
   warnings: string[];
 };
 
@@ -108,9 +108,9 @@ export function CheckoutClient({
     () => (items.length > 0 ? pricing?.lines ?? [] : []),
     [items.length, pricing],
   );
-  const subtotal = hasItems ? pricing?.subtotalCents ?? 0 : 0;
-  const discount = hasItems ? pricing?.discountCents ?? 0 : 0;
-  const total = hasItems ? pricing?.totalCents ?? 0 : 0;
+  const subtotal = hasItems ? pricing?.subtotal ?? 0 : 0;
+  const discount = hasItems ? pricing?.discount ?? 0 : 0;
+  const total = hasItems ? pricing?.total ?? 0 : 0;
   const showLoading = loading && hasItems;
 
   const message = useMemo(
@@ -119,12 +119,12 @@ export function CheckoutClient({
         lines: lines.map((line) => ({
           name: line.name,
           quantity: line.quantity,
-          unitPriceCents: line.unitPriceCents,
-          discountCents: line.discountCents,
+          unitPrice: line.unitPrice,
+          discount: line.discount,
         })),
-        subtotalCents: subtotal,
-        discountCents: discount,
-        totalCents: total,
+        subtotal: subtotal,
+        discount: discount,
+        total: total,
         currency,
         cupPerUsd,
         customerName: customerName.trim() || undefined,
@@ -261,7 +261,7 @@ export function CheckoutClient({
                     </button>
                   </div>
                   <div className="text-right">
-                    {line.discountCents > 0 ? (
+                    {line.discount > 0 ? (
                       <p className="text-[11px] font-semibold text-brand-circuit">
                         {line.discountLabel}
                       </p>
@@ -272,10 +272,10 @@ export function CheckoutClient({
                       </p>
                     ) : null}
                     <p className="text-lg font-extrabold text-brand-navy">
-                      <Price cents={line.lineTotalCents} />
+                      <Price cents={line.lineTotal} />
                     </p>
                     <p className="text-[11px] text-slate-400">
-                      <Price cents={line.unitPriceCents} /> c/u
+                      <Price cents={line.unitPrice} /> c/u
                     </p>
                   </div>
                 </div>

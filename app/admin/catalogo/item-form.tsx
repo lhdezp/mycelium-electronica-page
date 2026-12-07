@@ -18,8 +18,8 @@ type ItemData = {
   sku: string;
   categoryId: string;
   description: string | null;
-  priceCents: number;
-  costCents: number;
+  price: number;
+  cost: number;
   taxRate: number;
   durationMinutes: number | null;
   warrantyDays: number | null;
@@ -117,7 +117,7 @@ export function ItemForm({
               id="price"
               name="price"
               inputMode="decimal"
-              defaultValue={item ? (item.priceCents / 100).toFixed(2) : ""}
+              defaultValue={item ? Number(item.price).toFixed(2) : ""}
               required
               placeholder="1200"
             />
@@ -135,7 +135,7 @@ export function ItemForm({
               id="cost"
               name="cost"
               inputMode="decimal"
-              defaultValue={item ? (item.costCents / 100).toFixed(2) : "0"}
+              defaultValue={item ? Number(item.cost).toFixed(2) : "0.00"}
               placeholder="850"
             />
           </div>

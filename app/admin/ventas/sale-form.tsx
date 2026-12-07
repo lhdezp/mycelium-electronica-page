@@ -15,7 +15,7 @@ type SaleItem = {
   name: string;
   sku: string;
   kind: "PRODUCT" | "SERVICE";
-  priceCents: number;
+  price: number;
   stock: number;
 };
 
@@ -34,7 +34,7 @@ export function SaleForm({
   const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
   const [lines, setLines] = useState<Line[]>([]);
   const [query, setQuery] = useState("");
-  const [pricing, setPricing] = useState<{ totalCents: number; discountCents: number } | null>(null);
+  const [pricing, setPricing] = useState<{ total: number; discount: number } | null>(null);
 
   const itemMap = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const filtered = useMemo(() => {
@@ -62,7 +62,7 @@ export function SaleForm({
     })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (!cancelled && data) setPricing({ totalCents: data.totalCents, discountCents: data.discountCents });
+        if (!cancelled && data) setPricing({ total: data.total, discount: data.discount });
       })
       .catch(() => undefined);
     return () => {
@@ -127,7 +127,7 @@ export function SaleForm({
                   </span>
                 </span>
                 <span className="shrink-0 font-bold text-brand-blue">
-                  {formatMoney(item.priceCents)}
+                  {formatMoney(item.price)}
                 </span>
               </button>
             ))}
@@ -158,7 +158,7 @@ export function SaleForm({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-brand-navy">{item.name}</p>
                       <p className="text-[11px] text-slate-400">
-                        {formatMoney(item.priceCents)} c/u
+                        {formatMoney(item.price)} c/u
                         {item.kind === "PRODUCT" && line.quantity > item.stock
                           ? ` · stock ${item.stock}`
                           : ""}
@@ -184,7 +184,7 @@ export function SaleForm({
                       </button>
                     </div>
                     <span className="w-24 text-right text-sm font-extrabold text-brand-navy">
-                      {formatMoney(item.priceCents * line.quantity)}
+                      {formatMoney(item.price * line.quantity)}
                     </span>
                     <button
                       type="button"
@@ -247,11 +247,11 @@ export function SaleForm({
         <div className="space-y-1 rounded-xl bg-brand-mist px-4 py-3 text-sm">
           <div className="flex justify-between text-slate-500">
             <span>Descuentos</span>
-            <span>{displayedPricing ? `-${formatMoney(displayedPricing.discountCents)}` : "—"}</span>
+            <span>{displayedPricing ? `-${formatMoney(displayedPricing.discount)}` : "—"}</span>
           </div>
           <div className="flex justify-between text-lg font-extrabold text-brand-navy">
             <span>Total</span>
-            <span>{displayedPricing ? formatMoney(displayedPricing.totalCents) : "—"}</span>
+            <span>{displayedPricing ? formatMoney(displayedPricing.total) : "—"}</span>
           </div>
         </div>
 

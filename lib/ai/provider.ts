@@ -15,7 +15,7 @@ export type ResolvedProvider = {
   modelId: string;
   temperature: number;
   maxOutputTokens: number;
-  monthlyBudgetCents: number;
+  monthlyBudget: number;
 };
 
 const ENV_KEYS: Record<AiProvider, string | undefined> = {
@@ -86,7 +86,7 @@ export async function resolveProvider(): Promise<ResolvedProvider | null> {
       modelId: config.model,
       temperature: config.temperature,
       maxOutputTokens: config.maxOutputTokens,
-      monthlyBudgetCents: config.monthlyBudgetCents,
+      monthlyBudget: Number(config.monthlyBudget),
     };
   }
 
@@ -101,7 +101,7 @@ export async function resolveProvider(): Promise<ResolvedProvider | null> {
       modelId: ENV_MODELS[provider],
       temperature: 0.4,
       maxOutputTokens: 1200,
-      monthlyBudgetCents: 0,
+      monthlyBudget: 0,
     };
   }
 

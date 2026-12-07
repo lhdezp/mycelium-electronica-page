@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { moneyToNumber } from "@/lib/money";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader } from "@/components/admin/shared";
 import { SocialComposer } from "@/app/admin/redes/social-composer";
@@ -33,7 +34,7 @@ export default async function SocialPage() {
         items={items.map((item) => ({
           id: item.id,
           name: item.name,
-          priceCents: item.priceCents,
+          price: moneyToNumber(item.price),
           kind: item.kind,
           category: item.category.name,
           imageUrl: item.images[0]?.url ?? null,

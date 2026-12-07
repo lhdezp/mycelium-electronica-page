@@ -1,56 +1,57 @@
 import { describe, expect, it } from "vitest";
 import {
-  centsToInput,
-  cupCentsToUsdCents,
+  cupToUsd,
+  formatMoney,
   formatPriceFromCup,
-  percentFromCents,
-  priceInputToCupCents,
-  toCents,
-  usdCentsToCupCents,
+  moneyToInput,
+  moneyToNumber,
+  parseMoney,
+  priceInputToCup,
+  roundMoney,
+  usdToCup,
 } from "@/lib/money";
 
-describe("toCents", () => {
-  it("parses plain numbers", () => {
-    expect(toCents(120)).toBe(12000);
-    expect(toCents(0.5)).toBe(50);
+describe("parseMoney", () => {
+  it("parses plain numbers and decimals", () => {
+    expect(moneyToNumber(parseMoney(120))).toBe(120);
+    expect(moneyToNumber(parseMoney(0.5))).toBe(0.5);
   });
 
   it("parses Argentine and dot decimal formats", () => {
-    expect(toCents("120000,50")).toBe(12000050);
-    expect(toCents("120.000,50")).toBe(12000050);
-    expect(toCents("120000.50")).toBe(12000050);
+    expect(moneyToNumber(parseMoney("120000,50"))).toBe(120000.5);
+    expect(moneyToNumber(parseMoney("120.000,50"))).toBe(120000.5);
+    expect(moneyToNumber(parseMoney("120000.50"))).toBe(120000.5);
   });
 
   it("returns 0 for empty or invalid input", () => {
-    expect(toCents("")).toBe(0);
-    expect(toCents("abc")).toBe(0);
+    expect(moneyToNumber(parseMoney(""))).toBe(0);
+    expect(moneyToNumber(parseMoney("abc"))).toBe(0);
   });
 });
 
 describe("currency conversion", () => {
-  it("converts CUP cents to USD cents and back", () => {
-    expect(cupCentsToUsdCents(40000, 400)).toBe(100);
-    expect(usdCentsToCupCents(100, 400)).toBe(40000);
+  it("converts CUP to USD and back", () => {
+    expect(moneyToNumber(cupToUsd(400, 400))).toBe(1);
+    expect(moneyToNumber(usdToCup(1, 400))).toBe(400);
   });
 
   it("guards against invalid exchange rates", () => {
-    expect(cupCentsToUsdCents(40000, 0)).toBe(0);
-    expect(usdCentsToCupCents(100, -1)).toBe(0);
+    expect(moneyToNumber(cupToUsd(400, 0))).toBe(0);
+    expect(moneyToNumber(usdToCup(1, -1))).toBe(0);
   });
 
-  it("normalizes USD input to CUP cents", () => {
-    expect(priceInputToCupCents(1000, "USD", 400)).toBe(400000);
-    expect(priceInputToCupCents(1000, "CUP", 400)).toBe(1000);
+  it("normalizes USD input to CUP", () => {
+    expect(moneyToNumber(priceInputToCup(10, "USD", 400))).toBe(4000);
+    expect(moneyToNumber(priceInputToCup(10, "CUP", 400))).toBe(10);
   });
 
-  it("formats CUP cents as USD when requested", () => {
-    expect(formatPriceFromCup(40000, "USD", 400)).toContain("1");
+  it("formats CUP as USD when requested", () => {
+    expect(formatPriceFromCup(400, "USD", 400)).toContain("1");
   });
 
-  it("formats inputs and percentages", () => {
-    expect(centsToInput(120000)).toBe("1200");
-    expect(centsToInput(100, "USD")).toBe("1.00");
-    expect(percentFromCents(1000, 250)).toBe(25);
-    expect(percentFromCents(0, 250)).toBe(0);
+  it("formats inputs and rounded money", () => {
+    expect(moneyToInput(1200)).toBe("1200.00");
+    expect(moneyToNumber(roundMoney("10.999"))).toBe(11);
+    expect(formatMoney(12500.5, "CUP")).toContain("12.500,50");
   });
 });

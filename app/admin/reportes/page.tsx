@@ -115,11 +115,11 @@ export default async function ReportsPage({
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Operaciones" value={String(report.count)} />
-        <StatCard label="Facturado" value={formatMoney(report.totalCents)} tone="green" />
-        <StatCard label="Descuentos" value={formatMoney(report.discountCents)} tone="amber" />
+        <StatCard label="Facturado" value={formatMoney(report.total)} tone="green" />
+        <StatCard label="Descuentos" value={formatMoney(report.discount)} tone="amber" />
         <StatCard
           label="Ticket promedio"
-          value={formatMoney(report.count ? report.totalCents / report.count : 0)}
+          value={formatMoney(report.count ? report.total / report.count : 0)}
           tone="navy"
         />
       </div>
@@ -138,11 +138,11 @@ export default async function ReportsPage({
                   <div>
                     <p className="font-bold text-brand-navy">{entry.name}</p>
                     <p className="text-[11px] text-slate-400">
-                      {entry.count} operaciones · desc. {formatMoney(entry.discountCents)}
+                      {entry.count} operaciones · desc. {formatMoney(entry.discount)}
                     </p>
                   </div>
                   <span className="font-extrabold text-brand-navy">
-                    {formatMoney(entry.totalCents)}
+                    {formatMoney(entry.total)}
                   </span>
                 </li>
               ))
@@ -165,7 +165,7 @@ export default async function ReportsPage({
                     <p className="text-[11px] text-slate-400">{entry.count} ventas</p>
                   </div>
                   <span className="font-extrabold text-brand-navy">
-                    {formatMoney(entry.totalCents)}
+                    {formatMoney(entry.total)}
                   </span>
                 </li>
               ))
@@ -208,7 +208,7 @@ export default async function ReportsPage({
                     <td className="px-4 py-3 text-xs text-slate-500">{entry.sku}</td>
                     <td className="px-4 py-3 text-slate-600">{entry.quantity}</td>
                     <td className="px-4 py-3 font-extrabold text-brand-navy">
-                      {formatMoney(entry.totalCents)}
+                      {formatMoney(entry.total)}
                     </td>
                   </tr>
                 ))

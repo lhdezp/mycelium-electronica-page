@@ -2,7 +2,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import type { Sale, SaleItem, Location, User } from "@prisma/client";
 import { db } from "@/lib/db";
-import { cupCentsToUsdCents } from "@/lib/money";
+import { cupToUsd, moneyToNumber } from "@/lib/money";
 
 type SaleWithRelations = Sale & { location: Location; user: User; items: SaleItem[] };
 
@@ -64,12 +64,12 @@ export async function salesWorkbook(sales: SaleWithRelations[], rangeLabel: stri
       customer: sale.customerName ?? "",
       payment: paymentLabels[sale.paymentMethod] ?? sale.paymentMethod,
       status: sale.status === "VOID" ? "Anulada" : "Completada",
-      subtotal: sale.subtotalCents / 100,
-      discount: sale.discountCents / 100,
-      total: sale.totalCents / 100,
+      subtotal: moneyToNumber(sale.subtotal),
+      discount: moneyToNumber(sale.discount),
+      total: moneyToNumber(sale.total),
       currency: sale.currency,
       rate: sale.exchangeRateCupPerUsd,
-      totalUsd: cupCentsToUsdCents(sale.totalCents, sale.exchangeRateCupPerUsd) / 100,
+      totalUsd: moneyToNumber(cupToUsd(sale.total, sale.exchangeRateCupPerUsd)),
       items: sale.items.map((item) => `${item.quantity}x ${item.name}`).join(", "),
     });
     row.getCell("subtotal").numFmt = '"$"#,##0.00';
@@ -89,8 +89,8 @@ export async function salesWorkbook(sales: SaleWithRelations[], rangeLabel: stri
   for (const sale of sales) {
     const entry = byLocation.get(sale.location.name) ?? { count: 0, total: 0, discount: 0 };
     entry.count += 1;
-    entry.total += sale.totalCents / 100;
-    entry.discount += sale.discountCents / 100;
+    entry.total += moneyToNumber(sale.total);
+    entry.discount += moneyToNumber(sale.discount);
     byLocation.set(sale.location.name, entry);
   }
   for (const [name, entry] of byLocation) {
@@ -103,8 +103,8 @@ export async function salesWorkbook(sales: SaleWithRelations[], rangeLabel: stri
   const totalRow = summary.addRow([
     "TOTAL",
     sales.length,
-    sales.reduce((sum, sale) => sum + sale.totalCents / 100, 0),
-    sales.reduce((sum, sale) => sum + sale.discountCents / 100, 0),
+    sales.reduce((sum, sale) => sum + moneyToNumber(sale.total), 0),
+    sales.reduce((sum, sale) => sum + moneyToNumber(sale.discount), 0),
   ]);
   totalRow.font = { bold: true, color: { argb: BRAND_NAVY } };
   totalRow.getCell(3).numFmt = '"$"#,##0.00';
@@ -154,8 +154,8 @@ export async function catalogWorkbook() {
       name: item.name,
       kind: item.kind === "SERVICE" ? "SERVICIO" : "PRODUCTO",
       category: item.category.name,
-      price: item.priceCents / 100,
-      cost: item.costCents / 100,
+      price: moneyToNumber(item.price),
+      cost: moneyToNumber(item.cost),
       tax: item.taxRate,
       duration: item.durationMinutes ?? "",
       warranty: item.warrantyDays ?? "",
@@ -245,8 +245,8 @@ export async function importCatalogWorkbook(buffer: ArrayBuffer): Promise<Import
         kind: kind as "SERVICE" | "PRODUCT",
         name,
         categoryId: category.id,
-        priceCents: Math.round(num(get(row, "Precio")) * 100),
-        costCents: Math.round(num(get(row, "Costo")) * 100),
+        price: Number(num(get(row, "Precio")).toFixed(2)),
+        cost: Number(num(get(row, "Costo")).toFixed(2)),
         taxRate: Math.trunc(num(get(row, "IVA %"))),
         durationMinutes: num(get(row, "Duración min")) || null,
         warrantyDays: num(get(row, "Garantía días")) || null,

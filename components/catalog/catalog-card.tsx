@@ -20,10 +20,10 @@ export function CatalogCard({ item }: { item: CatalogItemView }) {
       name: item.name,
       slug: item.slug,
       kind: item.kind,
-      priceCents: item.priceCents,
-      originalPriceCents: item.originalPriceCents,
+      price: item.price,
+      originalPrice: item.originalPrice,
       imageUrl: item.imageUrl,
-      discountCents: item.discountCents,
+      discount: item.discount,
       discountLabel: item.discountLabel,
     });
     toast.success(`${item.name} agregado al pedido`);
@@ -53,7 +53,7 @@ export function CatalogCard({ item }: { item: CatalogItemView }) {
           <Badge tone={item.kind === "SERVICE" ? "green" : "blue"}>
             {item.kind === "SERVICE" ? "Servicio" : "Producto"}
           </Badge>
-          {item.discountCents > 0 ? <Badge tone="amber">Oferta</Badge> : null}
+          {item.discount > 0 ? <Badge tone="amber">Oferta</Badge> : null}
         </div>
       </Link>
 
@@ -92,14 +92,14 @@ export function CatalogCard({ item }: { item: CatalogItemView }) {
 
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <div>
-            {item.discountCents > 0 ? (
+            {item.discount > 0 ? (
               <Price
-                cents={item.originalPriceCents}
+                amount={item.originalPrice}
                 className="text-xs font-semibold text-slate-400 line-through"
               />
             ) : null}
             <Price
-              cents={item.priceCents}
+              cents={item.price}
               className="text-xl font-extrabold tracking-tight text-brand-navy"
             />
           </div>

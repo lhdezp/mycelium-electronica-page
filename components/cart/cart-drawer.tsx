@@ -133,9 +133,9 @@ export function CartDrawer() {
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-extrabold text-brand-navy">
-                          <Price cents={item.priceCents * item.quantity} />
+                          <Price amount={item.price * item.quantity} />
                         </p>
-                        {item.discountCents ? (
+                        {item.discount ? (
                           <p className="text-[11px] font-semibold text-brand-circuit">
                             {item.discountLabel}
                           </p>

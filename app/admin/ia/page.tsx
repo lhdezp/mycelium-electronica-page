@@ -37,7 +37,7 @@ function ProviderFields({
     isDefault: boolean;
     temperature: number;
     maxOutputTokens: number;
-    monthlyBudgetCents: number;
+    monthlyBudget: number;
   };
 }) {
   return (
@@ -95,12 +95,13 @@ function ProviderFields({
           />
         </div>
         <div>
-          <Label>Presupuesto mensual (centavos)</Label>
+          <Label>Presupuesto mensual (pesos)</Label>
           <Input
-            name="monthlyBudgetCents"
+            name="monthlyBudget"
             type="number"
             min={0}
-            defaultValue={config?.monthlyBudgetCents ?? 0}
+            step="0.01"
+            defaultValue={Number(config?.monthlyBudget ?? 0).toFixed(2)}
           />
         </div>
       </div>
@@ -229,7 +230,7 @@ export default async function AiConfigPage() {
                       isDefault: config.isDefault,
                       temperature: config.temperature,
                       maxOutputTokens: config.maxOutputTokens,
-                      monthlyBudgetCents: config.monthlyBudgetCents,
+                      monthlyBudget: Number(config.monthlyBudget),
                     }}
                   />
                   <Button type="submit" size="sm">

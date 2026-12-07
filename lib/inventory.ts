@@ -119,3 +119,54 @@ export async function initializeItemLocations(itemId: string) {
     skipDuplicates: true,
   });
 }
+
+export async function getGlobalInventoryOverview() {
+  const [locations, products] = await Promise.all([
+    db.location.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+    db.catalogItem.findMany({
+      where: { kind: "PRODUCT", isActive: true },
+      include: {
+        inventory: {
+          where: { location: { isActive: true } },
+          include: { location: { select: { id: true, name: true } } },
+        },
+      },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+
+  const rows = products.map((item) => {
+    const byLocation = locations.map((location) => {
+      const entry = item.inventory.find((inv) => inv.locationId === location.id);
+      return {
+        locationId: location.id,
+        locationName: location.name,
+        quantity: entry?.quantity ?? 0,
+        minQuantity: entry?.minQuantity ?? 0,
+      };
+    });
+    const total = byLocation.reduce((sum, entry) => sum + entry.quantity, 0);
+    const minTotal = byLocation.reduce((sum, entry) => sum + entry.minQuantity, 0);
+    const lowLocations = byLocation.filter((entry) => entry.quantity <= entry.minQuantity).length;
+    return {
+      id: item.id,
+      name: item.name,
+      sku: item.sku,
+      total,
+      minTotal,
+      lowLocations,
+      byLocation,
+    };
+  });
+
+  return {
+    locations,
+    rows,
+    totalUnits: rows.reduce((sum, row) => sum + row.total, 0),
+    lowCount: rows.filter((row) => row.lowLocations > 0 || row.total <= row.minTotal).length,
+  };
+}

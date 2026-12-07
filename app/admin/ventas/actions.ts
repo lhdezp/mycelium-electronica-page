@@ -65,7 +65,7 @@ export async function createSaleAction(
     revalidatePath("/admin/ventas");
     revalidatePath("/admin/inventario");
     revalidatePath("/admin");
-    return { ok: `Venta ${result.code} registrada por ${formatMoney(result.totalCents)}.` };
+    return { ok: `Venta ${result.code} registrada por ${formatMoney(result.total)}.` };
   } catch (error) {
     return {
       error: error instanceof Error ? error.message : "No pudimos registrar la venta.",

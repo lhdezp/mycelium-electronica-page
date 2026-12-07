@@ -25,7 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 
 type Location = { id: string; name: string; canWrite: boolean };
-type Item = { id: string; name: string; sku: string; kind: "PRODUCT" | "SERVICE"; priceCents: number };
+type Item = { id: string; name: string; sku: string; kind: "PRODUCT" | "SERVICE"; price: number };
 
 type SaleLine = { itemId: string; quantity: number };
 
@@ -151,8 +151,8 @@ export function OfflineWorkspace() {
       items: lines.map((line) => ({
         itemId: line.itemId,
         quantity: line.quantity,
-        unitPriceCents: itemMap.get(line.itemId)?.priceCents ?? 0,
-        discountCents: 0,
+        unitPrice: itemMap.get(line.itemId)?.price ?? 0,
+        discount: 0,
       })),
     });
     setLines([]);
@@ -162,7 +162,7 @@ export function OfflineWorkspace() {
   }
 
   const total = lines.reduce(
-    (sum, line) => sum + (itemMap.get(line.itemId)?.priceCents ?? 0) * line.quantity,
+    (sum, line) => sum + (itemMap.get(line.itemId)?.price ?? 0) * line.quantity,
     0,
   );
 
@@ -304,7 +304,7 @@ export function OfflineWorkspace() {
                       >
                         <span className="truncate">{item.name}</span>
                         <span className="shrink-0 font-bold text-brand-blue">
-                          {formatMoney(item.priceCents)}
+                          {formatMoney(item.price)}
                         </span>
                       </button>
                     ))}

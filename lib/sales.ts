@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { priceCart, type CartRequestLine } from "@/lib/cart-pricing";
+import { moneyToNumber } from "@/lib/money";
 
 export type SaleInput = {
   locationId: string;
@@ -16,7 +17,7 @@ export type SaleInput = {
 };
 
 export type SaleResult =
-  | { ok: true; id: string; code: string; totalCents: number }
+  | { ok: true; id: string; code: string; total: number }
   | { ok: false; reason: "empty" | "missing_items" | "insufficient_stock"; detail?: string };
 
 function saleCode() {
@@ -24,7 +25,6 @@ function saleCode() {
   const stamp = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}${String(
     date.getDate(),
   ).padStart(2, "0")}`;
-  // 8 random hex characters give ~4 billion combinations per day.
   const random = randomBytes(4).toString("hex").toUpperCase();
   return `VTA-${stamp}-${random}`;
 }
@@ -66,9 +66,9 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
           paymentMethod: input.paymentMethod ?? "CASH",
           notes: input.notes ?? null,
           clientOperationId: input.clientOperationId ?? null,
-          subtotalCents: pricing.subtotalCents,
-          discountCents: pricing.discountCents,
-          totalCents: pricing.totalCents,
+          subtotal: pricing.subtotal,
+          discount: pricing.discount,
+          total: pricing.total,
           currency,
           exchangeRateCupPerUsd,
           items: {
@@ -77,10 +77,10 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
               name: line.name,
               sku: line.sku,
               kind: line.kind,
-              unitPriceCents: line.unitPriceCents,
+              unitPrice: line.unitPrice,
               quantity: line.quantity,
-              discountCents: line.discountCents,
-              lineTotalCents: line.lineTotalCents,
+              discount: line.discount,
+              lineTotal: line.lineTotal,
             })),
           },
         },
@@ -122,7 +122,7 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const result = await run();
-      return { ok: true, id: result.id, code: result.code, totalCents: result.totalCents };
+      return { ok: true, id: result.id, code: result.code, total: moneyToNumber(result.total) };
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("STOCK:")) {
         return { ok: false, reason: "insufficient_stock", detail: error.message.slice(6) };
@@ -137,14 +137,14 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
         if (input.clientOperationId) {
           const existing = await db.sale.findUnique({
             where: { clientOperationId: input.clientOperationId },
-            select: { id: true, code: true, totalCents: true },
+            select: { id: true, code: true, total: true },
           });
           if (existing) {
             return {
               ok: true,
               id: existing.id,
               code: existing.code,
-              totalCents: existing.totalCents,
+              total: moneyToNumber(existing.total),
             };
           }
         }

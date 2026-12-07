@@ -22,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 type SocialItem = {
   id: string;
   name: string;
-  priceCents: number;
+  price: number;
   kind: "PRODUCT" | "SERVICE";
   category: string;
   imageUrl: string | null;
@@ -212,7 +212,7 @@ export function SocialComposer({
                   <span className="min-w-0 flex-1 truncate">
                     {item.name}
                     <span className="ml-1 text-[10px] text-slate-400">
-                      {formatPriceFromCup(item.priceCents, currency, cupPerUsd)}
+                      {formatPriceFromCup(item.price, currency, cupPerUsd)}
                     </span>
                   </span>
                 </label>

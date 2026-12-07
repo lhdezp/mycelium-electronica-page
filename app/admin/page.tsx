@@ -22,14 +22,14 @@ export default async function AdminDashboardPage() {
   const canSales = can(user, "SALES_READ");
   const canInventory = can(user, "INVENTORY_READ");
 
-  const [itemCount, activeItems, salesMonth, salesRecent, lowStock, pendingProposals] =
+  const [itemCount, activeItems, salesMonth, salesRecent, lowStock, pendingProposals, totalUnits] =
     await Promise.all([
       db.catalogItem.count(),
       db.catalogItem.count({ where: { isActive: true } }),
       canSales
         ? db.sale.aggregate({
             where: { status: "COMPLETED", createdAt: { gte: monthStart }, ...locationScope },
-            _sum: { totalCents: true },
+            _sum: { total: true },
             _count: true,
           })
         : Promise.resolve(null),
@@ -52,6 +52,9 @@ export default async function AdminDashboardPage() {
       can(user, "AI_USE")
         ? db.agentProposal.count({ where: { userId: user.id, status: "PENDING" } })
         : Promise.resolve(0),
+      canInventory
+        ? db.inventory.aggregate({ where: { location: { isActive: true } }, _sum: { quantity: true } })
+        : Promise.resolve(null),
     ]);
 
   return (
@@ -83,20 +86,20 @@ export default async function AdminDashboardPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Ítems activos" value={String(activeItems)} hint={`${itemCount} en total`} />
         {canSales && salesMonth ? (
           <>
             <StatCard
               label="Ventas del mes"
-              value={formatMoney(salesMonth._sum.totalCents ?? 0)}
+              value={formatMoney(Number(salesMonth._sum.total ?? 0))}
               hint={`${salesMonth._count} operaciones`}
               tone="green"
             />
             <StatCard
               label="Ticket promedio"
               value={formatMoney(
-                salesMonth._count ? (salesMonth._sum.totalCents ?? 0) / salesMonth._count : 0,
+                salesMonth._count ? Number(salesMonth._sum.total ?? 0) / salesMonth._count : 0,
               )}
               tone="navy"
             />
@@ -112,6 +115,12 @@ export default async function AdminDashboardPage() {
           value={String(pendingProposals)}
           hint={pendingProposals > 0 ? "Requieren revisión" : "Sin pendientes"}
           tone={pendingProposals > 0 ? "amber" : "blue"}
+        />
+        <StatCard
+          label="Unidades totales"
+          value={String(totalUnits?._sum.quantity ?? 0)}
+          hint="Stock general (sedes activas)"
+          tone="navy"
         />
       </div>
 
@@ -147,7 +156,7 @@ export default async function AdminDashboardPage() {
                     </p>
                   </div>
                   <span className="text-sm font-extrabold text-brand-navy">
-                    {formatMoney(sale.totalCents)}
+                    {formatMoney(sale.total)}
                   </span>
                 </li>
               ))}

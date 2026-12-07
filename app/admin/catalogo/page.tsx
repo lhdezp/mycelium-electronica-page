@@ -44,7 +44,7 @@ export default async function CatalogAdminPage({
     <div className="space-y-6">
       <PageHeader
         title="Catálogo"
-        description="Productos y servicios que se muestran en la web. Los precios son finales; los descuentos se aplican por grupo."
+        description="Productos y servicios que se muestran en la web. Los precios son finales; los descuentos se aplican por grupo. El stock mostrado es la suma de todas las sedes activas."
         actions={
           canWrite ? (
             <Link
@@ -110,7 +110,7 @@ export default async function CatalogAdminPage({
                   <th className="px-4 py-3 font-bold">Ítem</th>
                   <th className="px-4 py-3 font-bold">Categoría</th>
                   <th className="px-4 py-3 font-bold">Precio</th>
-                  <th className="px-4 py-3 font-bold">Stock</th>
+                  <th className="px-4 py-3 font-bold">Stock general</th>
                   <th className="px-4 py-3 font-bold">Estado</th>
                   <th className="px-4 py-3 text-right font-bold">Acciones</th>
                 </tr>
@@ -129,7 +129,7 @@ export default async function CatalogAdminPage({
                       </td>
                       <td className="px-4 py-3 text-slate-600">{item.category.name}</td>
                       <td className="px-4 py-3 font-semibold text-brand-navy">
-                        {formatMoney(item.priceCents)}
+                        {formatMoney(item.price)}
                       </td>
                       <td className="px-4 py-3 text-slate-600">
                         {item.kind === "SERVICE" ? "—" : stock}

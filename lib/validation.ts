@@ -21,8 +21,8 @@ export const catalogItemSchema = z.object({
   sku: z.string().min(2).max(60),
   categoryId: z.string().min(1),
   description: z.string().max(4000).optional().or(z.literal("")),
-  priceCents: z.coerce.number().int().min(0),
-  costCents: z.coerce.number().int().min(0).default(0),
+  price: z.coerce.number().min(0),
+  cost: z.coerce.number().min(0).default(0),
   taxRate: z.coerce.number().int().min(0).max(10000).default(0),
   durationMinutes: z.coerce.number().int().min(0).optional(),
   warrantyDays: z.coerce.number().int().min(0).optional(),
@@ -36,7 +36,7 @@ export const discountSchema = z.object({
   name: z.string().min(2).max(100),
   description: z.string().max(500).optional().or(z.literal("")),
   type: z.enum(["PERCENT", "FIXED"]),
-  value: z.coerce.number().int().min(0),
+  value: z.coerce.number().min(0),
   minQuantity: z.coerce.number().int().min(1).default(1),
   priority: z.coerce.number().int().default(0),
   isActive: z.coerce.boolean().default(true),
@@ -66,8 +66,8 @@ export const saleSchema = z.object({
       z.object({
         itemId: z.string().min(1),
         quantity: z.coerce.number().int().min(1),
-        unitPriceCents: z.coerce.number().int().min(0),
-        discountCents: z.coerce.number().int().min(0).default(0),
+        unitPrice: z.coerce.number().min(0),
+        discount: z.coerce.number().min(0).default(0),
       }),
     )
     .min(1),
@@ -134,5 +134,5 @@ export const aiProviderSchema = z.object({
   isDefault: z.coerce.boolean().default(false),
   temperature: z.coerce.number().min(0).max(2).default(0.4),
   maxOutputTokens: z.coerce.number().int().min(100).max(8000).default(1200),
-  monthlyBudgetCents: z.coerce.number().int().min(0).default(0),
+  monthlyBudget: z.coerce.number().min(0).default(0),
 });

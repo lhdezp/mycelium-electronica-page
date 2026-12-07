@@ -1,10 +1,11 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { bestDiscountFor, type DiscountWithItems } from "@/lib/discounts";
+import { moneyToNumber } from "@/lib/money";
 import type { CatalogItemView, CategoryView, PublicCatalog } from "@/types/catalog";
 
 function priceFor(itemPrice: number, discount: ReturnType<typeof bestDiscountFor>) {
-  return Math.max(0, itemPrice - (discount?.amountCents ?? 0));
+  return Math.max(0, moneyToNumber(itemPrice) - (discount?.amount ?? 0));
 }
 
 async function discountGroups(): Promise<DiscountWithItems[]> {
@@ -30,7 +31,6 @@ export async function getPublicCatalog(): Promise<PublicCatalog> {
       include: {
         category: true,
         images: { orderBy: { sortOrder: "asc" }, take: 1 },
-        locations: { where: { location: { isActive: true } } },
         inventory: { where: { location: { isActive: true } } },
       },
       orderBy: [{ isFeatured: "desc" }, { name: "asc" }],
@@ -39,10 +39,9 @@ export async function getPublicCatalog(): Promise<PublicCatalog> {
   ]);
 
   const views: CatalogItemView[] = items.map((item) => {
-    const discount = bestDiscountFor(item.id, item.priceCents, 1, groups);
+    const basePrice = moneyToNumber(item.price);
+    const discount = bestDiscountFor(item.id, basePrice, 1, groups);
     const stock = item.inventory.reduce((sum, entry) => sum + entry.quantity, 0);
-    const availableAtLocation =
-      item.locations.length === 0 || item.locations.some((entry) => entry.isAvailable);
     return {
       id: item.id,
       kind: item.kind,
@@ -50,9 +49,9 @@ export async function getPublicCatalog(): Promise<PublicCatalog> {
       slug: item.slug,
       sku: item.sku,
       description: item.description,
-      priceCents: priceFor(item.priceCents, discount),
-      originalPriceCents: item.priceCents,
-      discountCents: discount?.amountCents ?? 0,
+      price: priceFor(basePrice, discount),
+      originalPrice: basePrice,
+      discount: discount?.amount ?? 0,
       discountLabel: discount ? `${discount.name} (-${discount.type === "PERCENT" ? `${discount.value}%` : "descuento"})` : null,
       imageUrl: item.images[0]?.url ?? null,
       categoryId: item.categoryId,
@@ -62,7 +61,7 @@ export async function getPublicCatalog(): Promise<PublicCatalog> {
       durationMinutes: item.durationMinutes,
       warrantyDays: item.warrantyDays,
       stock,
-      inStock: item.kind === "SERVICE" ? true : availableAtLocation && stock > 0,
+      inStock: item.kind === "SERVICE" ? true : stock > 0,
     };
   });
 
@@ -87,7 +86,6 @@ export async function getPublicItem(slug: string): Promise<CatalogItemView | nul
     include: {
       category: true,
       images: { orderBy: { sortOrder: "asc" } },
-      locations: { where: { location: { isActive: true } } },
       inventory: { where: { location: { isActive: true } } },
     },
   });
@@ -95,10 +93,9 @@ export async function getPublicItem(slug: string): Promise<CatalogItemView | nul
   if (!item) return null;
 
   const groups = await discountGroups();
-  const discount = bestDiscountFor(item.id, item.priceCents, 1, groups);
+  const basePrice = moneyToNumber(item.price);
+  const discount = bestDiscountFor(item.id, basePrice, 1, groups);
   const stock = item.inventory.reduce((sum, entry) => sum + entry.quantity, 0);
-  const availableAtLocation =
-    item.locations.length === 0 || item.locations.some((entry) => entry.isAvailable);
 
   return {
     id: item.id,
@@ -107,9 +104,9 @@ export async function getPublicItem(slug: string): Promise<CatalogItemView | nul
     slug: item.slug,
     sku: item.sku,
     description: item.description,
-    priceCents: priceFor(item.priceCents, discount),
-    originalPriceCents: item.priceCents,
-    discountCents: discount?.amountCents ?? 0,
+    price: priceFor(basePrice, discount),
+    originalPrice: basePrice,
+    discount: discount?.amount ?? 0,
     discountLabel: discount ? `${discount.name} (-${discount.type === "PERCENT" ? `${discount.value}%` : "descuento"})` : null,
     imageUrl: item.images[0]?.url ?? null,
     categoryId: item.categoryId,
@@ -119,6 +116,6 @@ export async function getPublicItem(slug: string): Promise<CatalogItemView | nul
     durationMinutes: item.durationMinutes,
     warrantyDays: item.warrantyDays,
     stock,
-    inStock: item.kind === "SERVICE" ? true : availableAtLocation && stock > 0,
+    inStock: item.kind === "SERVICE" ? true : stock > 0,
   };
 }

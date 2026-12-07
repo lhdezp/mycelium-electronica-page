@@ -3,8 +3,8 @@ import { formatPriceFromCup } from "@/lib/money";
 export type WhatsAppLine = {
   name: string;
   quantity: number;
-  unitPriceCents: number;
-  discountCents?: number;
+  unitPrice: number;
+  discount?: number;
 };
 
 export function normalizeWhatsAppNumber(value: string) {
@@ -13,9 +13,9 @@ export function normalizeWhatsAppNumber(value: string) {
 
 export function buildWhatsAppMessage(input: {
   lines: WhatsAppLine[];
-  subtotalCents: number;
-  discountCents: number;
-  totalCents: number;
+  subtotal: number;
+  discount: number;
+  total: number;
   currency?: string;
   cupPerUsd?: number;
   customerName?: string;
@@ -24,10 +24,10 @@ export function buildWhatsAppMessage(input: {
 }) {
   const currency = input.currency ?? "CUP";
   const cupPerUsd = input.cupPerUsd && input.cupPerUsd > 0 ? input.cupPerUsd : 1;
-  const money = (cents: number) => formatPriceFromCup(cents, currency, cupPerUsd);
+  const money = (amount: number) => formatPriceFromCup(amount, currency, cupPerUsd);
   const header = `Hola ${input.businessName ?? "Mycelium Electrónica"}, quiero confirmar este pedido:`;
   const rows = input.lines.slice(0, 30).map((line) => {
-    const lineTotal = line.unitPriceCents * line.quantity;
+    const lineTotal = line.unitPrice * line.quantity;
     return `• ${line.quantity} x ${line.name} — ${money(lineTotal)}`;
   });
 
@@ -37,9 +37,9 @@ export function buildWhatsAppMessage(input: {
 
   const footer = [
     "",
-    `Subtotal: ${money(input.subtotalCents)}`,
-    input.discountCents > 0 ? `Descuento: -${money(input.discountCents)}` : null,
-    `Total: ${money(input.totalCents)}`,
+    `Subtotal: ${money(input.subtotal)}`,
+    input.discount > 0 ? `Descuento: -${money(input.discount)}` : null,
+    `Total: ${money(input.total)}`,
     input.customerName ? `Nombre: ${input.customerName}` : null,
     input.notes ? `Notas: ${input.notes}` : null,
     "",
@@ -57,7 +57,7 @@ export function buildWhatsAppMessage(input: {
       ...compactRows,
       input.lines.length > 12 ? `• y ${input.lines.length - 12} ítem(s) más.` : "",
       "",
-      `Total: ${money(input.totalCents)}`,
+      `Total: ${money(input.total)}`,
       "El detalle completo está en la web.",
     ]
       .filter(Boolean)
