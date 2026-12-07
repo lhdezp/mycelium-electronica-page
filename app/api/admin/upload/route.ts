@@ -36,8 +36,9 @@ export async function POST(request: Request) {
     );
     return Response.json(uploaded);
   } catch (error) {
+    console.error("[admin/upload]", error);
     return Response.json(
-      { error: error instanceof Error ? error.message : "No pudimos subir la imagen." },
+      { error: "No pudimos subir la imagen." },
       { status: 502 },
     );
   }

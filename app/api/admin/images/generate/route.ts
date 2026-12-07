@@ -49,13 +49,9 @@ export async function POST(request: Request) {
 
     return Response.json({ url: upload.url, publicId: upload.publicId });
   } catch (error) {
+    console.error("[images/generate]", error);
     return Response.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "No pudimos generar la imagen. Intentá con otro proveedor o prompt.",
-      },
+      { error: "No pudimos generar la imagen. Intentá con otro proveedor o prompt." },
       { status: 502 },
     );
   }

@@ -75,8 +75,8 @@ modifica un administrador existente.
 
 | Variable | Uso |
 | --- | --- |
-| `DB_DATABASE_URL` | Conexión *pooled* de Neon/Vercel Postgres para el Prisma Client (runtime). Obligatoria. |
-| `DB_DATABASE_URL_UNPOOLED` | Conexión *direct* para `db:deploy` / migraciones / Prisma Studio. Obligatoria. |
+| `DB_DATABASE_URL_POOLED` | Conexión *pooled* (`pooled.db.prisma.io`) para el Prisma Client (runtime). Obligatoria. |
+| `DB_DATABASE_URL` | Conexión *direct* (`db.prisma.io`) para `db:deploy`, migraciones y Prisma Studio. Obligatoria. |
 | `AUTH_SECRET` | Secreto de Auth.js (obligatorio). Generá uno con `npx auth secret` u `openssl rand -base64 33`. |
 | `AUTH_TRUST_HOST` | `true` para producción. |
 | `ENCRYPTION_KEY` | 32 bytes en base64 para cifrar claves de IA (`openssl rand -base64 32`). |
@@ -95,13 +95,16 @@ Los datos de negocio (WhatsApp, email, Facebook, etc.) se editan desde
 `/admin/ajustes` y se guardan en la base; las variables de entorno son el *fallback*
 cuando la base no tiene valores.
 
-## Base de datos en Vercel (Vercel Postgres / Neon)
+## Base de datos en Vercel (Prisma Postgres)
 
-1. En Vercel, crea el proyecto y el Postgres (Neon) asociado.
-2. Copiá las dos cadenas (pooled y direct) y pusalas en `DB_DATABASE_URL` y
-   `DB_DATABASE_URL_UNPOOLED` del `.env` (o en las variables del proyecto Vercel).
-   Si tu integración inyecta otros nombres (por ejemplo `POSTGRES_PRISMA_URL`),
-   creá variables con los nombres que espera `prisma/schema.prisma`.
+1. En Vercel, creá el proyecto y la base **Prisma Postgres** desde el Marketplace
+   (Storage → Prisma), con el prefijo `DB`. La integración inyecta cuatro variables:
+   `DB_DATABASE_URL`, `DB_POSTGRES_URL`, `DB_PRISMA_DATABASE_URL` (las tres con la
+   conexión *direct*) y `DB_DATABASE_URL_POOLED` (la *pooled*).
+2. El schema espera `DB_DATABASE_URL_POOLED` (runtime) y `DB_DATABASE_URL`
+   (migraciones/CLI). Si tu base es anterior al 29/10/2026 no trae
+   `DATABASE_URL_POOLED`: generá la cadena pooled en Prisma Console y agregala a mano
+   como `DB_DATABASE_URL_POOLED`. No sobrescribas las que gestiona la integración.
 3. El comando `vercel-build` ejecuta `prisma migrate deploy` antes de `next build`,
    así que las migraciones se aplican en cada deploy. Las migraciones viven en
    `prisma/migrations`.
@@ -186,7 +189,7 @@ Tipografías: **Inter** y **Lato**. Logo: `public/logo.svg`.
 ## Despliegue en Vercel (plan gratuito)
 
 1. Subí el código a un repo y conectalo a Vercel.
-2. Agregá todas las variables del `.env` (incluidas `DB_DATABASE_URL`, `DB_DATABASE_URL_UNPOOLED`, `AUTH_SECRET` y `ENCRYPTION_KEY`).
+2. Agregá todas las variables del `.env` (incluidas `DB_DATABASE_URL_POOLED`, `DB_DATABASE_URL`, `AUTH_SECRET` y `ENCRYPTION_KEY`).
 3. Vercel ejecuta `vercel-build`: `prisma migrate deploy` y después `next build`
    (el `postinstall` corre `prisma generate`).
 4. Ingresá a `/login` con el usuario del seed y configurá WhatsApp, Cloudinary y
@@ -199,8 +202,9 @@ Tipografías: **Inter** y **Lato**. Logo: `public/logo.svg`.
 - **Tamaño del request**: Vercel limita el body a ~**4.5 MB**. Las imágenes se
   comprimen en el navegador y las Server Actions tienen `bodySizeLimit: "4mb"`.
 - **Conexiones a Postgres**: usá la URL *pooled* (`DB_DATABASE_URL_POOLED`) para el
-  Prisma Client y la *direct* (`DB_PRISMA_DATABASE_URL`) para migraciones/CLI, para
-  evitar agotar conexiones con el serverless.
+  Prisma Client y la *direct* (`DB_DATABASE_URL`) para migraciones/CLI, para
+  evitar agotar conexiones con el serverless. Los planes Free/Starter permiten 10
+  conexiones directas (5 reservadas para la plataforma).
 - **Cron / trabajos largos**: no hay procesos en background; la sincronización offline
   se dispara desde el navegador y la IA responde en una sola llamada REST.
 - **Chat sin WebSockets**: `/api/chat` devuelve JSON `{ reply }`; no hay streaming ni

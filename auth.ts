@@ -11,7 +11,9 @@ const credentialsSchema = z.object({
 });
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  trustHost: true,
+  // Trust the incoming host only when explicitly enabled. On Vercel set
+  // AUTH_TRUST_HOST=true; locally it is set in .env as well.
+  trustHost: process.env.AUTH_TRUST_HOST === "true",
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
   providers: [
