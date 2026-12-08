@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requirePermission, canWriteLocation } from "@/lib/auth-helpers";
-import { adjustStock, ensureAllInventory } from "@/lib/inventory";
+import {
+  adjustStock,
+  ensureAllInventory,
+  ensureLocationInventory,
+} from "@/lib/inventory";
 
 export async function adjustInventoryAction(formData: FormData) {
   const user = await requirePermission("INVENTORY_WRITE");
@@ -37,12 +41,22 @@ export async function adjustInventoryAction(formData: FormData) {
 }
 
 export async function repairInventoryAction() {
-  await requirePermission("INVENTORY_WRITE");
+  const user = await requirePermission("INVENTORY_WRITE");
 
-  // Makes sure every active item has availability + inventory rows in every
-  // active location. This is the recovery path for branches created before the
-  // rows were required, which previously made sales fail with "insufficient stock".
-  await ensureAllInventory();
+  // Makes sure every active item has availability + inventory rows in the
+  // locations the user can write. Admins repair every active location; workers
+  // only their writable branches so the action cannot touch other locations.
+  if (user.role === "ADMIN") {
+    await ensureAllInventory();
+  } else {
+    const writable = user.locations.filter((location) => location.canWrite);
+    if (writable.length === 0) {
+      throw new Error("No tenés sedes con permiso de escritura para reparar.");
+    }
+    for (const location of writable) {
+      await ensureLocationInventory(location.id);
+    }
+  }
 
   revalidatePath("/admin/inventario");
   revalidatePath("/admin/ventas");

@@ -1,7 +1,12 @@
 import Link from "next/link";
-import { AlertTriangle, Boxes, Globe, History } from "lucide-react";
+import { AlertTriangle, Boxes, Globe, History, Lock } from "lucide-react";
 import { db } from "@/lib/db";
-import { requirePermission, can, canWriteLocation } from "@/lib/auth-helpers";
+import {
+  requirePermission,
+  can,
+  canAny,
+  canWriteLocation,
+} from "@/lib/auth-helpers";
 import { getGlobalInventoryOverview } from "@/lib/inventory";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
@@ -40,19 +45,34 @@ export default async function InventoryPage({
     );
   }
 
-  const isGeneral = view === "general" || (!locationParam && view !== "location");
   // Default to general view.
-  const showGeneral = view === "general" || (!locationParam && view === undefined) || (!locationParam && view !== "location");
+  const showGeneral = view === "general" || (!locationParam && view !== "location");
 
   const selected = locations.find((entry) => entry.id === locationParam) ?? locations[0];
 
+  const canAdjust = can(user, "INVENTORY_WRITE");
+  const writableLocationIds = new Set(
+    user.role === "ADMIN"
+      ? locations.map((entry) => entry.id)
+      : user.locations
+          .filter((entry) => entry.canWrite)
+          .map((entry) => entry.id),
+  );
+  const canWrite = canAdjust && canWriteLocation(user, selected.id);
+  const canRepair = canAdjust && writableLocationIds.size > 0;
+  const canWorkOffline = canAny(user, ["INVENTORY_WRITE", "SALES_WRITE"]);
+  const isReadOnlyLocation = (locationId: string) =>
+    !(user.role === "ADMIN" || writableLocationIds.has(locationId));
+
   if (showGeneral && view !== "location" && !locationParam) {
-    const overview = await getGlobalInventoryOverview();
+    const overview = await getGlobalInventoryOverview(
+      user.role === "ADMIN" ? null : locations.map((entry) => entry.id),
+    );
     return (
       <div className="space-y-6">
         <PageHeader
           title="Inventario"
-          description="El inventario general es la suma de todas las sedes activas. Los ajustes se hacen por sede."
+          description="El inventario general es la suma de las sedes a las que tenés acceso. Los ajustes se hacen por sede."
           actions={
             <div className="flex flex-wrap gap-2">
               <Link
@@ -66,22 +86,30 @@ export default async function InventoryPage({
                 <Link
                   key={entry.id}
                   href={`/admin/inventario?location=${entry.id}`}
-                  className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-brand-blue hover:text-brand-blue"
+                  title={isReadOnlyLocation(entry.id) ? "Solo lectura" : undefined}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-brand-blue hover:text-brand-blue"
                 >
+                  {isReadOnlyLocation(entry.id) ? (
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                  ) : null}
                   {entry.name}
                 </Link>
               ))}
-              <form action={repairInventoryAction}>
-                <Button type="submit" size="sm" variant="outline">
-                  Reparar inventario
-                </Button>
-              </form>
-              <a
-                href="/admin/offline"
-                className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-brand-blue hover:text-brand-blue"
-              >
-                Modo offline
-              </a>
+              {canRepair ? (
+                <form action={repairInventoryAction}>
+                  <Button type="submit" size="sm" variant="outline">
+                    Reparar inventario
+                  </Button>
+                </form>
+              ) : null}
+              {canWorkOffline ? (
+                <a
+                  href="/admin/offline"
+                  className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-brand-blue hover:text-brand-blue"
+                >
+                  Modo offline
+                </a>
+              ) : null}
             </div>
           }
         />
@@ -105,7 +133,7 @@ export default async function InventoryPage({
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div className="flex items-center gap-2">
               <Globe className="h-4 w-4 text-brand-blue" />
-              <h2 className="text-sm font-extrabold text-brand-navy">Inventario general (todas las sedes activas)</h2>
+              <h2 className="text-sm font-extrabold text-brand-navy">Inventario general (sedes con acceso)</h2>
             </div>
             <Badge tone="blue">Solo lectura</Badge>
           </div>
@@ -171,7 +199,6 @@ export default async function InventoryPage({
     );
   }
 
-  const canWrite = can(user, "INVENTORY_WRITE") && canWriteLocation(user, selected.id);
   const [products, movements] = await Promise.all([
     db.catalogItem.findMany({
       where: { kind: "PRODUCT", isActive: true },
@@ -210,27 +237,35 @@ export default async function InventoryPage({
               <Link
                 key={entry.id}
                 href={`/admin/inventario?location=${entry.id}`}
+                title={isReadOnlyLocation(entry.id) ? "Solo lectura" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center rounded-lg border px-3 text-xs font-bold",
+                  "inline-flex h-9 items-center gap-1 rounded-lg border px-3 text-xs font-bold",
                   entry.id === selected.id
                     ? "border-brand-blue bg-brand-blue text-white"
                     : "border-slate-200 bg-white text-slate-600 hover:border-brand-blue hover:text-brand-blue",
                 )}
               >
+                {isReadOnlyLocation(entry.id) ? (
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                ) : null}
                 {entry.name}
               </Link>
             ))}
-            <form action={repairInventoryAction}>
-              <Button type="submit" size="sm" variant="outline">
-                Reparar inventario
-              </Button>
-            </form>
-            <a
-              href="/admin/offline"
-              className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-brand-blue hover:text-brand-blue"
-            >
-              Modo offline
-            </a>
+            {canRepair ? (
+              <form action={repairInventoryAction}>
+                <Button type="submit" size="sm" variant="outline">
+                  Reparar inventario
+                </Button>
+              </form>
+            ) : null}
+            {canWorkOffline ? (
+              <a
+                href="/admin/offline"
+                className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-brand-blue hover:text-brand-blue"
+              >
+                Modo offline
+              </a>
+            ) : null}
           </div>
         }
       />

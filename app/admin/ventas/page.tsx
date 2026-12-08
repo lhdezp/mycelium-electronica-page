@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requirePermission, can } from "@/lib/auth-helpers";
+import { requirePermission, can, canAny } from "@/lib/auth-helpers";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/money";
@@ -26,6 +26,7 @@ export default async function SalesPage({
   const user = await requirePermission("SALES_READ");
   const { location: locationParam, from, to } = await searchParams;
   const canWrite = can(user, "SALES_WRITE");
+  const canWorkOffline = canAny(user, ["INVENTORY_WRITE", "SALES_WRITE"]);
 
   const locations =
     user.role === "ADMIN"
@@ -87,12 +88,14 @@ export default async function SalesPage({
         description="Cada venta registra usuario responsable, sede, medio de pago y snapshot de precios al momento de la operación."
         actions={
           <div className="flex flex-wrap gap-2">
-            <a
-              href="/admin/offline"
-              className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-brand-navy hover:border-brand-blue hover:text-brand-blue"
-            >
-              Modo offline
-            </a>
+            {canWorkOffline ? (
+              <a
+                href="/admin/offline"
+                className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-brand-navy hover:border-brand-blue hover:text-brand-blue"
+              >
+                Modo offline
+              </a>
+            ) : null}
             <a
               href={`/api/admin/reports/sales?format=xlsx${
                 selected ? `&location=${selected.id}` : ""
@@ -116,11 +119,17 @@ export default async function SalesPage({
             className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
           >
             <option value="">Todas</option>
-            {locations.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.name}
-              </option>
-            ))}
+            {locations.map((entry) => {
+              const writable = writableLocations.some(
+                (location) => location.id === entry.id,
+              );
+              return (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name}
+                  {writable ? "" : " (solo lectura)"}
+                </option>
+              );
+            })}
           </select>
         </div>
         <div>
@@ -179,8 +188,16 @@ export default async function SalesPage({
       {canWrite ? (
         writableLocations.length === 0 ? (
           <EmptyState
-            title="No tenés sedes asignadas"
-            description="Necesitás al menos una sede con permiso de escritura para registrar ventas."
+            title={
+              locations.length > 0
+                ? "Sin permiso de escritura en ninguna sede"
+                : "No tenés sedes asignadas"
+            }
+            description={
+              locations.length > 0
+                ? "Tenés acceso de lectura a una o más sedes, pero necesitás permiso de escritura para registrar ventas."
+                : "Necesitás al menos una sede asignada con permiso de escritura para registrar ventas."
+            }
             action={
               user.role === "ADMIN" ? (
                 <Link

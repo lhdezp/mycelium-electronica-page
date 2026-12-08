@@ -120,10 +120,16 @@ export async function initializeItemLocations(itemId: string) {
   });
 }
 
-export async function getGlobalInventoryOverview() {
+export async function getGlobalInventoryOverview(locationIds?: string[] | null) {
+  if (locationIds && locationIds.length === 0) {
+    return { locations: [], rows: [], totalUnits: 0, lowCount: 0 };
+  }
+
   const [locations, products] = await Promise.all([
     db.location.findMany({
-      where: { isActive: true },
+      where: locationIds
+        ? { isActive: true, id: { in: locationIds } }
+        : { isActive: true },
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }),
@@ -131,7 +137,9 @@ export async function getGlobalInventoryOverview() {
       where: { kind: "PRODUCT", isActive: true },
       include: {
         inventory: {
-          where: { location: { isActive: true } },
+          where: locationIds
+            ? { locationId: { in: locationIds } }
+            : { location: { isActive: true } },
           include: { location: { select: { id: true, name: true } } },
         },
       },

@@ -1,11 +1,18 @@
 import { db } from "@/lib/db";
-import { canReadLocation, getCurrentUser } from "@/lib/auth-helpers";
+import { can, canReadLocation, getCurrentUser } from "@/lib/auth-helpers";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "No autorizado." }, { status: 401 });
+  if (
+    !can(user, "INVENTORY_READ") &&
+    !can(user, "SALES_READ") &&
+    !can(user, "SALES_WRITE")
+  ) {
+    return Response.json({ error: "Sin permiso para consultar stock." }, { status: 403 });
+  }
 
   const locationId = new URL(request.url).searchParams.get("locationId") ?? "";
   if (!locationId) {
