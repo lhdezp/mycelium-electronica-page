@@ -76,8 +76,8 @@ export function ImageGenerator({ imageProviders }: { imageProviders: ImageProvid
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-start">
-      <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1fr] lg:items-start">
+      <form onSubmit={onSubmit} className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
         {imageProviders.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -174,7 +174,7 @@ export function ImageGenerator({ imageProviders }: { imageProviders: ImageProvid
         </p>
       </form>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5">
+      <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="text-sm font-extrabold text-brand-navy">Resultado</h2>
         {result ? (
           <div className="mt-4 space-y-3">

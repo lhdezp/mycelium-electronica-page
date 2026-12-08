@@ -98,11 +98,11 @@ export default async function DiscountsPage() {
             <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-600">
               Ítems alcanzados
             </legend>
-            <div className="grid max-h-56 gap-1 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid max-h-56 grid-cols-1 gap-1 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((item) => (
                 <label
                   key={item.id}
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+                  className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
                 >
                   <input type="checkbox" name="itemIds" value={item.id} className="h-3.5 w-3.5" />
                   <span className="truncate">{item.name}</span>
@@ -125,9 +125,9 @@ export default async function DiscountsPage() {
           {groups.map((group) => (
             <div key={group.id} className="rounded-2xl border border-slate-200 bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-base font-extrabold text-brand-navy">{group.name}</p>
+                    <p className="break-words text-base font-extrabold text-brand-navy">{group.name}</p>
                     <Badge tone={group.isActive ? "green" : "slate"}>
                       {group.isActive ? "Activo" : "Inactivo"}
                     </Badge>
@@ -139,7 +139,7 @@ export default async function DiscountsPage() {
                     {group.stackable ? <Badge tone="amber">Acumulable</Badge> : null}
                   </div>
                   {group.description ? (
-                    <p className="mt-1 text-xs text-slate-500">{group.description}</p>
+                    <p className="mt-1 break-words text-xs text-slate-500">{group.description}</p>
                   ) : null}
                   <p className="mt-2 text-[11px] text-slate-400">
                     Mínimo {group.minQuantity} · Prioridad {group.priority}
@@ -212,13 +212,13 @@ export default async function DiscountsPage() {
                     defaultValue={group.description ?? ""}
                     placeholder="Descripción interna del descuento"
                   />
-                  <div className="grid max-h-40 gap-1 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid max-h-40 grid-cols-1 gap-1 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-3">
                     {items.map((item) => {
                       const checked = group.items.some((entry) => entry.itemId === item.id);
                       return (
                         <label
                           key={item.id}
-                          className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+                          className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
                         >
                           <input
                             type="checkbox"

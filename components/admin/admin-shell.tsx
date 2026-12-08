@@ -218,9 +218,9 @@ export function AdminShell({
         </div>
       ) : null}
 
-      <div className="lg:pl-64">
+      <div className="min-w-0 lg:pl-64">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setOpen(true)}
@@ -229,11 +229,11 @@ export function AdminShell({
             >
               <Menu className="h-5 w-5" />
             </button>
-            <Link href="/" className="text-xs font-bold text-slate-500 hover:text-brand-blue">
+            <Link href="/" className="truncate text-xs font-bold text-slate-500 hover:text-brand-blue">
               Ver sitio público
             </Link>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <span className="hidden rounded-full bg-brand-mist px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-brand-blue sm:inline">
               {user.role === "ADMIN" ? "Administrador" : "Trabajador"}
             </span>
@@ -242,7 +242,7 @@ export function AdminShell({
             </span>
           </div>
         </header>
-        <main className="px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );

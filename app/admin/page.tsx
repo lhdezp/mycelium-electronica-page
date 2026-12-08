@@ -124,8 +124,8 @@ export default async function AdminDashboardPage() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <section className="rounded-2xl border border-slate-200 bg-white">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white">
           <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-brand-blue" />
@@ -155,7 +155,7 @@ export default async function AdminDashboardPage() {
                       }).format(sale.createdAt)}
                     </p>
                   </div>
-                  <span className="text-sm font-extrabold text-brand-navy">
+                  <span className="shrink-0 text-sm font-extrabold tabular-nums text-brand-navy">
                     {formatMoney(sale.total)}
                   </span>
                 </li>
@@ -164,7 +164,7 @@ export default async function AdminDashboardPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white">
           <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-500" />
@@ -189,7 +189,7 @@ export default async function AdminDashboardPage() {
                     <p className="truncate text-sm font-bold text-brand-navy">{entry.item.name}</p>
                     <p className="text-[11px] text-slate-400">{entry.location.name}</p>
                   </div>
-                  <Badge tone={entry.quantity === 0 ? "red" : "amber"}>
+                  <Badge tone={entry.quantity === 0 ? "red" : "amber"} className="shrink-0">
                     {entry.quantity} / min {entry.minQuantity}
                   </Badge>
                 </li>

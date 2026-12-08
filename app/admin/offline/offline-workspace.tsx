@@ -208,7 +208,7 @@ export function OfflineWorkspace({
       const result = await syncPending(setMessage);
       if (result.conflicts > 0) {
         setMessage(
-          `Sincronizado con ${result.conflicts} conflicto(s). Revisalos abajo antes de reintentar.`,
+          `Sincronizado con ${result.conflicts} conflicto(s). Revísalos abajo antes de reintentar.`,
         );
       }
       if (navigator.onLine) await refresh();
@@ -372,7 +372,7 @@ export function OfflineWorkspace({
         <span className="text-xs text-slate-500">
           {pendingCount} operación(es) pendientes · {conflictCount} conflictos
         </span>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex w-full justify-end gap-2 sm:w-auto">
           <Button
             type="button"
             size="sm"
@@ -447,8 +447,8 @@ export function OfflineWorkspace({
       </div>
 
       {tab === "SALE" && canSell ? (
-        <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-start">
-          <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-start">
+          <div className="min-w-0 space-y-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -459,13 +459,13 @@ export function OfflineWorkspace({
                   className="h-11 w-full rounded-xl border border-slate-200 pl-10 pr-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15"
                 />
               </div>
-              <div className="mt-3 grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">
+              <div className="mt-3 grid max-h-80 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
                 {saleCatalog.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => addToCart(item)}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-left text-xs hover:border-brand-blue hover:bg-brand-blue/5"
+                    className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-left text-xs hover:border-brand-blue hover:bg-brand-blue/5"
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-bold text-brand-navy">{item.name}</span>
@@ -503,7 +503,7 @@ export function OfflineWorkspace({
                     const priced = pricing.lines.find((entry) => entry.itemId === line.itemId);
                     if (!item) return null;
                     return (
-                      <li key={line.itemId} className="flex items-center gap-3 px-5 py-3">
+                      <li key={line.itemId} className="flex min-w-0 items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-brand-navy">{item.name}</p>
                           <p className="text-[11px] text-slate-400">
@@ -513,7 +513,7 @@ export function OfflineWorkspace({
                               : ""}
                           </p>
                         </div>
-                        <div className="flex items-center rounded-lg border border-slate-200">
+                        <div className="flex shrink-0 items-center rounded-lg border border-slate-200">
                           <button
                             type="button"
                             onClick={() => setLineQuantity(line.itemId, line.quantity - 1)}
@@ -534,13 +534,13 @@ export function OfflineWorkspace({
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                        <span className="w-24 text-right text-sm font-extrabold text-brand-navy">
+                        <span className="w-20 shrink-0 text-right text-sm font-extrabold tabular-nums text-brand-navy sm:w-24">
                           {formatMoney(priced?.lineTotal ?? item.price * line.quantity)}
                         </span>
                         <button
                           type="button"
                           onClick={() => setLineQuantity(line.itemId, 0)}
-                          className="rounded p-1 text-slate-400 hover:text-red-600"
+                          className="shrink-0 rounded p-1 text-slate-400 hover:text-red-600"
                           aria-label="Quitar"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -553,7 +553,7 @@ export function OfflineWorkspace({
             </div>
           </div>
 
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label>Cliente</Label>
@@ -635,7 +635,7 @@ export function OfflineWorkspace({
       ) : null}
 
       {tab === "STOCK" && canAdjust ? (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex items-center gap-2">
               <Boxes className="h-4 w-4 text-brand-blue" />
@@ -650,14 +650,14 @@ export function OfflineWorkspace({
                   value={stockQuery}
                   onChange={(event) => setStockQuery(event.target.value)}
                   placeholder="Buscar producto"
-                  className="h-9 w-52 rounded-lg border border-slate-200 pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
+                  className="h-9 w-full rounded-lg border border-slate-200 pl-9 pr-3 text-xs outline-none focus:border-brand-blue sm:w-52"
                 />
               </div>
               <Input
                 value={stockReason}
                 onChange={(event) => setStockReason(event.target.value)}
                 placeholder="Motivo (conteo, merma...)"
-                className="h-9 w-52 text-xs"
+                className="h-9 w-full text-xs sm:w-52"
               />
             </div>
           </div>
@@ -667,7 +667,7 @@ export function OfflineWorkspace({
               No hay productos para inventariar en caché.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[720px] text-sm">
                 <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>

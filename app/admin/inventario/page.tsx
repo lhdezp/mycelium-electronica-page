@@ -129,18 +129,18 @@ export default async function InventoryPage({
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-            <div className="flex items-center gap-2">
-              <Globe className="h-4 w-4 text-brand-blue" />
-              <h2 className="text-sm font-extrabold text-brand-navy">Inventario general (sedes con acceso)</h2>
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+            <div className="flex min-w-0 items-center gap-2">
+              <Globe className="h-4 w-4 shrink-0 text-brand-blue" />
+              <h2 className="break-words text-sm font-extrabold text-brand-navy">Inventario general (sedes con acceso)</h2>
             </div>
-            <Badge tone="blue">Solo lectura</Badge>
+            <Badge tone="blue" className="shrink-0">Solo lectura</Badge>
           </div>
           {overview.rows.length === 0 ? (
             <div className="px-5 py-10 text-center text-sm text-slate-500">No hay productos activos para inventariar.</div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[860px] text-sm">
                 <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>
@@ -239,7 +239,7 @@ export default async function InventoryPage({
                 href={`/admin/inventario?location=${entry.id}`}
                 title={isReadOnlyLocation(entry.id) ? "Solo lectura" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1 rounded-lg border px-3 text-xs font-bold",
+                  "inline-flex h-9 max-w-full items-center gap-1 break-words rounded-lg border px-3 text-left text-xs font-bold",
                   entry.id === selected.id
                     ? "border-brand-blue bg-brand-blue text-white"
                     : "border-slate-200 bg-white text-slate-600 hover:border-brand-blue hover:text-brand-blue",
@@ -285,19 +285,19 @@ export default async function InventoryPage({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <div className="flex items-center gap-2">
-            <Boxes className="h-4 w-4 text-brand-blue" />
-            <h2 className="text-sm font-extrabold text-brand-navy">{selected.name}</h2>
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <Boxes className="h-4 w-4 shrink-0 text-brand-blue" />
+            <h2 className="break-words text-sm font-extrabold text-brand-navy">{selected.name}</h2>
           </div>
-          {!canWrite ? <Badge tone="amber">Solo lectura</Badge> : <Badge tone="green">Puede ajustar</Badge>}
+          {!canWrite ? <Badge tone="amber" className="shrink-0">Solo lectura</Badge> : <Badge tone="green" className="shrink-0">Puede ajustar</Badge>}
         </div>
 
         {products.length === 0 ? (
           <div className="px-5 py-10 text-center text-sm text-slate-500">No hay productos activos para inventariar.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[760px] text-sm">
               <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>

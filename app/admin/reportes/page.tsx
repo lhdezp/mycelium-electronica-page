@@ -65,15 +65,15 @@ export default async function ReportsPage({
         }
       />
 
-      <form className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-4">
-        <div>
+      <form className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="min-w-0">
           <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
             Sede
           </label>
           <select
             name="location"
             defaultValue={selected?.id ?? ""}
-            className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm sm:w-auto"
           >
             <option value="">Todas</option>
             {locations.map((entry) => (
@@ -83,7 +83,7 @@ export default async function ReportsPage({
             ))}
           </select>
         </div>
-        <div>
+        <div className="min-w-0">
           <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
             Desde
           </label>
@@ -91,10 +91,10 @@ export default async function ReportsPage({
             type="date"
             name="from"
             defaultValue={from ?? ""}
-            className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm sm:w-auto"
           />
         </div>
-        <div>
+        <div className="min-w-0">
           <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
             Hasta
           </label>
@@ -102,7 +102,7 @@ export default async function ReportsPage({
             type="date"
             name="to"
             defaultValue={to ?? ""}
-            className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm sm:w-auto"
           />
         </div>
         <button
@@ -124,8 +124,8 @@ export default async function ReportsPage({
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white">
           <header className="border-b border-slate-100 px-5 py-4">
             <h2 className="text-sm font-extrabold text-brand-navy">Por sede</h2>
           </header>
@@ -135,13 +135,13 @@ export default async function ReportsPage({
             ) : (
               report.locations.map((entry) => (
                 <li key={entry.name} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-                  <div>
-                    <p className="font-bold text-brand-navy">{entry.name}</p>
+                  <div className="min-w-0">
+                    <p className="break-words font-bold text-brand-navy">{entry.name}</p>
                     <p className="text-[11px] text-slate-400">
                       {entry.count} operaciones · desc. {formatMoney(entry.discount)}
                     </p>
                   </div>
-                  <span className="font-extrabold text-brand-navy">
+                  <span className="shrink-0 font-extrabold tabular-nums text-brand-navy">
                     {formatMoney(entry.total)}
                   </span>
                 </li>
@@ -150,7 +150,7 @@ export default async function ReportsPage({
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white">
           <header className="border-b border-slate-100 px-5 py-4">
             <h2 className="text-sm font-extrabold text-brand-navy">Por usuario</h2>
           </header>
@@ -160,11 +160,11 @@ export default async function ReportsPage({
             ) : (
               report.users.map((entry) => (
                 <li key={entry.name} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-                  <div>
-                    <p className="font-bold text-brand-navy">{entry.name}</p>
+                  <div className="min-w-0">
+                    <p className="break-words font-bold text-brand-navy">{entry.name}</p>
                     <p className="text-[11px] text-slate-400">{entry.count} ventas</p>
                   </div>
-                  <span className="font-extrabold text-brand-navy">
+                  <span className="shrink-0 font-extrabold tabular-nums text-brand-navy">
                     {formatMoney(entry.total)}
                   </span>
                 </li>
@@ -174,11 +174,11 @@ export default async function ReportsPage({
         </section>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white">
         <header className="border-b border-slate-100 px-5 py-4">
           <h2 className="text-sm font-extrabold text-brand-navy">Top 20 ítems vendidos</h2>
         </header>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[680px] text-sm">
             <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
               <tr>

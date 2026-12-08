@@ -108,15 +108,15 @@ export default async function SalesPage({
         }
       />
 
-      <form className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-4">
-        <div>
+      <form className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="min-w-0">
           <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
             Sede
           </label>
           <select
             name="location"
             defaultValue={selected?.id ?? ""}
-            className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm sm:w-auto"
           >
             <option value="">Todas</option>
             {locations.map((entry) => {
@@ -132,7 +132,7 @@ export default async function SalesPage({
             })}
           </select>
         </div>
-        <div>
+        <div className="min-w-0">
           <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
             Desde
           </label>
@@ -140,10 +140,10 @@ export default async function SalesPage({
             type="date"
             name="from"
             defaultValue={from ?? ""}
-            className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm sm:w-auto"
           />
         </div>
-        <div>
+        <div className="min-w-0">
           <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
             Hasta
           </label>
@@ -151,7 +151,7 @@ export default async function SalesPage({
             type="date"
             name="to"
             defaultValue={to ?? ""}
-            className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm sm:w-auto"
           />
         </div>
         <button
@@ -229,7 +229,7 @@ export default async function SalesPage({
         )
       ) : null}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-5 py-4">
           <h2 className="text-sm font-extrabold text-brand-navy">Historial</h2>
         </div>
@@ -238,7 +238,7 @@ export default async function SalesPage({
             No hay ventas con esos filtros.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[900px] text-sm">
               <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>

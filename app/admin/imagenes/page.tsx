@@ -53,9 +53,9 @@ export default async function ImagesPage() {
           <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.16em] text-slate-500">
             Generadas recientemente
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {assets.map((asset) => (
-              <div key={asset.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div key={asset.id} className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 {asset.resultUrl ? (
                   <div className="relative aspect-square bg-brand-mist">
                     <Image
@@ -74,7 +74,7 @@ export default async function ImagesPage() {
                       {new Intl.DateTimeFormat("es-419", { dateStyle: "short" }).format(asset.createdAt)}
                     </p>
                   </div>
-                  <form action={deleteGeneratedAssetAction}>
+                  <form action={deleteGeneratedAssetAction} className="shrink-0">
                     <input type="hidden" name="id" value={asset.id} />
                     <ConfirmSubmit
                       confirmMessage="¿Eliminar esta imagen generada? También se borra de Cloudinary."

@@ -62,14 +62,14 @@ export default async function LocationsPage() {
         {locations.map((location) => (
           <div key={location.id} className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-base font-extrabold text-brand-navy">{location.name}</p>
+              <div className="min-w-0">
+                <p className="break-words text-base font-extrabold text-brand-navy">{location.name}</p>
                 <p className="mt-0.5 text-[11px] text-slate-400">
                   {location._count.inventory} ítems de inventario · {location._count.sales} ventas ·{" "}
                   {location._count.userAccess} usuarios
                 </p>
               </div>
-              <Badge tone={location.isActive ? "green" : "slate"}>
+              <Badge tone={location.isActive ? "green" : "slate"} className="shrink-0">
                 {location.isActive ? "Activa" : "Inactiva"}
               </Badge>
             </div>
@@ -82,7 +82,7 @@ export default async function LocationsPage() {
                 <Input name="phone" defaultValue={location.phone ?? ""} placeholder="Teléfono" />
                 <Input name="hours" defaultValue={location.hours ?? ""} placeholder="Horarios" />
               </div>
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
                   <input
                     type="checkbox"

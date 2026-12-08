@@ -45,16 +45,16 @@ export default async function AnnouncementsPage() {
               className="rounded-2xl border border-slate-200 bg-white p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex items-center gap-4">
+                <div className="flex min-w-0 items-center gap-4">
                   <Image
                     src={announcement.imageUrl}
                     alt={announcement.title}
                     width={112}
                     height={64}
-                    className="h-16 w-28 rounded-lg border border-slate-200 object-cover"
+                    className="h-16 w-28 shrink-0 rounded-lg border border-slate-200 object-cover"
                   />
-                  <div>
-                    <p className="text-sm font-extrabold text-brand-navy">
+                  <div className="min-w-0">
+                    <p className="break-words text-sm font-extrabold text-brand-navy">
                       {announcement.title}
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
@@ -62,7 +62,7 @@ export default async function AnnouncementsPage() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <Badge tone={announcement.isActive ? "green" : "red"}>
                     {announcement.isActive ? "Visible" : "Oculto"}
                   </Badge>

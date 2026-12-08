@@ -98,7 +98,7 @@ export function ImageUploadField({ defaultValue }: { defaultValue?: string | nul
         name="imageFile"
         accept="image/*"
         onChange={onChange}
-        className="block w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-blue file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
+        className="block w-full min-w-0 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-blue file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
       />
 
       {preview ? (

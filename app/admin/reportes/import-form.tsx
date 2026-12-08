@@ -49,14 +49,16 @@ export function CatalogImportForm() {
         Usa la plantilla exportada como base. Se actualizan los ítems por SKU y se crean los nuevos.
         Las categorías que no existan se crean automáticamente.
       </p>
-      <form onSubmit={onSubmit} className="mt-4 flex flex-wrap items-center gap-3">
-        <input
-          type="file"
-          name="file"
-          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          required
-          className="text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-mist file:px-3 file:py-2 file:text-xs file:font-bold file:text-brand-blue"
-        />
+      <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <input
+            type="file"
+            name="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            required
+            className="block w-full min-w-0 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-mist file:px-3 file:py-2 file:text-xs file:font-bold file:text-brand-blue"
+          />
+        </div>
         <Button type="submit" size="sm" disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
           Importar
@@ -70,7 +72,7 @@ export function CatalogImportForm() {
             {summary.skipped}
           </p>
           {summary.errors.length > 0 ? (
-            <ul className="mt-1 list-disc pl-4">
+            <ul className="mt-1 list-disc break-words pl-4">
               {summary.errors.slice(0, 5).map((entry) => (
                 <li key={entry}>{entry}</li>
               ))}

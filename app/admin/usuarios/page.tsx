@@ -194,7 +194,7 @@ export default async function UsersPage() {
         {users.map((user) => (
           <div key={user.id} className="rounded-2xl border border-slate-200 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-extrabold text-brand-navy">{user.name}</p>
                   <Badge tone={user.role === "ADMIN" ? "navy" : "blue"}>
@@ -214,7 +214,7 @@ export default async function UsersPage() {
                 <summary className="cursor-pointer text-xs font-bold text-brand-blue">
                   Editar
                 </summary>
-                <div className="mt-4 w-full min-w-[280px] rounded-xl border border-slate-200 p-4 lg:min-w-[720px]">
+                <div className="mt-4 w-full min-w-0 rounded-xl border border-slate-200 p-4 sm:min-w-[280px] lg:min-w-[720px]">
                   <form action={updateUserAction} className="space-y-4">
                     <input type="hidden" name="id" value={user.id} />
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

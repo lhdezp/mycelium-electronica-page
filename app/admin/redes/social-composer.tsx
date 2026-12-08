@@ -136,8 +136,8 @@ export function SocialComposer({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-      <form action={formAction} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
+      <form action={formAction} className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="network">Red social</Label>
@@ -172,7 +172,7 @@ export function SocialComposer({
         </div>
 
         <div>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <Label>Ítems a incluir</Label>
             <button
               type="button"
@@ -182,13 +182,13 @@ export function SocialComposer({
               {selected.length === items.length ? "Quitar todos" : "Seleccionar todos"}
             </button>
           </div>
-          <div className="grid max-h-64 gap-1 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
+          <div className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
             {items.map((item) => {
               const checked = selected.includes(item.id);
               return (
                 <label
                   key={item.id}
-                  className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs ${
+                  className={`flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-xs ${
                     checked ? "bg-brand-mist text-brand-navy" : "text-slate-700 hover:bg-slate-50"
                   }`}
                 >
@@ -285,10 +285,10 @@ export function SocialComposer({
         </Button>
       </form>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:sticky lg:top-24">
+      <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 lg:sticky lg:top-24">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-brand-navy">Publicación</h2>
-          <div className="flex gap-2">
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
             <Button
               type="button"
               size="sm"

@@ -61,7 +61,7 @@ export default async function AgentPage() {
               return (
                 <div key={proposal.id} className="rounded-2xl border border-amber-200 bg-white p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone="amber">{actionLabels[proposal.action] ?? proposal.action}</Badge>
                         <span className="text-[11px] text-slate-400">
@@ -71,7 +71,7 @@ export default async function AgentPage() {
                           }).format(proposal.createdAt)}
                         </span>
                       </div>
-                      <p className="mt-2 text-sm font-bold text-brand-navy">{proposal.summary}</p>
+                      <p className="mt-2 break-words text-sm font-bold text-brand-navy">{proposal.summary}</p>
                     </div>
                   </div>
 
@@ -79,7 +79,7 @@ export default async function AgentPage() {
                     <summary className="cursor-pointer text-xs font-bold text-brand-blue">
                       Ver detalle técnico
                     </summary>
-                    <pre className="mt-2 max-h-64 overflow-auto rounded-xl bg-slate-50 p-3 text-[11px] text-slate-600">
+                    <pre className="mt-2 max-h-64 max-w-full overflow-auto rounded-xl bg-slate-50 p-3 text-[11px] text-slate-600">
                       {JSON.stringify(payload, null, 2)}
                     </pre>
                   </details>
@@ -131,7 +131,7 @@ export default async function AgentPage() {
                       }).format(proposal.createdAt)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                     <Badge
                       tone={
                         proposal.status === "APPLIED"

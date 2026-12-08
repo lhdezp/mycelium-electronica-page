@@ -59,13 +59,13 @@ export default async function CategoriesPage() {
         {categories.map((category) => (
           <div key={category.id} className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-base font-extrabold text-brand-navy">{category.name}</p>
-                <p className="mt-0.5 text-[11px] text-slate-400">
+              <div className="min-w-0">
+                <p className="break-words text-base font-extrabold text-brand-navy">{category.name}</p>
+                <p className="mt-0.5 break-all text-[11px] text-slate-400">
                   {category.slug} · {category._count.items} ítems
                 </p>
               </div>
-              <Badge tone={category.isActive ? "green" : "slate"}>
+              <Badge tone={category.isActive ? "green" : "slate"} className="shrink-0">
                 {category.isActive ? "Activa" : "Oculta"}
               </Badge>
             </div>
@@ -87,7 +87,7 @@ export default async function CategoriesPage() {
                   defaultValue={category.description ?? ""}
                   placeholder="Descripción"
                 />
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
                     <input
                       type="checkbox"

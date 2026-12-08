@@ -125,8 +125,8 @@ export function SaleForm({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-start">
-      <div className="space-y-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-start">
+      <div className="min-w-0 space-y-5">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -137,13 +137,13 @@ export function SaleForm({
               className="h-11 w-full rounded-xl border border-slate-200 pl-10 pr-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15"
             />
           </div>
-          <div className="mt-3 grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
+          <div className="mt-3 grid max-h-72 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
             {filtered.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => addItem(item.id)}
-                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-left text-xs hover:border-brand-blue hover:bg-brand-blue/5"
+                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-left text-xs hover:border-brand-blue hover:bg-brand-blue/5"
               >
                 <span className="min-w-0">
                   <span className="block truncate font-bold text-brand-navy">{item.name}</span>
@@ -179,7 +179,7 @@ export function SaleForm({
                 const item = itemMap.get(line.itemId);
                 if (!item) return null;
                 return (
-                  <li key={line.itemId} className="flex items-center gap-3 px-5 py-3">
+                  <li key={line.itemId} className="flex min-w-0 items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-brand-navy">{item.name}</p>
                       <p className="text-[11px] text-slate-400">
@@ -189,7 +189,7 @@ export function SaleForm({
                           : ""}
                       </p>
                     </div>
-                    <div className="flex items-center rounded-lg border border-slate-200">
+                    <div className="flex shrink-0 items-center rounded-lg border border-slate-200">
                       <button
                         type="button"
                         onClick={() => updateQuantity(line.itemId, line.quantity - 1)}
@@ -208,13 +208,13 @@ export function SaleForm({
                         +
                       </button>
                     </div>
-                    <span className="w-24 text-right text-sm font-extrabold text-brand-navy">
+                    <span className="w-20 shrink-0 text-right text-sm font-extrabold tabular-nums text-brand-navy sm:w-24">
                       {formatMoney(item.price * line.quantity)}
                     </span>
                     <button
                       type="button"
                       onClick={() => updateQuantity(line.itemId, 0)}
-                      className="rounded p-1 text-slate-400 hover:text-red-600"
+                      className="shrink-0 rounded p-1 text-slate-400 hover:text-red-600"
                       aria-label="Quitar"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -227,7 +227,7 @@ export function SaleForm({
         </div>
       </div>
 
-      <form action={formAction} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 lg:sticky lg:top-24">
+      <form action={formAction} className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 lg:sticky lg:top-24">
         <input type="hidden" name="items" value={JSON.stringify(lines)} />
         <div>
           <Label htmlFor="locationId">Sede</Label>

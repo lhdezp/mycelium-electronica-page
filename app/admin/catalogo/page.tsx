@@ -60,7 +60,7 @@ export default async function CatalogAdminPage({
       />
 
       <form className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             name="q"
@@ -72,7 +72,7 @@ export default async function CatalogAdminPage({
         <select
           name="kind"
           defaultValue={kind ?? ""}
-          className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
+          className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm sm:w-auto"
         >
           <option value="">Todos</option>
           <option value="PRODUCT">Productos</option>
@@ -103,8 +103,8 @@ export default async function CatalogAdminPage({
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[820px] text-sm">
               <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>

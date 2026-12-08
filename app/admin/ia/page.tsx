@@ -171,7 +171,7 @@ function ModelSection({
             const isDefault = defaultModel?.modelId === entry.modelId;
             return (
               <li key={entry.modelId} className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-mono text-slate-700">{entry.modelId}</span>
+                <span className="break-all font-mono text-slate-700">{entry.modelId}</span>
                 {entry.label ? <span className="text-slate-400">{entry.label}</span> : null}
                 {isDefault ? <Badge tone="blue">Por defecto</Badge> : null}
 
@@ -256,9 +256,9 @@ function ProviderCard({ config, catalog }: { config: ConfigWithModels; catalog: 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-extrabold text-brand-navy">
+            <p className="break-words text-sm font-extrabold text-brand-navy">
               {config.label} · {config.provider}
             </p>
             {config.isDefault ? <Badge tone="blue">Proveedor por defecto</Badge> : null}
