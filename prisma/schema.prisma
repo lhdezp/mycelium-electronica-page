@@ -186,7 +186,6 @@ model CatalogItem {
   description      String?
   price            Decimal   @db.Decimal(12, 2)
   cost             Decimal   @default(0) @db.Decimal(12, 2)
-  taxRate          Int       @default(0)
   durationMinutes  Int?
   warrantyDays     Int?
   isActive         Boolean   @default(true)

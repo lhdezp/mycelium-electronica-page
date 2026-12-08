@@ -20,7 +20,6 @@ type ItemData = {
   description: string | null;
   price: number;
   cost: number;
-  taxRate: number;
   durationMinutes: number | null;
   warrantyDays: number | null;
   isActive: boolean;
@@ -137,17 +136,6 @@ export function ItemForm({
               inputMode="decimal"
               defaultValue={item ? Number(item.cost).toFixed(2) : "0.00"}
               placeholder="850"
-            />
-          </div>
-          <div>
-            <Label htmlFor="taxRate">IVA (%)</Label>
-            <Input
-              id="taxRate"
-              name="taxRate"
-              type="number"
-              min={0}
-              max={100}
-              defaultValue={item?.taxRate ?? 0}
             />
           </div>
           <div>

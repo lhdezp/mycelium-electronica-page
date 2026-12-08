@@ -46,7 +46,6 @@ export default async function EditItemPage({
           description: item.description,
           price: Number(item.price),
           cost: Number(item.cost),
-          taxRate: item.taxRate,
           durationMinutes: item.durationMinutes,
           warrantyDays: item.warrantyDays,
           isActive: item.isActive,

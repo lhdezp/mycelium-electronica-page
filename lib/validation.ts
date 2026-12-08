@@ -23,7 +23,6 @@ export const catalogItemSchema = z.object({
   description: z.string().max(4000).optional().or(z.literal("")),
   price: z.coerce.number().min(0),
   cost: z.coerce.number().min(0).default(0),
-  taxRate: z.coerce.number().int().min(0).max(10000).default(0),
   durationMinutes: z.coerce.number().int().min(0).optional(),
   warrantyDays: z.coerce.number().int().min(0).optional(),
   isActive: z.coerce.boolean().default(true),

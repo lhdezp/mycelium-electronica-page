@@ -137,7 +137,6 @@ export async function catalogWorkbook() {
     { header: "Categoría", key: "category", width: 20 },
     { header: "Precio", key: "price", width: 14 },
     { header: "Costo", key: "cost", width: 14 },
-    { header: "IVA %", key: "tax", width: 8 },
     { header: "Duración min", key: "duration", width: 14 },
     { header: "Garantía días", key: "warranty", width: 14 },
     { header: "Activo", key: "active", width: 10 },
@@ -156,7 +155,6 @@ export async function catalogWorkbook() {
       category: item.category.name,
       price: moneyToNumber(item.price),
       cost: moneyToNumber(item.cost),
-      tax: item.taxRate,
       duration: item.durationMinutes ?? "",
       warranty: item.warrantyDays ?? "",
       active: item.isActive ? "SI" : "NO",
@@ -169,7 +167,7 @@ export async function catalogWorkbook() {
 
   sheet.getColumn("price").numFmt = '"$"#,##0.00';
   sheet.getColumn("cost").numFmt = '"$"#,##0.00';
-  sheet.autoFilter = { from: "A1", to: "N1" };
+  sheet.autoFilter = { from: "A1", to: "M1" };
 
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);
@@ -247,7 +245,6 @@ export async function importCatalogWorkbook(buffer: ArrayBuffer): Promise<Import
         categoryId: category.id,
         price: Number(num(get(row, "Precio")).toFixed(2)),
         cost: Number(num(get(row, "Costo")).toFixed(2)),
-        taxRate: Math.trunc(num(get(row, "IVA %"))),
         durationMinutes: num(get(row, "Duración min")) || null,
         warrantyDays: num(get(row, "Garantía días")) || null,
         isActive: text(get(row, "Activo")).toUpperCase() !== "NO",

@@ -44,7 +44,6 @@ export async function saveItemAction(
     const cost = moneyToNumber(
       priceInputToCup(parseMoney(String(formData.get("cost") ?? "0")), priceCurrency, cupPerUsd),
     );
-    const taxRate = optionalInt(formData.get("taxRate")) ?? 0;
     const durationMinutes = optionalInt(formData.get("durationMinutes"));
     const warrantyDays = optionalInt(formData.get("warrantyDays"));
     const isActive = formData.get("isActive") === "on";
@@ -101,7 +100,6 @@ export async function saveItemAction(
       description,
       price,
       cost,
-      taxRate,
       durationMinutes,
       warrantyDays,
       isActive,
