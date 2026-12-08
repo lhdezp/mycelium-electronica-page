@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { encryptSecret, hasEncryptionKey } from "@/lib/ai/crypto";
 import { buildModelForTest, readApiKey } from "@/lib/ai/provider";
+import { syncProviderCatalog } from "@/lib/ai/model-sync";
 import type { AiProvider, AiModelCapability } from "@prisma/client";
 
 const PROVIDERS = ["OPENAI", "OPENROUTER", "GOOGLE"] as const;
@@ -96,6 +97,17 @@ export async function saveProviderAction(formData: FormData) {
         isDefault: true,
       },
     });
+  }
+
+  // Auto-listado: al crear el proveedor o al setear/cambiar su clave,
+  // sincronizamos el catálogo de modelos. No en cada edición de parámetros.
+  const shouldSync = !id || apiKey.length > 0;
+  if (configId && shouldSync) {
+    try {
+      await syncProviderCatalog(configId);
+    } catch {
+      // Best-effort: no bloqueamos el guardado si el listado falla (sin clave, API caído, etc.).
+    }
   }
 
   revalidatePath("/admin/ia");
@@ -246,6 +258,49 @@ export async function testProviderAction(formData: FormData) {
         lastCheckedAt: new Date(),
       },
     });
+  }
+
+  revalidatePath("/admin/ia");
+}
+
+export async function updateProviderModelsAction(formData: FormData) {
+  await requirePermission("AI_CONFIG_MANAGE");
+  const configId = String(formData.get("configId") ?? "").trim();
+  if (!configId) return;
+
+  try {
+    await syncProviderCatalog(configId);
+  } catch {
+    // Sin clave o sin acceso al proveedor: se deja el catálogo tal como está.
+  }
+
+  revalidatePath("/admin/ia");
+}
+
+export async function pinModelAction(formData: FormData) {
+  await requirePermission("AI_CONFIG_MANAGE");
+
+  const configId = String(formData.get("configId") ?? "").trim();
+  const capability = readCapability(formData);
+  const modelId = String(formData.get("modelId") ?? "").trim();
+  const enabled = formData.get("enabled") === "on";
+  if (!configId || !modelId) return;
+
+  const config = await db.aiProviderConfig.findUnique({ where: { id: configId } });
+  if (!config) return;
+
+  if (enabled) {
+    const hasDefault = await db.aiModel.findFirst({
+      where: { configId, capability, isDefault: true },
+      select: { id: true },
+    });
+    await db.aiModel.upsert({
+      where: { configId_capability_modelId: { configId, capability, modelId } },
+      update: {},
+      create: { configId, capability, modelId, isDefault: !hasDefault },
+    });
+  } else {
+    await db.aiModel.deleteMany({ where: { configId, capability, modelId } });
   }
 
   revalidatePath("/admin/ia");

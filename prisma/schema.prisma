@@ -421,6 +421,21 @@ model AiModel {
   @@index([configId, capability, isDefault])
 }
 
+// Catálogo de modelos que el proveedor ofrece. Se sincroniza desde la API al
+// registrar o actualizar un proveedor. `AiModel` sigue siendo "lo que usás".
+model AiModelCatalog {
+  id         String            @id @default(cuid())
+  provider   AiProvider
+  capability AiModelCapability
+  modelId    String
+  label      String?
+  pricing    Json?
+  fetchedAt  DateTime  @default(now())
+
+  @@unique([provider, capability, modelId])
+  @@index([provider, capability])
+}
+
 model AiUsage {
   id           String     @id @default(cuid())
   provider     AiProvider
