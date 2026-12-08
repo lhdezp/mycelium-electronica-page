@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { AnnouncementForm } from "@/app/admin/anuncios/announcement-form";
 import { deleteAnnouncementAction } from "@/app/admin/anuncios/actions";
 
@@ -68,14 +68,14 @@ export default async function AnnouncementsPage() {
                   </Badge>
                   <form action={deleteAnnouncementAction}>
                     <input type="hidden" name="id" value={announcement.id} />
-                    <Button
-                      type="submit"
+                    <ConfirmSubmit
+                      confirmMessage={`¿Eliminar el anuncio "${announcement.title}"?`}
                       size="sm"
                       variant="ghost"
                       className="text-red-600 hover:bg-red-50"
                     >
                       Eliminar
-                    </Button>
+                    </ConfirmSubmit>
                   </form>
                 </div>
               </div>

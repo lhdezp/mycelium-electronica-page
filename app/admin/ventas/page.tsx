@@ -3,9 +3,9 @@ import { db } from "@/lib/db";
 import { requirePermission, can } from "@/lib/auth-helpers";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { SaleForm } from "@/app/admin/ventas/sale-form";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { voidSaleAction } from "@/app/admin/ventas/actions";
 import { cn } from "@/lib/utils";
 
@@ -271,14 +271,14 @@ export default async function SalesPage({
                         )) ? (
                         <form action={voidSaleAction}>
                           <input type="hidden" name="saleId" value={sale.id} />
-                          <Button
-                            type="submit"
+                          <ConfirmSubmit
+                            confirmMessage={`¿Anular la venta ${sale.code}? Se devolverá el stock al inventario.`}
                             size="sm"
                             variant="ghost"
                             className={cn("text-red-600 hover:bg-red-50")}
                           >
                             Anular
-                          </Button>
+                          </ConfirmSubmit>
                         </form>
                       ) : null}
                     </td>

@@ -2,7 +2,9 @@ import Image from "next/image";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader } from "@/components/admin/shared";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { ImageGenerator } from "@/app/admin/imagenes/image-generator";
+import { deleteGeneratedAssetAction } from "@/app/admin/imagenes/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -65,11 +67,24 @@ export default async function ImagesPage() {
                     />
                   </div>
                 ) : null}
-                <div className="p-3">
-                  <p className="line-clamp-2 text-[11px] text-slate-500">{asset.prompt}</p>
-                  <p className="mt-1 text-[10px] text-slate-400">
-                    {new Intl.DateTimeFormat("es-AR", { dateStyle: "short" }).format(asset.createdAt)}
-                  </p>
+                <div className="flex items-start justify-between gap-2 p-3">
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 text-[11px] text-slate-500">{asset.prompt}</p>
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      {new Intl.DateTimeFormat("es-AR", { dateStyle: "short" }).format(asset.createdAt)}
+                    </p>
+                  </div>
+                  <form action={deleteGeneratedAssetAction}>
+                    <input type="hidden" name="id" value={asset.id} />
+                    <ConfirmSubmit
+                      confirmMessage="¿Eliminar esta imagen generada? También se borra de Cloudinary."
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2 text-[11px] text-red-600 hover:bg-red-50"
+                    >
+                      Eliminar
+                    </ConfirmSubmit>
+                  </form>
                 </div>
               </div>
             ))}

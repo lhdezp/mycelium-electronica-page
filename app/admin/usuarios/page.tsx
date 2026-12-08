@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { PERMISSION_GROUPS, PERMISSION_OPTIONS, ADMIN_ONLY_PERMISSIONS } from "@/lib/permissions";
 import {
   createUserAction,
@@ -288,15 +289,15 @@ export default async function UsersPage() {
                       <Button type="submit" size="sm">
                         Guardar cambios
                       </Button>
-                      <Button
-                        type="submit"
+                      <ConfirmSubmit
+                        confirmMessage={`¿Desactivar la cuenta de ${user.name}? El historial se conserva y podés reactivarla más tarde.`}
                         size="sm"
                         variant="ghost"
                         formAction={deleteUserAction}
                         className="text-red-600 hover:bg-red-50"
                       >
                         Desactivar
-                      </Button>
+                      </ConfirmSubmit>
                     </div>
                   </form>
                 </div>

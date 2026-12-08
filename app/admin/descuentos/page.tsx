@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { formatMoney } from "@/lib/money";
 import { saveDiscountAction, deleteDiscountAction } from "@/app/admin/descuentos/actions";
 
@@ -149,9 +150,14 @@ export default async function DiscountsPage() {
                 {canWrite ? (
                   <form action={deleteDiscountAction}>
                     <input type="hidden" name="id" value={group.id} />
-                    <Button type="submit" size="sm" variant="ghost" className="text-red-600 hover:bg-red-50">
+                    <ConfirmSubmit
+                      confirmMessage={`¿Eliminar el descuento "${group.name}"?`}
+                      size="sm"
+                      variant="ghost"
+                      className="text-red-600 hover:bg-red-50"
+                    >
                       Eliminar
-                    </Button>
+                    </ConfirmSubmit>
                   </form>
                 ) : null}
               </div>

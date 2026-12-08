@@ -5,7 +5,8 @@ import { requirePermission, can } from "@/lib/auth-helpers";
 import { formatMoney } from "@/lib/money";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { toggleItemAction } from "@/app/admin/catalogo/actions";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { deleteItemAction, toggleItemAction } from "@/app/admin/catalogo/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -156,6 +157,18 @@ export default async function CatalogAdminPage({
                               >
                                 {item.isActive ? "Ocultar" : "Activar"}
                               </button>
+                            </form>
+                          ) : null}
+                          {canWrite ? (
+                            <form action={deleteItemAction}>
+                              <input type="hidden" name="id" value={item.id} />
+                              <ConfirmSubmit
+                                confirmMessage={`¿Eliminar "${item.name}"? Si ya tiene ventas registradas se ocultará en lugar de borrarse.`}
+                                variant="ghost"
+                                className="h-auto rounded-lg px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50"
+                              >
+                                Eliminar
+                              </ConfirmSubmit>
                             </form>
                           ) : null}
                         </div>

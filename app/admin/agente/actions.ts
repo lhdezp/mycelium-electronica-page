@@ -95,3 +95,21 @@ export async function rejectProposalAction(formData: FormData) {
 
   revalidatePath("/admin/agente");
 }
+
+export async function deleteProposalAction(formData: FormData) {
+  const user = await requirePermission("AI_USE");
+  const proposalId = String(formData.get("proposalId") ?? "");
+  if (!proposalId) return;
+
+  // Only remove settled proposals from the history. Pending or in-flight
+  // proposals must go through reject/apply so an agent change cannot be lost.
+  await db.agentProposal.deleteMany({
+    where: {
+      id: proposalId,
+      userId: user.id,
+      status: { in: ["APPLIED", "REJECTED"] },
+    },
+  });
+
+  revalidatePath("/admin/agente");
+}

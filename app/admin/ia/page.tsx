@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import type { AiProviderConfig, AiModel, AiModelCatalog, AiModelCapability, AiProvider } from "@prisma/client";
 import {
   saveProviderAction,
@@ -191,14 +192,14 @@ function ModelSection({
                       <input type="hidden" name="capability" value={capability} />
                       <input type="hidden" name="modelId" value={entry.modelId} />
                       <input type="hidden" name="enabled" value="off" />
-                      <Button
-                        type="submit"
+                      <ConfirmSubmit
+                        confirmMessage={`¿Quitar el modelo ${entry.modelId} de esta sección?`}
                         size="sm"
                         variant="ghost"
                         className="h-6 px-2 text-[11px] text-red-600 hover:bg-red-50"
                       >
                         Quitar
-                      </Button>
+                      </ConfirmSubmit>
                     </form>
                   </>
                 ) : (
@@ -294,14 +295,14 @@ function ProviderCard({ config, catalog }: { config: ConfigWithModels; catalog: 
           </form>
           <form action={deleteProviderAction}>
             <input type="hidden" name="id" value={config.id} />
-            <Button
-              type="submit"
+            <ConfirmSubmit
+              confirmMessage={`¿Eliminar el proveedor "${config.label}"? Se borrarán sus modelos configurados.`}
               size="sm"
               variant="ghost"
               className="text-red-600 hover:bg-red-50"
             >
               Eliminar
-            </Button>
+            </ConfirmSubmit>
           </form>
         </div>
       </div>

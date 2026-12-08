@@ -4,7 +4,12 @@ import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AgentComposer } from "@/app/admin/agente/agent-composer";
-import { applyProposalAction, rejectProposalAction } from "@/app/admin/agente/actions";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import {
+  applyProposalAction,
+  deleteProposalAction,
+  rejectProposalAction,
+} from "@/app/admin/agente/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -126,21 +131,36 @@ export default async function AgentPage() {
                       }).format(proposal.createdAt)}
                     </p>
                   </div>
-                  <Badge
-                    tone={
-                      proposal.status === "APPLIED"
-                        ? "green"
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      tone={
+                        proposal.status === "APPLIED"
+                          ? "green"
+                          : proposal.status === "PROCESSING"
+                            ? "amber"
+                            : "slate"
+                      }
+                    >
+                      {proposal.status === "APPLIED"
+                        ? "Aplicada"
                         : proposal.status === "PROCESSING"
-                          ? "amber"
-                          : "slate"
-                    }
-                  >
-                    {proposal.status === "APPLIED"
-                      ? "Aplicada"
-                      : proposal.status === "PROCESSING"
-                        ? "Procesando"
-                        : "Descartada"}
-                  </Badge>
+                          ? "Procesando"
+                          : "Descartada"}
+                    </Badge>
+                    {proposal.status !== "PROCESSING" ? (
+                      <form action={deleteProposalAction}>
+                        <input type="hidden" name="proposalId" value={proposal.id} />
+                        <ConfirmSubmit
+                          confirmMessage="¿Eliminar esta propuesta del historial? No revierte cambios ya aplicados."
+                          size="sm"
+                          variant="ghost"
+                          className="text-red-600 hover:bg-red-50"
+                        >
+                          Eliminar
+                        </ConfirmSubmit>
+                      </form>
+                    ) : null}
+                  </div>
                 </li>
               ))}
             </ul>

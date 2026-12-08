@@ -318,6 +318,7 @@ export function OfflineWorkspace({
     if (!canSell) return;
     const saleId = operation.serverResult?.saleId;
     if (typeof saleId !== "string" || !saleId) return;
+    if (!window.confirm("¿Anular esta venta? Se devolverá el stock al inventario.")) return;
     await enqueueOperation("VOID_SALE", { saleId });
     await restoreSaleStock(operation);
     setMessage("Anulación guardada localmente. Se sincroniza al reconectar.");
@@ -325,6 +326,7 @@ export function OfflineWorkspace({
   }
 
   async function cancel(operation: PendingOperation) {
+    if (!window.confirm("¿Eliminar esta operación pendiente del dispositivo?")) return;
     await cancelOperation(operation.operationId);
     if (operation.type === "SALE" && operation.status !== "synced") {
       await restoreSaleStock(operation);
@@ -333,6 +335,7 @@ export function OfflineWorkspace({
   }
 
   async function clearSynced() {
+    if (!window.confirm("¿Limpiar el historial de operaciones sincronizadas?")) return;
     await offlineDb().operations.where("status").equals("synced").delete();
     setMessage("Historial sincronizado eliminado del dispositivo.");
   }

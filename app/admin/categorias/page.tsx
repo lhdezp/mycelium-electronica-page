@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { saveCategoryAction, deleteCategoryAction } from "@/app/admin/categorias/actions";
 
 export const dynamic = "force-dynamic";
@@ -100,15 +101,15 @@ export default async function CategoriesPage() {
                     <Button type="submit" size="sm" variant="outline">
                       Guardar
                     </Button>
-                    <Button
-                      type="submit"
+                    <ConfirmSubmit
+                      confirmMessage={`¿Eliminar la categoría "${category.name}"? Si tiene ítems asociados se ocultará en lugar de borrarse.`}
                       size="sm"
                       variant="ghost"
                       formAction={deleteCategoryAction}
                       className="text-red-600 hover:bg-red-50"
                     >
                       Eliminar
-                    </Button>
+                    </ConfirmSubmit>
                   </div>
                 </div>
               </form>
