@@ -1,4 +1,4 @@
-const CACHE_VERSION = "mycelium-v4";
+const CACHE_VERSION = "mycelium-v5";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
