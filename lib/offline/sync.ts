@@ -59,12 +59,7 @@ export async function cacheBootstrap() {
   const db = offlineDb();
   await db.transaction(
     "rw",
-    db.locations,
-    db.catalog,
-    db.inventory,
-    db.prices,
-    db.discounts,
-    db.meta,
+    [db.locations, db.catalog, db.inventory, db.prices, db.discounts, db.meta],
     async () => {
       await db.locations.clear();
       await db.catalog.clear();
