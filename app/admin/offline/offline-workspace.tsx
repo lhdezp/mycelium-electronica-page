@@ -150,7 +150,10 @@ export function OfflineWorkspace({
 
   useEffect(() => {
     if (locationId) return;
-    if (locations.length > 0) setLocationId(locations[0].id);
+    if (locations.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLocationId(locations[0].id);
+    }
   }, [locations, locationId]);
 
   // Changing the branch invalidates the current cart: prices and stock differ.
@@ -196,7 +199,6 @@ export function OfflineWorkspace({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function doSync() {
@@ -344,7 +346,8 @@ export function OfflineWorkspace({
     return (
       <div className="space-y-4">
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
-          No hay sedes disponibles en caché. Conectate a internet y tocá{" "}
+          No hay sedes con permiso de escritura en caché. Conectate a internet,
+          verificá que tengas acceso de escritura a al menos una sede y tocá{" "}
           <strong>Actualizar datos</strong>.
         </div>
         <Button type="button" onClick={refresh} disabled={loading || !online}>
