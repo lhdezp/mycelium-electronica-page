@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser, can, canWriteLocation } from "@/lib/auth-helpers";
 import { syncSchema } from "@/lib/validation";
 import { adjustStock } from "@/lib/inventory";
-import { createSale } from "@/lib/sales";
+import { createSale, voidSale } from "@/lib/sales";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -122,6 +122,49 @@ export async function POST(request: Request) {
         },
       });
       results.push({ operationId: operation.operationId, status: "synced", result });
+      continue;
+    }
+
+    if (operation.type === "VOID_SALE") {
+      if (!can(user, "SALES_WRITE")) {
+        results.push({
+          operationId: operation.operationId,
+          status: "error",
+          error: "No tenés permiso para anular ventas.",
+        });
+        continue;
+      }
+
+      const sale = await db.sale.findUnique({
+        where: { id: operation.payload.saleId },
+        select: { id: true, code: true, locationId: true, status: true },
+      });
+      if (!sale) {
+        results.push({
+          operationId: operation.operationId,
+          status: "error",
+          error: "La venta ya no existe.",
+        });
+        continue;
+      }
+      if (!canWriteLocation(user, sale.locationId)) {
+        results.push({
+          operationId: operation.operationId,
+          status: "error",
+          error: "No tenés permiso de escritura en esa sede.",
+        });
+        continue;
+      }
+
+      // Idempotent: voiding an already voided sale is a success, so a retried
+      // operation never restores stock twice.
+      if (sale.status !== "VOID") await voidSale(sale.id, user.id);
+
+      results.push({
+        operationId: operation.operationId,
+        status: "synced",
+        result: { saleId: sale.id, code: sale.code, status: "VOID" },
+      });
       continue;
     }
 

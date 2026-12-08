@@ -35,7 +35,9 @@ type NavItem = {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   permission?: PermissionKey;
+  permissions?: PermissionKey[];
   exact?: boolean;
+  reload?: boolean;
 };
 
 const groups: { label: string; items: NavItem[] }[] = [
@@ -55,7 +57,7 @@ const groups: { label: string; items: NavItem[] }[] = [
       { href: "/admin/sedes", label: "Sedes", icon: Building2, permission: "LOCATIONS_MANAGE" },
       { href: "/admin/inventario", label: "Inventario", icon: Boxes, permission: "INVENTORY_READ" },
       { href: "/admin/ventas", label: "Ventas", icon: ShoppingCart, permission: "SALES_READ" },
-      { href: "/admin/offline", label: "Modo offline", icon: CloudOff, permission: "INVENTORY_WRITE" },
+      { href: "/admin/offline", label: "Modo offline", icon: CloudOff, permissions: ["INVENTORY_WRITE", "SALES_WRITE"], reload: true },
       { href: "/admin/reportes", label: "Reportes", icon: ChartBar, permission: "REPORTS_READ" },
     ],
   },
@@ -100,13 +102,16 @@ export function AdminShell({
     await signOut({ callbackUrl: "/login" });
   }
 
-  const allowed = (permission?: PermissionKey) =>
-    !permission || user.role === "ADMIN" || user.permissions.includes(permission);
+  const allowed = (item: NavItem) =>
+    user.role === "ADMIN" ||
+    (!item.permission && !item.permissions) ||
+    (item.permission ? user.permissions.includes(item.permission) : false) ||
+    (item.permissions?.some((permission) => user.permissions.includes(permission)) ?? false);
 
   const nav = (
     <nav className="space-y-6">
       {groups.map((group) => {
-        const items = group.items.filter((item) => allowed(item.permission));
+        const items = group.items.filter((item) => allowed(item));
         if (items.length === 0) return null;
         return (
           <div key={group.label}>
@@ -118,21 +123,27 @@ export function AdminShell({
                 const active = item.exact
                   ? pathname === item.href
                   : pathname.startsWith(item.href);
+                const linkClassName = cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+                  active
+                    ? "bg-brand-blue text-white shadow-sm"
+                    : "text-slate-300 hover:bg-white/5 hover:text-white",
+                );
                 return (
                   <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={() => setOpen(false)}
-                      className={cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
-                        active
-                          ? "bg-brand-blue text-white shadow-sm"
-                          : "text-slate-300 hover:bg-white/5 hover:text-white",
-                      )}
-                    >
-                      <item.icon className="h-4 w-4 shrink-0" />
-                      {item.label}
-                    </Link>
+                    {item.reload ? (
+                      // Full reload on purpose: the service worker caches the
+                      // offline workspace as a document so it opens without network.
+                      <a href={item.href} onClick={() => setOpen(false)} className={linkClassName}>
+                        <item.icon className="h-4 w-4 shrink-0" />
+                        {item.label}
+                      </a>
+                    ) : (
+                      <Link href={item.href} onClick={() => setOpen(false)} className={linkClassName}>
+                        <item.icon className="h-4 w-4 shrink-0" />
+                        {item.label}
+                      </Link>
+                    )}
                   </li>
                 );
               })}

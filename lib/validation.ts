@@ -92,6 +92,11 @@ export const syncSchema = z.object({
           type: z.literal("SALE"),
           payload: saleSchema,
         }),
+        z.object({
+          operationId: z.string().min(8),
+          type: z.literal("VOID_SALE"),
+          payload: z.object({ saleId: z.string().min(1) }),
+        }),
       ]),
     )
     .max(100),

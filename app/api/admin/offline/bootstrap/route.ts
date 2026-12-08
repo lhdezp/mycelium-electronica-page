@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
-import { getCurrentUser, can } from "@/lib/auth-helpers";
+import { canAny, getCurrentUser } from "@/lib/auth-helpers";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "No autorizado." }, { status: 401 });
-  if (!can(user, "INVENTORY_READ") && !can(user, "SALES_WRITE")) {
+  if (!canAny(user, ["INVENTORY_WRITE", "SALES_WRITE"])) {
     return Response.json({ error: "Sin permiso para operar offline." }, { status: 403 });
   }
 
@@ -25,14 +25,28 @@ export async function GET() {
   );
 
   const locationIds = writable.map((location) => location.id);
+  const now = new Date();
 
-  const [items, inventory] = await Promise.all([
+  const [items, inventory, prices, discounts] = await Promise.all([
     db.catalogItem.findMany({
       where: { isActive: true },
       include: { category: true },
       orderBy: { name: "asc" },
     }),
     db.inventory.findMany({ where: { locationId: { in: locationIds } } }),
+    db.locationItem.findMany({
+      where: { locationId: { in: locationIds } },
+      select: { locationId: true, itemId: true, priceOverride: true, isAvailable: true },
+    }),
+    db.discountGroup.findMany({
+      where: {
+        isActive: true,
+        OR: [{ startsAt: null }, { startsAt: { lte: now } }],
+        AND: [{ OR: [{ endsAt: null }, { endsAt: { gte: now } }] }],
+      },
+      include: { items: { select: { itemId: true } } },
+      orderBy: { priority: "desc" },
+    }),
   ]);
 
   return Response.json({
@@ -53,7 +67,27 @@ export async function GET() {
       locationId: entry.locationId,
       itemId: entry.itemId,
       quantity: entry.quantity,
+      minQuantity: entry.minQuantity,
       version: entry.version,
+    })),
+    prices: prices.map((entry) => ({
+      locationId: entry.locationId,
+      itemId: entry.itemId,
+      price: entry.priceOverride == null ? null : Number(entry.priceOverride),
+      isAvailable: entry.isAvailable,
+    })),
+    discounts: discounts.map((group) => ({
+      id: group.id,
+      name: group.name,
+      type: group.type,
+      value: Number(group.value),
+      minQuantity: group.minQuantity,
+      priority: group.priority,
+      stackable: group.stackable,
+      isActive: group.isActive,
+      startsAt: group.startsAt ? group.startsAt.toISOString() : null,
+      endsAt: group.endsAt ? group.endsAt.toISOString() : null,
+      itemIds: group.items.map((entry) => entry.itemId),
     })),
   });
 }

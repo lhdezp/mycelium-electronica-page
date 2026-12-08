@@ -12,43 +12,98 @@ type SyncResponse = {
   }[];
 };
 
+type BootstrapData = {
+  locations: { id: string; name: string; canWrite: boolean }[];
+  items: {
+    id: string;
+    name: string;
+    sku: string;
+    kind: "PRODUCT" | "SERVICE";
+    price: number;
+    category: string;
+  }[];
+  inventory: {
+    locationId: string;
+    itemId: string;
+    quantity: number;
+    minQuantity?: number;
+    version: number;
+  }[];
+  prices: {
+    locationId: string;
+    itemId: string;
+    price: number | null;
+    isAvailable: boolean;
+  }[];
+  discounts: {
+    id: string;
+    name: string;
+    type: "PERCENT" | "FIXED";
+    value: number;
+    minQuantity: number;
+    priority: number;
+    stackable: boolean;
+    isActive: boolean;
+    startsAt: string | null;
+    endsAt: string | null;
+    itemIds: string[];
+  }[];
+};
+
 export async function cacheBootstrap() {
   const response = await fetch("/api/admin/offline/bootstrap", { cache: "no-store" });
   if (!response.ok) throw new Error("No pudimos descargar los datos para offline.");
 
-  const data = (await response.json()) as {
-    locations: { id: string; name: string; canWrite: boolean }[];
-    items: {
-      id: string;
-      name: string;
-      sku: string;
-      kind: "PRODUCT" | "SERVICE";
-      price: number;
-      category: string;
-    }[];
-    inventory: { locationId: string; itemId: string; quantity: number; version: number }[];
-  };
+  const data = (await response.json()) as BootstrapData;
 
   const db = offlineDb();
-  await db.transaction("rw", db.locations, db.catalog, db.inventory, db.meta, async () => {
-    await db.locations.clear();
-    await db.catalog.clear();
-    await db.inventory.clear();
+  await db.transaction(
+    "rw",
+    db.locations,
+    db.catalog,
+    db.inventory,
+    db.prices,
+    db.discounts,
+    db.meta,
+    async () => {
+      await db.locations.clear();
+      await db.catalog.clear();
+      await db.inventory.clear();
+      await db.prices.clear();
+      await db.discounts.clear();
 
-    await db.locations.bulkPut(data.locations);
-    await db.catalog.bulkPut(data.items);
-    await db.inventory.bulkPut(
-      data.inventory.map((entry) => ({
-        key: `${entry.locationId}:${entry.itemId}`,
-        locationId: entry.locationId,
-        itemId: entry.itemId,
-        quantity: entry.quantity,
-        version: entry.version,
-        updatedAt: Date.now(),
-      })),
-    );
-    await db.meta.put({ key: "lastBootstrap", value: Date.now() });
-  });
+      await db.locations.bulkPut(data.locations);
+      await db.catalog.bulkPut(data.items);
+      await db.inventory.bulkPut(
+        data.inventory.map((entry) => ({
+          key: `${entry.locationId}:${entry.itemId}`,
+          locationId: entry.locationId,
+          itemId: entry.itemId,
+          quantity: entry.quantity,
+          minQuantity: entry.minQuantity ?? 0,
+          version: entry.version,
+          updatedAt: Date.now(),
+        })),
+      );
+      await db.prices.bulkPut(
+        data.prices.map((entry) => ({
+          key: `${entry.locationId}:${entry.itemId}`,
+          locationId: entry.locationId,
+          itemId: entry.itemId,
+          price: entry.price,
+          isAvailable: entry.isAvailable,
+        })),
+      );
+      await db.discounts.bulkPut(
+        data.discounts.map((discount) => ({
+          ...discount,
+          startsAt: discount.startsAt ? new Date(discount.startsAt).getTime() : null,
+          endsAt: discount.endsAt ? new Date(discount.endsAt).getTime() : null,
+        })),
+      );
+      await db.meta.put({ key: "lastBootstrap", value: Date.now() });
+    },
+  );
 
   return data;
 }
@@ -65,6 +120,7 @@ export async function enqueueOperation(
     payload,
     status: "pending",
     createdAt: Date.now(),
+    serverResult: null,
   };
   await db.operations.put(operation);
   return operation;
@@ -77,6 +133,32 @@ export async function pendingOperations() {
     .anyOf("pending", "conflict", "failed")
     .reverse()
     .sortBy("createdAt");
+}
+
+export async function cancelOperation(operationId: string) {
+  const db = offlineDb();
+  await db.operations.delete(operationId);
+}
+
+/**
+ * Applies a delta to a cached inventory row without touching the server. Used
+ * to keep the offline stock honest while operations are still queued.
+ */
+export async function adjustCachedQuantity(locationId: string, itemId: string, delta: number) {
+  const db = offlineDb();
+  const key = `${locationId}:${itemId}`;
+  const current = await db.inventory.get(key);
+  const next = Math.max(0, (current?.quantity ?? 0) + delta);
+  await db.inventory.put({
+    key,
+    locationId,
+    itemId,
+    quantity: next,
+    minQuantity: current?.minQuantity ?? 0,
+    version: current?.version ?? 0,
+    updatedAt: Date.now(),
+  });
+  return next;
 }
 
 export async function syncPending(onProgress?: (message: string) => void) {
@@ -111,7 +193,11 @@ export async function syncPending(onProgress?: (message: string) => void) {
   for (const result of data.results) {
     if (result.status === "synced") {
       synced += 1;
-      await db.operations.update(result.operationId, { status: "synced", error: null });
+      await db.operations.update(result.operationId, {
+        status: "synced",
+        error: null,
+        serverResult: result.result ?? null,
+      });
     } else if (result.status === "conflict") {
       conflicts += 1;
       await db.operations.update(result.operationId, {

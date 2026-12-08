@@ -2,14 +2,17 @@
 
 import Dexie, { type Table } from "dexie";
 
+export type PendingOperationType = "STOCK_ADJUSTMENT" | "SALE" | "VOID_SALE";
+
 export type PendingOperation = {
   operationId: string;
-  type: "STOCK_ADJUSTMENT" | "SALE";
+  type: PendingOperationType;
   payload: Record<string, unknown>;
   status: "pending" | "conflict" | "failed" | "synced";
   createdAt: number;
   error?: string | null;
   serverState?: Record<string, unknown> | null;
+  serverResult?: Record<string, unknown> | null;
 };
 
 export type CachedCatalogItem = {
@@ -26,6 +29,7 @@ export type CachedInventory = {
   locationId: string;
   itemId: string;
   quantity: number;
+  minQuantity?: number;
   version: number;
   updatedAt: number;
 };
@@ -36,6 +40,28 @@ export type CachedLocation = {
   canWrite: boolean;
 };
 
+export type CachedPrice = {
+  key: string;
+  locationId: string;
+  itemId: string;
+  price: number | null;
+  isAvailable: boolean;
+};
+
+export type CachedDiscount = {
+  id: string;
+  name: string;
+  type: "PERCENT" | "FIXED";
+  value: number;
+  minQuantity: number;
+  priority: number;
+  stackable: boolean;
+  isActive: boolean;
+  startsAt: number | null;
+  endsAt: number | null;
+  itemIds: string[];
+};
+
 export type MetaEntry = { key: string; value: unknown };
 
 class MyceliumOfflineDB extends Dexie {
@@ -43,6 +69,8 @@ class MyceliumOfflineDB extends Dexie {
   catalog!: Table<CachedCatalogItem, string>;
   inventory!: Table<CachedInventory, string>;
   locations!: Table<CachedLocation, string>;
+  prices!: Table<CachedPrice, string>;
+  discounts!: Table<CachedDiscount, string>;
   meta!: Table<MetaEntry, string>;
 
   constructor() {
@@ -55,16 +83,34 @@ class MyceliumOfflineDB extends Dexie {
       meta: "key",
     });
     // v2: priceCents -> price (pesos). Data is refreshed via bootstrap.
-    this.version(2).stores({
-      operations: "operationId, status, type, createdAt",
-      catalog: "id, name, sku, kind",
-      inventory: "key, locationId, itemId",
-      locations: "id",
-      meta: "key",
-    }).upgrade(async (tx) => {
-      await tx.table("catalog").clear();
-      await tx.table("meta").clear();
-    });
+    this.version(2)
+      .stores({
+        operations: "operationId, status, type, createdAt",
+        catalog: "id, name, sku, kind",
+        inventory: "key, locationId, itemId",
+        locations: "id",
+        meta: "key",
+      })
+      .upgrade(async (tx) => {
+        await tx.table("catalog").clear();
+        await tx.table("meta").clear();
+      });
+    // v3: cache per-location prices and discounts so offline totals match the
+    // server, and store the server result of synced operations (needed to void
+    // an offline sale after it is synced).
+    this.version(3)
+      .stores({
+        operations: "operationId, status, type, createdAt",
+        catalog: "id, name, sku, kind",
+        inventory: "key, locationId, itemId",
+        locations: "id",
+        prices: "key, locationId, itemId",
+        discounts: "id",
+        meta: "key",
+      })
+      .upgrade(async (tx) => {
+        await tx.table("meta").delete("lastBootstrap");
+      });
   }
 }
 

@@ -76,6 +76,12 @@ export default async function InventoryPage({
                   Reparar inventario
                 </Button>
               </form>
+              <a
+                href="/admin/offline"
+                className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-brand-blue hover:text-brand-blue"
+              >
+                Modo offline
+              </a>
             </div>
           }
         />
@@ -219,6 +225,12 @@ export default async function InventoryPage({
                 Reparar inventario
               </Button>
             </form>
+            <a
+              href="/admin/offline"
+              className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-brand-blue hover:text-brand-blue"
+            >
+              Modo offline
+            </a>
           </div>
         }
       />

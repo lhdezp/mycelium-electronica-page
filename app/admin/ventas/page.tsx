@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePermission, can } from "@/lib/auth-helpers";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
@@ -86,6 +87,12 @@ export default async function SalesPage({
         description="Cada venta registra usuario responsable, sede, medio de pago y snapshot de precios al momento de la operación."
         actions={
           <div className="flex flex-wrap gap-2">
+            <a
+              href="/admin/offline"
+              className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-brand-navy hover:border-brand-blue hover:text-brand-blue"
+            >
+              Modo offline
+            </a>
             <a
               href={`/api/admin/reports/sales?format=xlsx${
                 selected ? `&location=${selected.id}` : ""

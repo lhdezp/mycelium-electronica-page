@@ -1,7 +1,6 @@
-import { requireUser, canAny } from "@/lib/auth-helpers";
-import { PageHeader } from "@/components/admin/shared";
+import { can, canAny, requireUser } from "@/lib/auth-helpers";
+import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { OfflineWorkspace } from "@/app/admin/offline/offline-workspace";
-import { EmptyState } from "@/components/admin/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +23,12 @@ export default async function OfflinePage() {
     <div className="space-y-6">
       <PageHeader
         title="Modo offline"
-        description="Caché de catálogo e inventario en IndexedDB. Los ajustes y ventas se guardan localmente y se sincronizan al reconectar, con resolución de conflictos visible."
+        description="Ventas e inventario funcionan sin conexión: el catálogo, precios por sede, descuentos y stock se guardan en el dispositivo, y las operaciones se sincronizan al reconectar."
       />
-      <OfflineWorkspace />
+      <OfflineWorkspace
+        canSell={can(user, "SALES_WRITE")}
+        canAdjust={can(user, "INVENTORY_WRITE")}
+      />
     </div>
   );
 }

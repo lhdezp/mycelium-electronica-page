@@ -1,4 +1,4 @@
-const CACHE_VERSION = "mycelium-v3";
+const CACHE_VERSION = "mycelium-v4";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -68,7 +68,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/admin")) return;
+  // The offline workspace is intentionally cacheable so ADMIN and WORKER can
+  // keep operating after a reload without network. Other admin routes stay
+  // online-only: they need an authenticated server render.
+  const isOfflineWorkspace = url.pathname === "/admin/offline";
+  if (url.pathname.startsWith("/admin") && !isOfflineWorkspace) return;
   if (url.pathname.startsWith("/serwist") || url.pathname.startsWith("/_next/webpack")) return;
 
   // Public catalog JSON: network-first with cached fallback for offline.
@@ -99,8 +103,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(PAGE_CACHE).then((cache) => cache.put(request, copy));
+          // Never cache a login redirect under an admin URL.
+          if (response.ok && !response.redirected) {
+            const copy = response.clone();
+            caches.open(PAGE_CACHE).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
         .catch(async () => {
