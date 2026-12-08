@@ -45,12 +45,21 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
   const currency = settings?.currency ?? "CUP";
   const exchangeRateCupPerUsd = settings?.exchangeRateCupPerUsd ?? 1;
 
-  const unavailable = pricing.lines.find((line) => line.kind === "PRODUCT" && !line.inStock);
-  if (unavailable) {
+  const unavailable = pricing.lines.filter((line) => line.kind === "PRODUCT" && !line.inStock);
+  if (unavailable.length > 0) {
+    const detail = unavailable
+      .map((line) => {
+        if (!line.availableAtLocation) return `${line.name} no está disponible en esta sede.`;
+        if (!line.hasInventory) {
+          return `${line.name} no tiene inventario configurado en esta sede. Configurá el stock antes de venderlo.`;
+        }
+        return `${line.name}: pediste ${line.quantity} y hay ${Math.max(0, line.stock)}.`;
+      })
+      .join(" ");
     return {
       ok: false,
       reason: "insufficient_stock",
-      detail: `Stock insuficiente de ${unavailable.name}.`,
+      detail: `Stock insuficiente. ${detail}`,
     };
   }
 

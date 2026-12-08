@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
+import { ensureLocationInventory } from "@/lib/inventory";
 import { slugify } from "@/lib/utils";
 
 export async function saveLocationAction(formData: FormData) {
@@ -23,7 +24,12 @@ export async function saveLocationAction(formData: FormData) {
     let slug = slugify(name);
     const exists = await db.location.findUnique({ where: { slug } });
     if (exists) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
-    await db.location.create({ data: { name, slug, address, phone, hours, isActive } });
+    const created = await db.location.create({
+      data: { name, slug, address, phone, hours, isActive },
+    });
+    // A new branch must be immediately sellable: give every active item its
+    // availability and inventory rows for this location.
+    if (isActive) await ensureLocationInventory(created.id);
   }
 
   revalidatePath("/admin/sedes");

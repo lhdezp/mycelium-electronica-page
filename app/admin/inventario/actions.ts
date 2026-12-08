@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requirePermission, canWriteLocation } from "@/lib/auth-helpers";
-import { adjustStock } from "@/lib/inventory";
+import { adjustStock, ensureAllInventory } from "@/lib/inventory";
 
 export async function adjustInventoryAction(formData: FormData) {
   const user = await requirePermission("INVENTORY_WRITE");
@@ -33,5 +33,18 @@ export async function adjustInventoryAction(formData: FormData) {
   });
 
   revalidatePath("/admin/inventario");
+  revalidatePath("/admin");
+}
+
+export async function repairInventoryAction() {
+  await requirePermission("INVENTORY_WRITE");
+
+  // Makes sure every active item has availability + inventory rows in every
+  // active location. This is the recovery path for branches created before the
+  // rows were required, which previously made sales fail with "insufficient stock".
+  await ensureAllInventory();
+
+  revalidatePath("/admin/inventario");
+  revalidatePath("/admin/ventas");
   revalidatePath("/admin");
 }

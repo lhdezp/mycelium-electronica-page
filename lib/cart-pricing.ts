@@ -19,6 +19,9 @@ export type CartPricedLine = {
   lineTotal: number;
   imageUrl: string | null;
   inStock: boolean;
+  stock: number;
+  hasInventory: boolean;
+  availableAtLocation: boolean;
 };
 
 export type CartPricing = {
@@ -131,6 +134,9 @@ export async function priceCart(
       lineTotal,
       imageUrl: item.images[0]?.url ?? null,
       inStock,
+      stock,
+      hasInventory: item.inventory.length > 0,
+      availableAtLocation,
     });
   }
 

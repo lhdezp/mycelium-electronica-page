@@ -62,13 +62,19 @@ export default async function SalesPage({
   const completed = sales.filter((sale) => sale.status === "COMPLETED");
   const total = completed.reduce((sum, sale) => sum + Number(sale.total), 0);
 
+  const writableLocations = locations.filter(
+    (entry) =>
+      user.role === "ADMIN" ||
+      user.locations.some((access) => access.id === entry.id && access.canWrite),
+  );
+
   const saleItems =
-    canWrite && locations.length > 0
+    canWrite && writableLocations.length > 0
       ? await db.catalogItem.findMany({
           where: { isActive: true },
           orderBy: { name: "asc" },
           include: {
-            inventory: { where: { locationId: selected?.id ?? locations[0].id } },
+            inventory: { where: { locationId: writableLocations[0].id } },
           },
         })
       : [];
@@ -164,10 +170,20 @@ export default async function SalesPage({
       </div>
 
       {canWrite ? (
-        locations.length === 0 ? (
+        writableLocations.length === 0 ? (
           <EmptyState
             title="No tenés sedes asignadas"
             description="Necesitás al menos una sede con permiso de escritura para registrar ventas."
+            action={
+              user.role === "ADMIN" ? (
+                <Link
+                  href="/admin/sedes"
+                  className="inline-flex h-9 items-center rounded-lg border border-brand-blue bg-brand-blue px-3 text-xs font-bold text-white"
+                >
+                  Gestionar sedes
+                </Link>
+              ) : undefined
+            }
           />
         ) : (
           <section>
@@ -175,12 +191,7 @@ export default async function SalesPage({
               Nueva venta
             </h2>
             <SaleForm
-              locations={locations
-                .filter((entry) =>
-                  user.role === "ADMIN" ||
-                  user.locations.some((access) => access.id === entry.id && access.canWrite),
-                )
-                .map((entry) => ({ id: entry.id, name: entry.name }))}
+              locations={writableLocations.map((entry) => ({ id: entry.id, name: entry.name }))}
               items={saleItems.map((item) => ({
                 id: item.id,
                 name: item.name,

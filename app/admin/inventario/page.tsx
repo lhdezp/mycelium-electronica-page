@@ -7,7 +7,7 @@ import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { adjustInventoryAction } from "@/app/admin/inventario/actions";
+import { adjustInventoryAction, repairInventoryAction } from "@/app/admin/inventario/actions";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -71,6 +71,11 @@ export default async function InventoryPage({
                   {entry.name}
                 </Link>
               ))}
+              <form action={repairInventoryAction}>
+                <Button type="submit" size="sm" variant="outline">
+                  Reparar inventario
+                </Button>
+              </form>
             </div>
           }
         />
@@ -209,6 +214,11 @@ export default async function InventoryPage({
                 {entry.name}
               </Link>
             ))}
+            <form action={repairInventoryAction}>
+              <Button type="submit" size="sm" variant="outline">
+                Reparar inventario
+              </Button>
+            </form>
           </div>
         }
       />

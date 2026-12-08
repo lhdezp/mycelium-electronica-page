@@ -54,12 +54,19 @@ export async function createSaleAction(
     });
 
     if (!result.ok) {
-      return {
-        error:
-          result.reason === "insufficient_stock"
-            ? result.detail ?? "Stock insuficiente."
-            : "No pudimos registrar la venta.",
-      };
+      if (result.reason === "insufficient_stock") {
+        return { error: result.detail ?? "Stock insuficiente." };
+      }
+      if (result.reason === "missing_items") {
+        return {
+          error:
+            "Alguno de los ítems ya no está disponible. Actualizá el listado e intentá de nuevo.",
+        };
+      }
+      if (result.reason === "empty") {
+        return { error: "Agregá al menos un ítem." };
+      }
+      return { error: "No pudimos registrar la venta." };
     }
 
     revalidatePath("/admin/ventas");

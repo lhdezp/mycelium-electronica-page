@@ -35,6 +35,9 @@ export function SaleForm({
   const [lines, setLines] = useState<Line[]>([]);
   const [query, setQuery] = useState("");
   const [pricing, setPricing] = useState<{ total: number; discount: number } | null>(null);
+  const [stockMap, setStockMap] = useState<Record<string, number>>(() =>
+    Object.fromEntries(items.map((item) => [item.id, item.stock])),
+  );
 
   const itemMap = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const filtered = useMemo(() => {
@@ -78,6 +81,28 @@ export function SaleForm({
       setPricing(null);
     }
   }, [state.ok]);
+
+  useEffect(() => {
+    // Keep the displayed stock in sync with the fresh server-side item list.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setStockMap(Object.fromEntries(items.map((item) => [item.id, item.stock])));
+  }, [items]);
+
+  useEffect(() => {
+    if (!locationId) return;
+    let cancelled = false;
+    fetch(`/api/admin/inventory/stock?locationId=${encodeURIComponent(locationId)}`, {
+      cache: "no-store",
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { stock?: Record<string, number> } | null) => {
+        if (!cancelled && data?.stock) setStockMap(data.stock);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [locationId]);
 
   function addItem(itemId: string) {
     setLines((current) => {
@@ -123,7 +148,7 @@ export function SaleForm({
                 <span className="min-w-0">
                   <span className="block truncate font-bold text-brand-navy">{item.name}</span>
                   <span className="text-[10px] text-slate-400">
-                    {item.kind === "SERVICE" ? "Servicio" : `Stock ${item.stock}`} · {item.sku}
+                    {item.kind === "SERVICE" ? "Servicio" : `Stock ${stockMap[item.id] ?? 0}`} · {item.sku}
                   </span>
                 </span>
                 <span className="shrink-0 font-bold text-brand-blue">
@@ -159,8 +184,8 @@ export function SaleForm({
                       <p className="truncate text-sm font-bold text-brand-navy">{item.name}</p>
                       <p className="text-[11px] text-slate-400">
                         {formatMoney(item.price)} c/u
-                        {item.kind === "PRODUCT" && line.quantity > item.stock
-                          ? ` · stock ${item.stock}`
+                        {item.kind === "PRODUCT" && line.quantity > (stockMap[item.id] ?? 0)
+                          ? ` · stock ${stockMap[item.id] ?? 0}`
                           : ""}
                       </p>
                     </div>

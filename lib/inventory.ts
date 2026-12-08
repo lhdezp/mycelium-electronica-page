@@ -170,3 +170,51 @@ export async function getGlobalInventoryOverview() {
     lowCount: rows.filter((row) => row.lowLocations > 0 || row.total <= row.minTotal).length,
   };
 }
+
+/**
+ * Backfills the per-location rows every active item needs to be sellable in a
+ * single location. Existing rows are left untouched, so it is safe to run more
+ * than once.
+ */
+export async function ensureLocationInventory(locationId: string) {
+  const items = await db.catalogItem.findMany({
+    where: { isActive: true },
+    select: { id: true },
+  });
+  if (items.length === 0) return { locationItems: 0, inventory: 0 };
+
+  const [locationItems, inventory] = await Promise.all([
+    db.locationItem.createMany({
+      data: items.map((item) => ({ itemId: item.id, locationId })),
+      skipDuplicates: true,
+    }),
+    db.inventory.createMany({
+      data: items.map((item) => ({ itemId: item.id, locationId, quantity: 0 })),
+      skipDuplicates: true,
+    }),
+  ]);
+
+  return { locationItems: locationItems.count, inventory: inventory.count };
+}
+
+/**
+ * Repairs the whole catalog: every active item gets availability and inventory
+ * rows for every active location. This fixes items/sedes created before those
+ * rows became required and unblocks sales in those branches.
+ */
+export async function ensureAllInventory() {
+  const locations = await db.location.findMany({
+    where: { isActive: true },
+    select: { id: true },
+  });
+
+  let locationItems = 0;
+  let inventory = 0;
+  for (const location of locations) {
+    const result = await ensureLocationInventory(location.id);
+    locationItems += result.locationItems;
+    inventory += result.inventory;
+  }
+
+  return { locations: locations.length, locationItems, inventory };
+}
