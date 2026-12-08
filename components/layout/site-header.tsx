@@ -8,6 +8,7 @@ import { useCartStore } from "@/stores/cart";
 import { useUIStore } from "@/stores/ui";
 import { cn } from "@/lib/utils";
 import type { ChromeSettings } from "@/components/layout/site-chrome";
+import { SessionLink, usePublicSession } from "@/components/layout/session-link";
 
 const links = [
   { href: "/#catalogo", label: "Catálogo" },
@@ -22,6 +23,7 @@ export function SiteHeader({ settings }: { settings: ChromeSettings }) {
   const count = useCartStore((state) =>
     state.items.reduce((total, item) => total + item.quantity, 0),
   );
+  const sessionState = usePublicSession();
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
@@ -67,6 +69,7 @@ export function SiteHeader({ settings }: { settings: ChromeSettings }) {
             <MessageCircle className="h-4 w-4" />
             WhatsApp
           </a>
+          <SessionLink state={sessionState} />
           <button
             type="button"
             onClick={openCart}
@@ -103,6 +106,12 @@ export function SiteHeader({ settings }: { settings: ChromeSettings }) {
               {link.label}
             </Link>
           ))}
+          <SessionLink
+            state={sessionState}
+            variant="mobile"
+            onNavigate={() => setMobileOpen(false)}
+            className="mt-2"
+          />
           <a
             href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`}
             target="_blank"
