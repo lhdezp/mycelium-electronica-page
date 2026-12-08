@@ -82,7 +82,7 @@ async function listGoogle(apiKey: string, capability: AiModelCapability): Promis
   const isImageModel = (id: string) => id.startsWith("imagen") || id.includes("-image");
 
   const models = (data.models ?? [])
-    .map((entry) => {
+    .map((entry): ListedModel | null => {
       const modelId = entry.baseModelId ?? entry.name?.replace(/^models\//, "");
       if (!modelId) return null;
       const methods = entry.supportedGenerationMethods ?? [];
@@ -91,7 +91,7 @@ async function listGoogle(apiKey: string, capability: AiModelCapability): Promis
       if (capability === "IMAGE" ? !isImage : !isText) return null;
       return { modelId, label: entry.displayName ?? modelId };
     })
-    .filter((entry): entry is ListedModel => Boolean(entry))
+    .filter((entry): entry is ListedModel => entry !== null)
     .sort((a, b) => a.modelId.localeCompare(b.modelId));
 
   return { models };

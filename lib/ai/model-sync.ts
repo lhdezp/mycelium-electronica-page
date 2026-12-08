@@ -45,7 +45,7 @@ export async function syncProviderCatalog(configId: string): Promise<SyncResult>
             capability,
             modelId: model.modelId,
             label: model.label ?? null,
-            pricing: model.pricing ? (model.pricing as Prisma.InputJsonValue) : null,
+            pricing: model.pricing ? (model.pricing as Prisma.InputJsonValue) : undefined,
             fetchedAt: now,
           })),
         });
