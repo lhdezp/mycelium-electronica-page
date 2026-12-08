@@ -3,31 +3,20 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { LanguageModel } from "ai";
-import type { AiProvider, AiProviderConfig } from "@prisma/client";
+import type { AiProvider, AiProviderConfig, AiModelCapability } from "@prisma/client";
 import { db } from "@/lib/db";
 import { decryptSecret } from "@/lib/ai/crypto";
 
 export type ResolvedProvider = {
-  configId: string | null;
+  configId: string;
   provider: AiProvider;
   label: string;
   model: LanguageModel;
   modelId: string;
+  capability: AiModelCapability;
   temperature: number;
   maxOutputTokens: number;
   monthlyBudget: number;
-};
-
-const ENV_KEYS: Record<AiProvider, string | undefined> = {
-  OPENAI: process.env.OPENAI_API_KEY,
-  OPENROUTER: process.env.OPENROUTER_API_KEY,
-  GOOGLE: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-};
-
-const ENV_MODELS: Record<AiProvider, string> = {
-  OPENAI: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
-  OPENROUTER: process.env.OPENROUTER_MODEL ?? "openai/gpt-4.1-mini",
-  GOOGLE: process.env.GOOGLE_MODEL ?? "gemini-2.5-flash",
 };
 
 export function readApiKey(config: Pick<AiProviderConfig, "apiKeyCipher" | "apiKeyIv" | "apiKeyTag">) {
@@ -68,40 +57,77 @@ function buildModel(provider: AiProvider, apiKey: string, modelId: string): Lang
   }
 }
 
-export async function resolveProvider(): Promise<ResolvedProvider | null> {
+export async function resolveProvider(
+  capability: AiModelCapability = "TEXT",
+): Promise<ResolvedProvider | null> {
   const configs = await db.aiProviderConfig.findMany({
     where: { isEnabled: true },
     orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+    include: {
+      models: {
+        where: { capability },
+        orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+      },
+    },
   });
 
   for (const config of configs) {
     if (config.lastStatus === "INVALID_KEY" || config.lastStatus === "DISABLED") continue;
     const apiKey = readApiKey(config);
     if (!apiKey) continue;
+    const chosen = config.models[0];
+    if (!chosen) continue;
+
     return {
       configId: config.id,
       provider: config.provider,
       label: config.label,
-      model: buildModel(config.provider, apiKey, config.model),
-      modelId: config.model,
+      model: buildModel(config.provider, apiKey, chosen.modelId),
+      modelId: chosen.modelId,
+      capability,
       temperature: config.temperature,
       maxOutputTokens: config.maxOutputTokens,
       monthlyBudget: Number(config.monthlyBudget),
     };
   }
 
-  for (const provider of ["OPENAI", "OPENROUTER", "GOOGLE"] as AiProvider[]) {
-    const apiKey = ENV_KEYS[provider];
+  return null;
+}
+
+export type ResolvedImageProvider = {
+  configId: string;
+  provider: AiProvider;
+  label: string;
+  modelId: string;
+};
+
+export async function resolveImageProvider(
+  configId?: string,
+  modelId?: string,
+): Promise<ResolvedImageProvider | null> {
+  const where = configId ? { id: configId, isEnabled: true } : { isEnabled: true };
+  const configs = await db.aiProviderConfig.findMany({
+    where,
+    orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+    include: {
+      models: {
+        where: { capability: "IMAGE" },
+        orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+      },
+    },
+  });
+
+  for (const config of configs) {
+    const apiKey = readApiKey(config);
     if (!apiKey) continue;
+    const chosen = modelId ? config.models.find((m) => m.modelId === modelId) : config.models[0];
+    if (!chosen) continue;
+
     return {
-      configId: null,
-      provider,
-      label: `Entorno ${provider}`,
-      model: buildModel(provider, apiKey, ENV_MODELS[provider]),
-      modelId: ENV_MODELS[provider],
-      temperature: 0.4,
-      maxOutputTokens: 1200,
-      monthlyBudget: 0,
+      configId: config.id,
+      provider: config.provider,
+      label: config.label,
+      modelId: chosen.modelId,
     };
   }
 

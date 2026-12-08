@@ -1,24 +1,30 @@
 import "server-only";
 import { generateImage } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import type { AiProvider } from "@prisma/client";
 import { db } from "@/lib/db";
-import { readApiKey } from "@/lib/ai/provider";
-
-const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL ?? "gpt-image-1";
-
-async function openAiKey() {
-  const config = await db.aiProviderConfig.findFirst({
-    where: { provider: "OPENAI", isEnabled: true },
-    orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
-  });
-  if (config) {
-    const key = readApiKey(config);
-    if (key) return key;
-  }
-  return process.env.OPENAI_API_KEY ?? null;
-}
+import { readApiKey, resolveImageProvider, recordProviderError, recordProviderSuccess } from "@/lib/ai/provider";
 
 export type GeneratedImage = { buffer: Buffer; mime: string };
+
+function buildImageModel(provider: AiProvider, apiKey: string, modelId: string) {
+  switch (provider) {
+    case "OPENAI": {
+      const client = createOpenAI({ apiKey });
+      return client.image(modelId);
+    }
+    case "GOOGLE": {
+      const client = createGoogleGenerativeAI({ apiKey });
+      return client.image(modelId);
+    }
+    case "OPENROUTER": {
+      const client = createOpenRouter({ apiKey });
+      return client.imageModel(modelId);
+    }
+  }
+}
 
 function normalizeBase64(value: string) {
   if (value.startsWith("data:")) {
@@ -31,61 +37,46 @@ function normalizeBase64(value: string) {
 export async function generatePromoImage(input: {
   prompt: string;
   reference?: { buffer: Buffer; mime: string } | null;
+  configId?: string | null;
+  modelId?: string | null;
 }): Promise<GeneratedImage> {
-  const apiKey = await openAiKey();
-  if (!apiKey) {
-    throw new Error("La generación de imágenes requiere una clave de OpenAI configurada.");
-  }
-
-  if (input.reference) {
-    const form = new FormData();
-    form.set("model", IMAGE_MODEL);
-    form.set("prompt", input.prompt);
-    form.set("size", "1024x1024");
-    form.set(
-      "image",
-      new Blob([new Uint8Array(input.reference.buffer)], { type: input.reference.mime }),
-      "reference.png",
+  const resolved = await resolveImageProvider(input.configId ?? undefined, input.modelId ?? undefined);
+  if (!resolved) {
+    throw new Error(
+      "No hay un proveedor de imágenes disponible. Configurá un modelo de imagen en Proveedores de IA.",
     );
-
-    const response = await fetch("https://api.openai.com/v1/images/edits", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: form,
-    });
-
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      throw new Error(`OpenAI rechazó la imagen (${response.status}). ${detail.slice(0, 200)}`);
-    }
-
-    const data = (await response.json()) as { data?: { b64_json?: string; url?: string }[] };
-    const entry = data.data?.[0];
-    if (entry?.b64_json) {
-      return { buffer: Buffer.from(entry.b64_json, "base64"), mime: "image/png" };
-    }
-    if (entry?.url) {
-      const imageResponse = await fetch(entry.url);
-      const arrayBuffer = await imageResponse.arrayBuffer();
-      return { buffer: Buffer.from(arrayBuffer), mime: "image/png" };
-    }
-    throw new Error("OpenAI no devolvió una imagen.");
   }
 
-  const openai = createOpenAI({ apiKey });
-  const result = await generateImage({
-    model: openai.image(IMAGE_MODEL),
-    prompt: input.prompt,
-    size: "1024x1024",
-  });
+  const config = await db.aiProviderConfig.findUnique({ where: { id: resolved.configId } });
+  const apiKey = config ? readApiKey(config) : null;
+  if (!apiKey) {
+    throw new Error("El proveedor de imágenes no tiene una clave configurada.");
+  }
 
-  const raw = result.image;
-  if (raw?.uint8Array) {
-    return { buffer: Buffer.from(raw.uint8Array), mime: raw.mediaType ?? "image/png" };
+  const model = buildImageModel(resolved.provider, apiKey, resolved.modelId);
+
+  const prompt = input.reference
+    ? {
+        text: input.prompt,
+        images: [new Uint8Array(input.reference.buffer)],
+      }
+    : input.prompt;
+
+  try {
+    const result = await generateImage({ model, prompt });
+    await recordProviderSuccess(resolved.configId);
+
+    const raw = result.image;
+    if (raw?.uint8Array) {
+      return { buffer: Buffer.from(raw.uint8Array), mime: raw.mediaType ?? "image/png" };
+    }
+    const base64 = raw?.base64 ? normalizeBase64(raw.base64) : "";
+    if (!base64) {
+      throw new Error("El proveedor no devolvió una imagen utilizable.");
+    }
+    return { buffer: Buffer.from(base64, "base64"), mime: raw.mediaType ?? "image/png" };
+  } catch (error) {
+    await recordProviderError(resolved.configId, error);
+    throw error;
   }
-  const base64 = raw?.base64 ? normalizeBase64(raw.base64) : "";
-  if (!base64) {
-    throw new Error("El proveedor no devolvió una imagen utilizable.");
-  }
-  return { buffer: Buffer.from(base64, "base64"), mime: raw.mediaType ?? "image/png" };
 }

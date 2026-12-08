@@ -1,11 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ImageIcon, Loader2, Sparkles, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+
+export type ImageProviderOption = {
+  configId: string;
+  label: string;
+  provider: string;
+  modelIds: string[];
+  defaultModelId?: string;
+};
 
 const presets = [
   "Fondo azul profundo con grid de circuito sutil, producto centrado, iluminación de estudio, estilo publicitario premium",
@@ -13,16 +22,33 @@ const presets = [
   "Composición geométrica con los colores de la marca, tipografía grande para oferta, estética moderna",
 ];
 
-export function ImageGenerator() {
+export function ImageGenerator({ imageProviders }: { imageProviders: ImageProviderOption[] }) {
   const [prompt, setPrompt] = useState("");
   const [reference, setReference] = useState<File | null>(null);
+  const [providerId, setProviderId] = useState(imageProviders[0]?.configId ?? "");
+  const [modelId, setModelId] = useState<string>(imageProviders[0]?.defaultModelId ?? "");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const selectedProvider = useMemo(
+    () => imageProviders.find((provider) => provider.configId === providerId) ?? imageProviders[0],
+    [imageProviders, providerId],
+  );
+
+  const currentModel = selectedProvider?.modelIds.includes(modelId)
+    ? modelId
+    : selectedProvider?.defaultModelId ?? selectedProvider?.modelIds[0] ?? "";
+
+  function handleProviderChange(value: string) {
+    setProviderId(value);
+    const next = imageProviders.find((provider) => provider.configId === value);
+    setModelId(next?.defaultModelId ?? next?.modelIds[0] ?? "");
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (loading || prompt.trim().length < 8) return;
+    if (loading || prompt.trim().length < 8 || !selectedProvider) return;
 
     setLoading(true);
     setError(null);
@@ -31,6 +57,8 @@ export function ImageGenerator() {
     try {
       const body = new FormData();
       body.set("prompt", prompt);
+      body.set("providerId", selectedProvider.configId);
+      if (currentModel) body.set("imageModel", currentModel);
       if (reference) body.set("reference", reference);
 
       const response = await fetch("/api/admin/images/generate", { method: "POST", body });
@@ -50,6 +78,47 @@ export function ImageGenerator() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-start">
       <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+        {imageProviders.length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="providerId">Proveedor de imagen</Label>
+              <Select
+                id="providerId"
+                value={providerId}
+                onChange={(event) => handleProviderChange(event.target.value)}
+              >
+                {imageProviders.map((provider) => (
+                  <option key={provider.configId} value={provider.configId}>
+                    {provider.label} · {provider.provider}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="imageModel">Modelo</Label>
+              <Select
+                id="imageModel"
+                value={currentModel}
+                onChange={(event) => setModelId(event.target.value)}
+              >
+                {selectedProvider?.modelIds.map((id) => (
+                  <option key={id} value={id}>
+                    {id}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+        ) : (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
+            No hay ningún proveedor de imagen disponible. Configurá un modelo de imagen en{" "}
+            <a href="/admin/ia" className="underline">
+              Proveedores de IA
+            </a>
+            .
+          </p>
+        )}
+
         <div>
           <Label htmlFor="prompt">Descripción de la imagen</Label>
           <Textarea
@@ -95,13 +164,13 @@ export function ImageGenerator() {
           </p>
         ) : null}
 
-        <Button type="submit" disabled={loading || prompt.trim().length < 8}>
+        <Button type="submit" disabled={loading || prompt.trim().length < 8 || imageProviders.length === 0}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           Generar imagen
         </Button>
         <p className="text-[11px] leading-5 text-slate-400">
-          La imagen se sube a Cloudinary y queda disponible para el catálogo o redes. Requiere clave
-          de OpenAI configurada.
+          La imagen se sube a Cloudinary y queda disponible para el catálogo o redes. Usa el
+          proveedor y modelo de imagen seleccionados.
         </p>
       </form>
 
@@ -124,7 +193,9 @@ export function ImageGenerator() {
         ) : (
           <div className="mt-4 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 py-20 text-center text-sm text-slate-400">
             <ImageIcon className="h-10 w-10" />
-            La imagen generada va a aparecer acá.
+            {imageProviders.length === 0
+              ? "Configurá un proveedor de imagen para ver el resultado acá."
+              : "La imagen generada va a aparecer acá."}
           </div>
         )}
       </div>

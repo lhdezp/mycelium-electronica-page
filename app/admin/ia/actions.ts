@@ -6,21 +6,29 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { encryptSecret, hasEncryptionKey } from "@/lib/ai/crypto";
 import { buildModelForTest, readApiKey } from "@/lib/ai/provider";
+import type { AiProvider, AiModelCapability } from "@prisma/client";
 
 const PROVIDERS = ["OPENAI", "OPENROUTER", "GOOGLE"] as const;
+const CAPABILITIES = ["TEXT", "IMAGE"] as const;
+
+function readProvider(formData: FormData): AiProvider {
+  const provider = String(formData.get("provider") ?? "OPENAI");
+  if ((PROVIDERS as readonly string[]).includes(provider)) return provider as AiProvider;
+  return "OPENAI";
+}
+
+function readCapability(formData: FormData, fallback: AiModelCapability = "TEXT"): AiModelCapability {
+  const capability = String(formData.get("capability") ?? fallback);
+  if ((CAPABILITIES as readonly string[]).includes(capability)) return capability as AiModelCapability;
+  return fallback;
+}
 
 export async function saveProviderAction(formData: FormData) {
   await requirePermission("AI_CONFIG_MANAGE");
 
   const id = String(formData.get("id") ?? "").trim();
-  const provider = String(formData.get("provider") ?? "OPENAI") as
-    | "OPENAI"
-    | "OPENROUTER"
-    | "GOOGLE";
-  if (!PROVIDERS.includes(provider)) return;
-
+  const provider = readProvider(formData);
   const label = String(formData.get("label") ?? "").trim() || provider;
-  const model = String(formData.get("model") ?? "").trim();
   const apiKey = String(formData.get("apiKey") ?? "").trim();
   const isEnabled = formData.get("isEnabled") === "on";
   const isDefault = formData.get("isDefault") === "on";
@@ -28,7 +36,8 @@ export async function saveProviderAction(formData: FormData) {
   const maxOutputTokens = Math.max(100, Math.min(8000, Number(formData.get("maxOutputTokens") ?? 1200)));
   const monthlyBudget = Math.max(0, Number(formData.get("monthlyBudget") ?? 0));
 
-  if (!model) return;
+  const initialCapability = readCapability(formData);
+  const initialModelId = String(formData.get("initialModelId") ?? "").trim();
 
   let secret: { cipher: string; iv: string; tag: string } | null = null;
   if (apiKey) {
@@ -41,7 +50,6 @@ export async function saveProviderAction(formData: FormData) {
   const data = {
     provider,
     label,
-    model,
     isEnabled,
     isDefault,
     temperature,
@@ -58,15 +66,96 @@ export async function saveProviderAction(formData: FormData) {
       : {}),
   };
 
+  let configId = id;
+
   if (isDefault) {
-    await db.aiProviderConfig.updateMany({ data: { isDefault: false } });
+    await db.aiProviderConfig.updateMany({
+      where: { NOT: { id } },
+      data: { isDefault: false },
+    });
   }
 
   if (id) {
     await db.aiProviderConfig.update({ where: { id }, data });
   } else {
-    await db.aiProviderConfig.create({ data });
+    const created = await db.aiProviderConfig.create({ data });
+    configId = created.id;
   }
+
+  // Modelo inicial opcional para no dejar el proveedor sin un modelo de texto.
+  if (configId && initialModelId) {
+    await db.aiModel.upsert({
+      where: {
+        configId_capability_modelId: { configId, capability: initialCapability, modelId: initialModelId },
+      },
+      update: {},
+      create: {
+        configId,
+        capability: initialCapability,
+        modelId: initialModelId,
+        isDefault: true,
+      },
+    });
+  }
+
+  revalidatePath("/admin/ia");
+}
+
+export async function saveModelAction(formData: FormData) {
+  await requirePermission("AI_CONFIG_MANAGE");
+
+  const configId = String(formData.get("configId") ?? "").trim();
+  const capability = readCapability(formData);
+  const modelId = String(formData.get("modelId") ?? "").trim();
+  const isDefault = formData.get("isDefault") === "on";
+  const label = String(formData.get("modelLabel") ?? "").trim() || null;
+
+  if (!configId || !modelId) return;
+
+  const config = await db.aiProviderConfig.findUnique({ where: { id: configId } });
+  if (!config) return;
+
+  if (isDefault) {
+    await db.aiModel.updateMany({ where: { configId, capability }, data: { isDefault: false } });
+  }
+
+  await db.aiModel.upsert({
+    where: { configId_capability_modelId: { configId, capability, modelId } },
+    update: { isDefault, label },
+    create: { configId, capability, modelId, isDefault, label },
+  });
+
+  revalidatePath("/admin/ia");
+}
+
+export async function setModelDefaultAction(formData: FormData) {
+  await requirePermission("AI_CONFIG_MANAGE");
+
+  const configId = String(formData.get("configId") ?? "").trim();
+  const capability = readCapability(formData);
+  const modelId = String(formData.get("modelId") ?? "").trim();
+  if (!configId || !modelId) return;
+
+  await db.aiModel.updateMany({
+    where: { configId, capability, NOT: { modelId } },
+    data: { isDefault: false },
+  });
+  await db.aiModel.updateMany({
+    where: { configId, capability, modelId },
+    data: { isDefault: true },
+  });
+
+  revalidatePath("/admin/ia");
+}
+
+export async function removeModelAction(formData: FormData) {
+  await requirePermission("AI_CONFIG_MANAGE");
+
+  const id = String(formData.get("id") ?? "").trim();
+  const configId = String(formData.get("configId") ?? "").trim();
+  if (!id || !configId) return;
+
+  await db.aiModel.deleteMany({ where: { id, configId } });
 
   revalidatePath("/admin/ia");
 }
@@ -79,7 +168,10 @@ export async function toggleProviderAction(formData: FormData) {
   if (!config) return;
   await db.aiProviderConfig.update({
     where: { id },
-    data: { isEnabled: !config.isEnabled },
+    data: {
+      isEnabled: !config.isEnabled,
+      lastStatus: !config.isEnabled ? "UNKNOWN" : "DISABLED",
+    },
   });
   revalidatePath("/admin/ia");
 }
@@ -97,7 +189,15 @@ export async function testProviderAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
-  const config = await db.aiProviderConfig.findUnique({ where: { id } });
+  const config = await db.aiProviderConfig.findUnique({
+    where: { id },
+    include: {
+      models: {
+        where: { capability: "TEXT" },
+        orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+      },
+    },
+  });
   if (!config) return;
 
   const apiKey = readApiKey(config);
@@ -110,9 +210,19 @@ export async function testProviderAction(formData: FormData) {
     return;
   }
 
+  const model = config.models[0];
+  if (!model) {
+    await db.aiProviderConfig.update({
+      where: { id },
+      data: { lastStatus: "UNKNOWN", lastError: "Sin modelo de texto para probar.", lastCheckedAt: new Date() },
+    });
+    revalidatePath("/admin/ia");
+    return;
+  }
+
   try {
     await generateText({
-      model: buildModelForTest(config.provider, apiKey, config.model),
+      model: buildModelForTest(config.provider, apiKey, model.modelId),
       prompt: "Respondé únicamente con la palabra OK.",
       maxOutputTokens: 10,
     });

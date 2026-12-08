@@ -21,6 +21,8 @@ export async function POST(request: Request) {
 
   const form = await request.formData();
   const prompt = String(form.get("prompt") ?? "").trim();
+  const providerId = String(form.get("providerId") ?? "").trim() || undefined;
+  const imageModel = String(form.get("imageModel") ?? "").trim() || undefined;
   const reference = form.get("reference");
 
   if (prompt.length < 8) {
@@ -33,7 +35,12 @@ export async function POST(request: Request) {
         ? { buffer: Buffer.from(await reference.arrayBuffer()), mime: reference.type || "image/png" }
         : null;
 
-    const generated = await generatePromoImage({ prompt, reference: referenceImage });
+    const generated = await generatePromoImage({
+      prompt,
+      reference: referenceImage,
+      configId: providerId,
+      modelId: imageModel,
+    });
     const upload = await uploadImageBuffer(generated.buffer, "mycelium/promos");
 
     await db.generatedAsset.create({
@@ -50,9 +57,10 @@ export async function POST(request: Request) {
     return Response.json({ url: upload.url, publicId: upload.publicId });
   } catch (error) {
     console.error("[images/generate]", error);
-    return Response.json(
-      { error: "No pudimos generar la imagen. Intentá con otro proveedor o prompt." },
-      { status: 502 },
-    );
+    const detail = error instanceof Error ? error.message : "";
+    const message = detail
+      ? `No pudimos generar la imagen: ${detail.slice(0, 160)}`
+      : "No pudimos generar la imagen. Intentá con otro proveedor o prompt.";
+    return Response.json({ error: message }, { status: 502 });
   }
 }

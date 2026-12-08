@@ -79,15 +79,13 @@ modifica un administrador existente.
 | `DB_DATABASE_URL` | Conexión *direct* (`db.prisma.io`) para `db:deploy`, migraciones y Prisma Studio. Obligatoria. |
 | `AUTH_SECRET` | Secreto de Auth.js (obligatorio). Generá uno con `npx auth secret` u `openssl rand -base64 33`. |
 | `AUTH_TRUST_HOST` | `true` para producción. |
-| `ENCRYPTION_KEY` | 32 bytes en base64 para cifrar claves de IA (`openssl rand -base64 32`). |
+| `ENCRYPTION_KEY` | 32 bytes en base64 para cifrar claves de IA (`openssl rand -base64 32`). Es la única variable de IA: los proveedores y modelos se configuran desde `/admin/ia`. |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp público con código de país (p. ej. `54911...`). |
 | `NEXT_PUBLIC_CUP_PER_USD` | Equivalencia inicial de CUP por 1 USD (fallback; se configura en Ajustes). |
 | `BUSINESS_EMAIL`, `FACEBOOK_URL` | Datos de contacto por defecto. |
 | `NEXT_PUBLIC_SITE_URL` | URL pública del sitio. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Subida y generación de imágenes. |
 | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | URL pública de Cloudinary (opcional). |
-| `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` | Claves de IA (opcionales; también se pueden guardar cifradas en el admin). |
-| `OPENAI_MODEL`, `OPENAI_IMAGE_MODEL`, `OPENROUTER_MODEL`, `GOOGLE_MODEL` | Modelos por defecto. |
 | `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | Datos del seed. |
 | `SEED_CUP_PER_USD` | Tasa CUP/USD inicial del seed (por defecto `400`). |
 

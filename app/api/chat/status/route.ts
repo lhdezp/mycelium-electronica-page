@@ -11,24 +11,16 @@ export async function GET() {
       return NextResponse.json({ available: false, reason: "disabled" });
     }
 
-    const configs = await db.aiProviderConfig.findMany({
-      where: { isEnabled: true },
-      select: { id: true, lastStatus: true, apiKeyCipher: true },
+    const usableConfigs = await db.aiProviderConfig.count({
+      where: {
+        isEnabled: true,
+        apiKeyCipher: { not: null },
+        lastStatus: { notIn: ["INVALID_KEY", "DISABLED"] },
+        models: { some: { capability: "TEXT" } },
+      },
     });
 
-    const usableConfig = configs.some(
-      (config) =>
-        Boolean(config.apiKeyCipher) &&
-        config.lastStatus !== "INVALID_KEY" &&
-        config.lastStatus !== "DISABLED",
-    );
-
-    const envKey =
-      process.env.OPENAI_API_KEY ||
-      process.env.OPENROUTER_API_KEY ||
-      process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-
-    return NextResponse.json({ available: usableConfig || Boolean(envKey) });
+    return NextResponse.json({ available: usableConfigs > 0 });
   } catch {
     return NextResponse.json({ available: false, reason: "error" });
   }

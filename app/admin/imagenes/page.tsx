@@ -14,6 +14,29 @@ export default async function ImagesPage() {
     take: 8,
   });
 
+  const imageConfigs = await db.aiProviderConfig.findMany({
+    where: { isEnabled: true, apiKeyCipher: { not: null }, models: { some: { capability: "IMAGE" } } },
+    orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+    select: {
+      id: true,
+      label: true,
+      provider: true,
+      models: {
+        where: { capability: "IMAGE" },
+        orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+        select: { modelId: true, isDefault: true },
+      },
+    },
+  });
+
+  const imageProviders = imageConfigs.map((config) => ({
+    configId: config.id,
+    label: config.label,
+    provider: config.provider,
+    modelIds: config.models.map((model) => model.modelId),
+    defaultModelId: config.models.find((model) => model.isDefault)?.modelId ?? config.models[0]?.modelId,
+  }));
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -21,7 +44,7 @@ export default async function ImagesPage() {
         description="Generá piezas visuales con IA, opcionalmente a partir de una imagen guía. Se guardan en Cloudinary."
       />
 
-      <ImageGenerator />
+      <ImageGenerator imageProviders={imageProviders} />
 
       {assets.length > 0 ? (
         <section>

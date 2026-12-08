@@ -75,6 +75,11 @@ enum AiStatus {
   ERROR
 }
 
+enum AiModelCapability {
+  TEXT
+  IMAGE
+}
+
 enum AssetType {
   PROMO_IMAGE
   SOCIAL_POST
@@ -380,7 +385,6 @@ model AiProviderConfig {
   id                String     @id @default(cuid())
   provider          AiProvider
   label             String
-  model             String
   apiKeyCipher      String?
   apiKeyIv          String?
   apiKeyTag         String?
@@ -395,8 +399,26 @@ model AiProviderConfig {
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
+  models            AiModel[]
+
   @@index([provider])
   @@index([isDefault])
+}
+
+model AiModel {
+  id         String            @id @default(cuid())
+  configId   String
+  modelId    String
+  capability AiModelCapability
+  label      String?
+  isDefault  Boolean           @default(false)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  config AiProviderConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+
+  @@unique([configId, capability, modelId])
+  @@index([configId, capability, isDefault])
 }
 
 model AiUsage {
