@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   }
   if (!isCloudinaryConfigured()) {
     return Response.json(
-      { error: "Cloudinary no está configurado. Agregá las credenciales en el entorno." },
+      { error: "Cloudinary no está configurado. Agrega las credenciales en el entorno." },
       { status: 503 },
     );
   }
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   const reference = form.get("reference");
 
   if (prompt.length < 8) {
-    return Response.json({ error: "Describí la imagen con más detalle." }, { status: 400 });
+    return Response.json({ error: "Describe la imagen con más detalle." }, { status: 400 });
   }
 
   try {
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     const detail = error instanceof Error ? error.message : "";
     const message = detail
       ? `No pudimos generar la imagen: ${detail.slice(0, 160)}`
-      : "No pudimos generar la imagen. Intentá con otro proveedor o prompt.";
+      : "No pudimos generar la imagen. Intenta con otro proveedor o prompt.";
     return Response.json({ error: message }, { status: 502 });
   }
 }

@@ -27,7 +27,7 @@ export default async function SocialPage() {
     <div className="space-y-6">
       <PageHeader
         title="Publicaciones para redes"
-        description="Elegí ítems, aplicá un preset y generá el texto con precios y hashtags automáticos. Podés descargar las imágenes en un ZIP."
+        description="Elige ítems, aplica un preset y genera el texto con precios y hashtags automáticos. Puedes descargar las imágenes en un ZIP."
       />
 
       <SocialComposer
@@ -40,7 +40,7 @@ export default async function SocialPage() {
           imageUrl: item.images[0]?.url ?? null,
         }))}
         defaultHeader={`${businessName} | ${tagline}`}
-        defaultFooter={`Consultá disponibilidad por WhatsApp: ${whatsapp}`}
+        defaultFooter={`Consulta disponibilidad por WhatsApp: ${whatsapp}`}
         defaultHashtags="#MyceliumElectronica"
         currency={settings?.currency ?? "CUP"}
         cupPerUsd={settings?.exchangeRateCupPerUsd ?? 1}

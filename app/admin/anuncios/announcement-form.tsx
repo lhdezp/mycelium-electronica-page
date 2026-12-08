@@ -77,7 +77,7 @@ export function AnnouncementForm({ announcement }: { announcement?: Announcement
             defaultChecked={announcement?.isActive ?? true}
             className="h-4 w-4"
           />
-          Visible en la portada
+          Visible en la página principal
         </label>
       </div>
 
@@ -85,7 +85,7 @@ export function AnnouncementForm({ announcement }: { announcement?: Announcement
         <Label>Imagen</Label>
         <ImageUploadField defaultValue={announcement?.imageUrl} />
         <p className="mt-1 text-[11px] text-slate-400">
-          Se muestra en un marco fijo de 16:7; subí una imagen horizontal (por ejemplo 1600×700).
+          Se muestra en un marco fijo de 16:7; sube una imagen horizontal (por ejemplo 1600×700).
         </p>
       </div>
 

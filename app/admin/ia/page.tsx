@@ -152,7 +152,7 @@ function ModelSection({
         <div className="flex items-center gap-2">
           {fetchedAt ? (
             <span className="text-[10px] text-slate-400">
-              listado {new Intl.DateTimeFormat("es-AR", { dateStyle: "short" }).format(new Date(fetchedAt))}
+              listado {new Intl.DateTimeFormat("es-419", { dateStyle: "short" }).format(new Date(fetchedAt))}
             </span>
           ) : null}
           <form action={updateProviderModelsAction}>
@@ -220,8 +220,8 @@ function ModelSection({
       ) : (
         <p className="mt-2 text-[11px] text-slate-400">
           {config.apiKeyCipher
-            ? "Sin listado. Apretá “Actualizar listado” para cargar los modelos disponibles del proveedor."
-            : "Sin clave configurada: cargala para listar los modelos del proveedor."}
+            ? "Sin listado. Haz clic en “Actualizar listado” para cargar los modelos disponibles del proveedor."
+            : "Sin clave configurada: cárgala para listar los modelos del proveedor."}
         </p>
       )}
 
@@ -232,11 +232,11 @@ function ModelSection({
           <input type="hidden" name="capability" value={capability} />
           <div className="grow">
             <Label>Modelo</Label>
-            <Input name="modelId" placeholder="escribí el ID del modelo" />
+            <Input name="modelId" placeholder="escribe el ID del modelo" />
           </div>
           <label className="flex items-center gap-1.5 pb-2 text-[11px] font-semibold text-slate-600">
             <input type="checkbox" name="isDefault" className="h-4 w-4" />
-            Default
+            Predeterminado
           </label>
           <Button type="submit" size="sm">
             Agregar
@@ -268,7 +268,7 @@ function ProviderCard({ config, catalog }: { config: ConfigWithModels; catalog: 
           <p className="mt-1 text-[11px] text-slate-400">
             temp {config.temperature} · {config.maxOutputTokens} tokens ·{" "}
             {config.lastCheckedAt
-              ? `probado ${new Intl.DateTimeFormat("es-AR", {
+              ? `probado ${new Intl.DateTimeFormat("es-419", {
                   dateStyle: "short",
                   timeStyle: "short",
                 }).format(config.lastCheckedAt)}`
@@ -350,7 +350,7 @@ export default async function AiConfigPage() {
     <div className="space-y-6">
       <PageHeader
         title="Proveedores de IA"
-        description="Configurá OpenAI, OpenRouter o Google AI Studio. Cada proveedor puede tener varios modelos de texto y de imagen; las claves se guardan cifradas con AES-256-GCM y nunca se muestran completas."
+        description="Configura OpenAI, OpenRouter o Google AI Studio. Cada proveedor puede tener varios modelos de texto y de imagen; las claves se guardan cifradas con AES-256-GCM y nunca se muestran completas."
       />
 
       <details className="rounded-2xl border border-slate-200 bg-white">
@@ -361,7 +361,7 @@ export default async function AiConfigPage() {
           <ProviderParams config={{ hasKey: false }} />
           <p className="text-[11px] leading-5 text-slate-400">
             Al guardar, si el proveedor trae clave, se listan automáticamente sus modelos disponibles.
-            Después habilitá los que vas a usar para agentes (texto) y para generación de imágenes.
+            Después habilita los que vas a usar para agentes (texto) y para generación de imágenes.
           </p>
           <Button type="submit">Guardar proveedor</Button>
         </form>
@@ -370,7 +370,7 @@ export default async function AiConfigPage() {
       {configs.length === 0 ? (
         <EmptyState
           title="Sin proveedores configurados"
-          description="Si no configurás ninguno, el asistente público, el agente administrativo y la generación de imágenes quedan deshabilitados."
+          description="Si no configuras ninguno, el asistente público, el agente administrativo y la generación de imágenes quedan deshabilitados."
         />
       ) : (
         <div className="space-y-4">

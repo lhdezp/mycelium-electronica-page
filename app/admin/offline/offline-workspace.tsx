@@ -346,8 +346,8 @@ export function OfflineWorkspace({
     return (
       <div className="space-y-4">
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
-          No hay sedes con permiso de escritura en caché. Conectate a internet,
-          verificá que tengas acceso de escritura a al menos una sede y tocá{" "}
+          No hay sedes con permiso de escritura en caché. Conéctate a internet,
+          verifica que tengas acceso de escritura a al menos una sede y haz clic en{" "}
           <strong>Actualizar datos</strong>.
         </div>
         <Button type="button" onClick={refresh} disabled={loading || !online}>
@@ -494,7 +494,7 @@ export function OfflineWorkspace({
               {lines.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 px-5 py-10 text-center text-sm text-slate-500">
                   <ShoppingCart className="h-8 w-8 text-slate-300" />
-                  Agregá ítems desde el buscador.
+                  Agrega ítems desde el buscador.
                 </div>
               ) : (
                 <ul className="divide-y divide-slate-100">
@@ -750,7 +750,7 @@ export function OfflineWorkspace({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-bold text-brand-navy">
                       {operationLabels[operation.type]} ·{" "}
-                      {new Intl.DateTimeFormat("es-AR", {
+                      {new Intl.DateTimeFormat("es-419", {
                         dateStyle: "short",
                         timeStyle: "short",
                       }).format(operation.createdAt)}

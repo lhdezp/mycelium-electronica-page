@@ -38,8 +38,8 @@ export default async function InventoryPage({
       <div className="space-y-6">
         <PageHeader title="Inventario" />
         <EmptyState
-          title="No tenés sedes asignadas"
-          description="Pedile a un administrador que te asigne al menos una sede para operar inventario y ventas."
+          title="No tienes sedes asignadas"
+          description="Pídele a un administrador que te asigne al menos una sede para operar inventario y ventas."
         />
       </div>
     );
@@ -72,7 +72,7 @@ export default async function InventoryPage({
       <div className="space-y-6">
         <PageHeader
           title="Inventario"
-          description="El inventario general es la suma de las sedes a las que tenés acceso. Los ajustes se hacen por sede."
+          description="El inventario general es la suma de las sedes a las que tienes acceso. Los ajustes se hacen por sede."
           actions={
             <div className="flex flex-wrap gap-2">
               <Link
@@ -372,7 +372,7 @@ export default async function InventoryPage({
                   </p>
                   <p className="text-[11px] text-slate-400">
                     {movement.type} · {movement.user.name} ·{" "}
-                    {new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" }).format(movement.createdAt)}
+                    {new Intl.DateTimeFormat("es-419", { dateStyle: "short", timeStyle: "short" }).format(movement.createdAt)}
                     {movement.reason ? ` · ${movement.reason}` : ""}
                   </p>
                 </div>

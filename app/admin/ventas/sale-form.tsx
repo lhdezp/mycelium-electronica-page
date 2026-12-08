@@ -171,7 +171,7 @@ export function SaleForm({
           {lines.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-5 py-10 text-center text-sm text-slate-500">
               <ShoppingCart className="h-8 w-8 text-slate-300" />
-              Agregá ítems desde el buscador.
+              Agrega ítems desde el buscador.
             </div>
           ) : (
             <ul className="divide-y divide-slate-100">

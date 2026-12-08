@@ -14,12 +14,12 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="es">
+    <html lang="es-419">
       <body className="flex min-h-screen items-center justify-center bg-white px-4 text-center">
         <main className="max-w-xl space-y-4">
           <h1 className="text-2xl font-extrabold text-slate-900">Error inesperado</h1>
           <p className="text-sm text-slate-500">
-            La aplicación tuvo un problema. Recargá la página para continuar.
+            La aplicación tuvo un problema. Recarga la página para continuar.
           </p>
           <button
             type="button"

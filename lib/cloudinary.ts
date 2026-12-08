@@ -26,7 +26,7 @@ export async function uploadImageBuffer(
   folder = "mycelium",
 ): Promise<UploadResult> {
   if (!configured) {
-    throw new Error("Cloudinary no está configurado. Revisá las variables de entorno.");
+    throw new Error("Cloudinary no está configurado. Revisa las variables de entorno.");
   }
 
   return new Promise((resolve, reject) => {

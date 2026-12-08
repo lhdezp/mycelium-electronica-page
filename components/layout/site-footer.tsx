@@ -91,7 +91,7 @@ export function SiteFooter({ settings }: { settings: ChromeSettings }) {
 
         <div>
           <h3 className="text-sm font-bold uppercase tracking-[0.18em] text-slate-400">
-            Seguinos
+            Síguenos
           </h3>
           <div className="mt-4 flex gap-3">
             {settings.facebookUrl ? (
@@ -118,7 +118,7 @@ export function SiteFooter({ settings }: { settings: ChromeSettings }) {
             ) : null}
           </div>
           <p className="mt-6 text-xs leading-6 text-slate-400">
-            Los precios del catálogo pueden actualizarse. Confirmá disponibilidad y presupuesto
+            Los precios del catálogo pueden actualizarse. Confirma disponibilidad y presupuesto
             final por WhatsApp.
           </p>
         </div>

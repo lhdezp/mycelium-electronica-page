@@ -90,7 +90,7 @@ export function CheckoutClient({
       })
       .catch(() => {
         if (cancelled) return;
-        toast.error("No pudimos validar el pedido. Revisá los precios antes de enviarlo.");
+        toast.error("No pudimos validar el pedido. Revisa los precios antes de enviarlo.");
         setPricing(null);
       })
       .finally(() => {
@@ -137,11 +137,11 @@ export function CheckoutClient({
   function sendOrder() {
     if (!lines.length) return;
     if (lines.some((line) => !line.inStock)) {
-      toast.warning("Hay ítems sin stock suficiente. Podés enviarlo igual para consultar.");
+      toast.warning("Hay ítems sin stock suficiente. Puedes enviarlo de todos modos para consultar.");
     }
     const url = whatsappUrl(whatsapp, message);
     window.open(url, "_blank", "noopener,noreferrer");
-    toast.success("Pedido preparado. Terminá el envío en WhatsApp.");
+    toast.success("Pedido preparado. Termina el envío en WhatsApp.");
   }
 
   if (items.length === 0) {
@@ -154,7 +154,7 @@ export function CheckoutClient({
           Tu pedido está vacío
         </h1>
         <p className="mt-3 text-sm text-slate-500">
-          Recorré el catálogo, agregá productos o servicios y volvé para enviarlo por WhatsApp.
+          Explora el catálogo, agrega productos o servicios y vuelve para enviarlo por WhatsApp.
         </p>
         <Link href="/#catalogo" className="mt-6 inline-block">
           <Button variant="green" size="lg">
@@ -181,7 +181,7 @@ export function CheckoutClient({
             Finalizar pedido
           </h1>
           <p className="mt-2 text-sm text-slate-500">
-            Revisá el detalle y enviános el pedido por WhatsApp. No se cobra nada en la web.
+            Revisa el detalle y envíanos el pedido por WhatsApp. No se cobra nada en la web.
           </p>
         </div>
         {showLoading ? (

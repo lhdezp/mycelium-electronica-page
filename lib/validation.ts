@@ -5,7 +5,7 @@ export const loginSchema = z.object({
     .string()
     .min(3, "El usuario debe tener al menos 3 caracteres.")
     .max(40, "El usuario es demasiado largo."),
-  password: z.string().min(1, "Ingresá tu contraseña."),
+  password: z.string().min(1, "Ingresa tu contraseña."),
 });
 
 export const categorySchema = z.object({

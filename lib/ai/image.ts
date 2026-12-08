@@ -43,7 +43,7 @@ export async function generatePromoImage(input: {
   const resolved = await resolveImageProvider(input.configId ?? undefined, input.modelId ?? undefined);
   if (!resolved) {
     throw new Error(
-      "No hay un proveedor de imágenes disponible. Configurá un modelo de imagen en Proveedores de IA.",
+      "No hay un proveedor de imágenes disponible. Configura un modelo de imagen en Proveedores de IA.",
     );
   }
 

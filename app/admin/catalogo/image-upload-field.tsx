@@ -133,7 +133,7 @@ export function ImageUploadField({ defaultValue }: { defaultValue?: string | nul
       <p className="text-[11px] text-slate-400">
         {fileName
           ? `${fileName} — se sube a Cloudinary al guardar.`
-          : "La imagen se sube a Cloudinary cuando guardás el ítem."}
+          : "La imagen se sube a Cloudinary cuando guardas el ítem."}
       </p>
 
       {error ? <p className="text-xs font-semibold text-red-600">{error}</p> : null}

@@ -111,7 +111,7 @@ export function ImageGenerator({ imageProviders }: { imageProviders: ImageProvid
           </div>
         ) : (
           <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
-            No hay ningún proveedor de imagen disponible. Configurá un modelo de imagen en{" "}
+            No hay ningún proveedor de imagen disponible. Configura un modelo de imagen en{" "}
             <a href="/admin/ia" className="underline">
               Proveedores de IA
             </a>
@@ -147,7 +147,7 @@ export function ImageGenerator({ imageProviders }: { imageProviders: ImageProvid
           <Label htmlFor="reference">Imagen guía (opcional)</Label>
           <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 px-3 py-3 text-xs text-slate-500 hover:border-brand-blue">
             <Upload className="h-4 w-4 text-brand-blue" />
-            {reference ? reference.name : "Subí una referencia para mantener el estilo"}
+            {reference ? reference.name : "Sube una referencia para mantener el estilo"}
             <input
               id="reference"
               type="file"
@@ -194,8 +194,8 @@ export function ImageGenerator({ imageProviders }: { imageProviders: ImageProvid
           <div className="mt-4 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 py-20 text-center text-sm text-slate-400">
             <ImageIcon className="h-10 w-10" />
             {imageProviders.length === 0
-              ? "Configurá un proveedor de imagen para ver el resultado acá."
-              : "La imagen generada va a aparecer acá."}
+              ? "Configura un proveedor de imagen para ver el resultado aquí."
+              : "La imagen generada va a aparecer aquí."}
           </div>
         )}
       </div>

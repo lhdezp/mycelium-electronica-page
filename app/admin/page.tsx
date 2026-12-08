@@ -106,7 +106,7 @@ export default async function AdminDashboardPage() {
           </>
         ) : (
           <>
-            <StatCard label="Ventas del mes" value="Sin acceso" hint="Pedí permiso" tone="amber" />
+            <StatCard label="Ventas del mes" value="Sin acceso" hint="Pide permiso" tone="amber" />
             <StatCard label="Ticket promedio" value="Sin acceso" tone="amber" />
           </>
         )}
@@ -137,7 +137,7 @@ export default async function AdminDashboardPage() {
           </header>
           {salesRecent.length === 0 ? (
             <div className="px-5 py-10 text-center text-sm text-slate-500">
-              {canSales ? "Todavía no hay ventas registradas." : "No tenés permiso para ver ventas."}
+              {canSales ? "Todavía no hay ventas registradas." : "No tienes permiso para ver ventas."}
             </div>
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -149,7 +149,7 @@ export default async function AdminDashboardPage() {
                     </p>
                     <p className="text-[11px] text-slate-400">
                       {sale.user.name} ·{" "}
-                      {new Intl.DateTimeFormat("es-AR", {
+                      {new Intl.DateTimeFormat("es-419", {
                         dateStyle: "short",
                         timeStyle: "short",
                       }).format(sale.createdAt)}
@@ -179,7 +179,7 @@ export default async function AdminDashboardPage() {
           </header>
           {lowStock.length === 0 ? (
             <div className="px-5 py-10 text-center text-sm text-slate-500">
-              {canInventory ? "Sin alertas de stock." : "No tenés permiso para ver inventario."}
+              {canInventory ? "Sin alertas de stock." : "No tienes permiso para ver inventario."}
             </div>
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -209,8 +209,8 @@ export default async function AdminDashboardPage() {
               <div>
                 <p className="text-sm font-extrabold text-brand-navy">Agente administrativo</p>
                 <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
-                  Pedile cambios de catálogo, descuentos, inventario o ajustes del negocio en
-                  lenguaje natural. El agente propone y vos confirmás antes de aplicar.
+                  Pídele cambios de catálogo, descuentos, inventario o ajustes del negocio en
+                  lenguaje natural. El agente propone y tú confirmas antes de aplicar.
                 </p>
               </div>
             </div>

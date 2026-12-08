@@ -18,7 +18,7 @@ export type SyncResult = {
 };
 
 // Re-sincroniza el catálogo de un proveedor: por capacidad, reemplaza el slice
-// completo con lo que la API devuelve hoy. Eso cubre los tres casos de una:
+// completo con lo que la API devuelve hoy. Eso cubre los tres casos de una vez:
 // modelos nuevos se insertan, los que siguen se refrescan y los que ya no
 // existen se eliminan.
 export async function syncProviderCatalog(configId: string): Promise<SyncResult> {
@@ -27,7 +27,7 @@ export async function syncProviderCatalog(configId: string): Promise<SyncResult>
 
   const apiKey = readApiKey(config);
   if (!apiKey) {
-    throw new Error(`Configurá la clave del proveedor ${config.provider} para listar sus modelos.`);
+    throw new Error(`Configura la clave del proveedor ${config.provider} para listar sus modelos.`);
   }
 
   const now = new Date();

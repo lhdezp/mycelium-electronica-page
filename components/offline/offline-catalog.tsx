@@ -52,7 +52,7 @@ export function OfflineCatalog() {
       <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
         <p className="text-sm font-bold text-brand-navy">No hay catálogo guardado todavía.</p>
         <p className="mt-2 text-sm text-slate-500">
-          Visitá la portada con conexión al menos una vez para descargarlo.
+          Visita la página principal con conexión al menos una vez para descargarlo.
         </p>
         <button
           type="button"
@@ -72,7 +72,7 @@ export function OfflineCatalog() {
         <p className="text-xs font-semibold text-slate-500">
           {catalog.items.length} ítems
           {updatedAt
-            ? ` · actualizado ${new Date(updatedAt).toLocaleDateString("es-AR")}`
+            ? ` · actualizado ${new Date(updatedAt).toLocaleDateString("es-419")}`
             : null}
         </p>
         <button

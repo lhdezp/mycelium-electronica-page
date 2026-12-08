@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) {
-    return Response.json({ error: "Adjuntá un archivo XLSX." }, { status: 400 });
+    return Response.json({ error: "Adjunta un archivo XLSX." }, { status: 400 });
   }
   if (file.size > 4 * 1024 * 1024) {
     return Response.json({ error: "El archivo supera los 4 MB." }, { status: 413 });
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         error:
           error instanceof Error
             ? error.message
-            : "No pudimos leer el archivo. Verificá que sea un XLSX válido.",
+            : "No pudimos leer el archivo. Verifica que sea un XLSX válido.",
       },
       { status: 400 },
     );

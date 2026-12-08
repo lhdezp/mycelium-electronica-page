@@ -19,8 +19,8 @@ export default async function AnnouncementsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Anuncios de portada"
-        description="Imagen + título + detalle que rotan en el slider de la portada. El marco es fijo para evitar desbordes."
+        title="Anuncios de la página principal"
+        description="Imagen + título + detalle que rotan en el carrusel de la página principal. El marco es fijo para evitar desbordes."
       />
 
       <details className="rounded-2xl border border-slate-200 bg-white">
@@ -35,7 +35,7 @@ export default async function AnnouncementsPage() {
       {announcements.length === 0 ? (
         <EmptyState
           title="Todavía no hay anuncios"
-          description="Creá el primero para que aparezca en la portada."
+          description="Crea el primero para que aparezca en la página principal."
         />
       ) : (
         <div className="space-y-4">

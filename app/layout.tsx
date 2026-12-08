@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     description:
       "Reparación, mantenimiento y componentes. Diagnóstico preciso, soluciones reales.",
     type: "website",
-    locale: "es_AR",
+    locale: "es_419",
     url: "/",
     siteName: "Mycelium Electrónica",
     images: [
@@ -77,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const settings = await getSettings();
 
   return (
-    <html lang="es" className={`${inter.variable} ${lato.variable} h-full`}>
+    <html lang="es-419" className={`${inter.variable} ${lato.variable} h-full`}>
       <body className="min-h-full bg-white antialiased">
         <SiteChrome
           settings={{

@@ -16,9 +16,9 @@ export async function createSaleAction(
     const user = await requirePermission("SALES_WRITE");
 
     const locationId = String(formData.get("locationId") ?? "");
-    if (!locationId) return { error: "Elegí una sede." };
+    if (!locationId) return { error: "Elige una sede." };
     if (!canWriteLocation(user, locationId)) {
-      return { error: "No tenés permiso de escritura en esa sede." };
+      return { error: "No tienes permiso de escritura en esa sede." };
     }
 
     let items: { itemId: string; quantity: number }[] = [];
@@ -35,7 +35,7 @@ export async function createSaleAction(
       return { error: "El detalle de la venta no es válido." };
     }
 
-    if (items.length === 0) return { error: "Agregá al menos un ítem." };
+    if (items.length === 0) return { error: "Agrega al menos un ítem." };
 
     const paymentMethod = String(formData.get("paymentMethod") ?? "CASH") as
       | "CASH"
@@ -60,11 +60,11 @@ export async function createSaleAction(
       if (result.reason === "missing_items") {
         return {
           error:
-            "Alguno de los ítems ya no está disponible. Actualizá el listado e intentá de nuevo.",
+            "Alguno de los ítems ya no está disponible. Actualiza el listado e intenta de nuevo.",
         };
       }
       if (result.reason === "empty") {
-        return { error: "Agregá al menos un ítem." };
+        return { error: "Agrega al menos un ítem." };
       }
       return { error: "No pudimos registrar la venta." };
     }

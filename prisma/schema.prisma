@@ -421,7 +421,7 @@ model AiModel {
 }
 
 // Catálogo de modelos que el proveedor ofrece. Se sincroniza desde la API al
-// registrar o actualizar un proveedor. `AiModel` sigue siendo "lo que usás".
+// registrar o actualizar un proveedor. `AiModel` sigue siendo "lo que usas".
 model AiModelCatalog {
   id         String            @id @default(cuid())
   provider   AiProvider

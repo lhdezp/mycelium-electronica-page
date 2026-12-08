@@ -26,14 +26,14 @@ export const SOCIAL_PRESETS: SocialPreset[] = [
     id: "novedades",
     name: "Nuevos ingresos",
     header: "✨ Novedades en Mycelium",
-    footer: "Stock limitado. Reservá el tuyo por WhatsApp.",
+    footer: "Stock limitado. Reserva el tuyo por WhatsApp.",
     hashtags: "#MyceliumElectronica #Novedades",
   },
   {
     id: "servicio",
     name: "Servicio técnico",
     header: "💻 Servicio técnico especializado",
-    footer: "Diagnóstico claro y garantía real. Escribinos por WhatsApp.",
+    footer: "Diagnóstico claro y garantía real. Escríbenos por WhatsApp.",
     hashtags: "#MyceliumElectronica #ServicioTecnico",
   },
 ];

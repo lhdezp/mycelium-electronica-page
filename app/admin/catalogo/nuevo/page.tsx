@@ -17,7 +17,7 @@ export default async function NewItemPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Nuevo ítem"
-        description="Agregá un producto o servicio al catálogo público."
+        description="Agrega un producto o servicio al catálogo público."
       />
       <ItemForm categories={categories} />
     </div>

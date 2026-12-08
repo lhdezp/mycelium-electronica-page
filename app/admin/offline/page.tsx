@@ -12,8 +12,8 @@ export default async function OfflinePage() {
       <div className="space-y-6">
         <PageHeader title="Modo offline" />
         <EmptyState
-          title="No tenés permisos operativos"
-          description="Necesitás permiso de inventario o ventas para trabajar sin conexión."
+          title="No tienes permisos operativos"
+          description="Necesitas permiso de inventario o ventas para trabajar sin conexión."
         />
       </div>
     );

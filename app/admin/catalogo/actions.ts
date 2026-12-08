@@ -51,7 +51,7 @@ export async function saveItemAction(
 
     if (!name || name.length < 2) return { error: "El nombre es obligatorio." };
     if (!sku || sku.length < 2) return { error: "El SKU es obligatorio." };
-    if (!categoryId) return { error: "Elegí una categoría." };
+    if (!categoryId) return { error: "Elige una categoría." };
     if (price < 0) return { error: "El precio no puede ser negativo." };
 
     const category = await db.category.findUnique({ where: { id: categoryId } });

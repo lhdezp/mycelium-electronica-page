@@ -43,7 +43,7 @@ export async function buildSocialPost(input: SocialPostInput) {
       }`,
     footer:
       input.footer?.trim() ||
-      `Consultá disponibilidad por WhatsApp: ${settings?.whatsapp ?? ""}`,
+      `Consulta disponibilidad por WhatsApp: ${settings?.whatsapp ?? ""}`,
     extraHashtags: input.extraHashtags,
     currency: input.currency ?? settings?.currency ?? "CUP",
     cupPerUsd: input.cupPerUsd ?? settings?.exchangeRateCupPerUsd ?? 1,
@@ -59,11 +59,11 @@ export async function buildSocialPost(input: SocialPostInput) {
     const { text } = await generateText({
       model: provider.model,
       system: [
-        "Sos el community manager de Mycelium Electrónica, taller de electrónica.",
-        "Reescribí la publicación para redes manteniendo EXACTAMENTE los precios, nombres de productos y datos de contacto.",
-        "Respetá el formato de la red social indicada por el usuario (negritas, saltos de línea).",
+        "Eres el responsable de redes sociales de Mycelium Electrónica, taller de electrónica.",
+        "Reescribe la publicación para redes manteniendo EXACTAMENTE los precios, nombres de productos y datos de contacto.",
+        "Respeta el formato de la red social indicada por el usuario (negritas, saltos de línea).",
         "Tono cercano, profesional, sin exageraciones ni promesas falsas. Máximo 900 caracteres.",
-        "Devolvé solo el texto final, sin explicaciones.",
+        "Devuelve solo el texto final, sin explicaciones.",
       ].join(" "),
       prompt: `Red: ${input.network}\n\n${base}`,
       temperature: 0.6,

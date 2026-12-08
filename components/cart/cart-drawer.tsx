@@ -65,9 +65,9 @@ export function CartDrawer() {
               <ShoppingBag className="h-8 w-8" />
             </div>
             <div>
-              <p className="text-lg font-extrabold text-brand-navy">Todavía no agregaste nada</p>
+              <p className="text-lg font-extrabold text-brand-navy">Todavía no has agregado nada</p>
               <p className="mt-1 text-sm text-slate-500">
-                Recorré el catálogo y armá tu pedido en un minuto.
+                Explora el catálogo y arma tu pedido en un minuto.
               </p>
             </div>
             <Button onClick={close} variant="green">

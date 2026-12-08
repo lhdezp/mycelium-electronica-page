@@ -18,7 +18,7 @@ export default function AdminError({
     <div className="rounded-2xl border border-red-200 bg-white p-8 text-center">
       <h2 className="text-lg font-extrabold text-brand-navy">No pudimos cargar el panel</h2>
       <p className="mt-2 text-sm text-slate-500">
-        Revisá tu conexión o volvé a intentarlo. Si el problema sigue, avisá al administrador.
+        Revisa tu conexión o vuelve a intentarlo. Si el problema sigue, avisa al administrador.
       </p>
       <div className="mt-4 flex justify-center">
         <Button onClick={reset}>Reintentar</Button>

@@ -19,7 +19,7 @@ export async function applyAgentAction(
 ): Promise<ApplyResult> {
   const permission = permissionFor(action.action);
   if (!can(user, permission)) {
-    return { ok: false, error: "No tenés permiso para aplicar esta propuesta." };
+    return { ok: false, error: "No tienes permiso para aplicar esta propuesta." };
   }
 
   try {
@@ -127,7 +127,7 @@ export async function applyAgentAction(
       case "SET_STOCK": {
         const payload = action.payload;
         if (!canWriteLocation(user, payload.locationId)) {
-          return { ok: false, error: "No tenés permiso de escritura en esa sede." };
+          return { ok: false, error: "No tienes permiso de escritura en esa sede." };
         }
         const item = await db.catalogItem.findUnique({ where: { id: payload.itemId } });
         if (!item) return { ok: false, error: "El ítem no existe." };

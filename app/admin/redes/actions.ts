@@ -17,7 +17,7 @@ export async function generateSocialAction(
   try {
     const user = await requirePermission("SOCIAL_GENERATE");
     const itemIds = formData.getAll("itemIds").map(String).filter(Boolean);
-    if (itemIds.length === 0) return { error: "Elegí al menos un ítem." };
+    if (itemIds.length === 0) return { error: "Elige al menos un ítem." };
 
     const rawNetwork = String(formData.get("network") ?? "FACEBOOK") as SocialNetwork;
     const network = NETWORKS.includes(rawNetwork) ? rawNetwork : "FACEBOOK";

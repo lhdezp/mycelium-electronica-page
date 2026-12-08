@@ -94,7 +94,7 @@ async function main() {
   const items = [
     {
       kind: "SERVICE" as const,
-      name: "Diagnóstico de PC o notebook",
+      name: "Diagnóstico de PC o laptop",
       slug: "diagnostico-pc-notebook",
       sku: "SRV-DIAG-001",
       description:
@@ -120,7 +120,7 @@ async function main() {
     },
     {
       kind: "SERVICE" as const,
-      name: "Reparación de placa madre",
+      name: "Reparación de tarjeta madre",
       slug: "reparacion-placa-madre",
       sku: "SRV-BOARD-001",
       description:
@@ -148,7 +148,7 @@ async function main() {
       slug: "ssd-nvme-1tb",
       sku: "PRD-SSD-1TB",
       description:
-        "Unidad de estado sólido NVMe de alto rendimiento para notebooks y PCs compatibles.",
+        "Unidad de estado sólido NVMe de alto rendimiento para laptops y PCs compatibles.",
       price: 120000,
       cost: 85000,
       categorySlug: "componentes",
@@ -192,7 +192,7 @@ async function main() {
     },
     {
       kind: "PRODUCT" as const,
-      name: "Soporte ergonómico para notebook",
+      name: "Soporte ergonómico para laptop",
       slug: "soporte-ergonomico-notebook",
       sku: "PRD-STAND-001",
       description:

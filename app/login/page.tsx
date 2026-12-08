@@ -86,7 +86,7 @@ export default async function LoginPage({
             Acceso administración
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Ingresá con el usuario que te asignó un administrador.
+            Ingresa con el usuario que te asignó un administrador.
           </p>
 
           <div className="mt-8">
@@ -94,7 +94,7 @@ export default async function LoginPage({
           </div>
 
           <p className="mt-6 text-center text-[11px] leading-5 text-slate-400">
-            ¿Olvidaste tu contraseña? Pedile a un administrador que la restablezca desde el panel de
+            ¿Olvidaste tu contraseña? Pídele a un administrador que la restablezca desde el panel de
             usuarios.
           </p>
         </div>

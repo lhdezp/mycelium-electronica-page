@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Finalizar pedido",
-  description: "Revisá tu pedido y enviálo por WhatsApp a Mycelium Electrónica.",
+  description: "Revisa tu pedido y envíalo por WhatsApp a Mycelium Electrónica.",
 };
 
 export default async function CartPage() {

@@ -121,7 +121,7 @@ export default async function UsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Usuarios y permisos"
-        description="Creá usuarios y asigná permisos por módulo y acceso por sede. Los administradores tienen acceso total."
+        description="Crea usuarios y asigna permisos por módulo y acceso por sede. Los administradores tienen acceso total."
       />
 
       <details className="rounded-2xl border border-slate-200 bg-white">
@@ -290,7 +290,7 @@ export default async function UsersPage() {
                         Guardar cambios
                       </Button>
                       <ConfirmSubmit
-                        confirmMessage={`¿Desactivar la cuenta de ${user.name}? El historial se conserva y podés reactivarla más tarde.`}
+                        confirmMessage={`¿Desactivar la cuenta de ${user.name}? El historial se conserva y puedes reactivarla más tarde.`}
                         size="sm"
                         variant="ghost"
                         formAction={deleteUserAction}

@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     return NextResponse.json(pricing);
   } catch {
     return NextResponse.json(
-      { error: "No pudimos validar el pedido. Intentá nuevamente." },
+      { error: "No pudimos validar el pedido. Intenta nuevamente." },
       { status: 500 },
     );
   }

@@ -118,7 +118,7 @@ export function ItemDetail({ item }: { item: CatalogItemView }) {
                 {item.inStock ? "Disponible en sede" : "Consultar disponibilidad"}
               </span>
             ) : (
-              <span className="text-brand-circuit">Se coordina turno por WhatsApp</span>
+              <span className="text-brand-circuit">Se coordina una cita por WhatsApp</span>
             )}
           </div>
 

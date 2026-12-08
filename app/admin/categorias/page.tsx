@@ -23,7 +23,7 @@ export default async function CategoriesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Categorías"
-        description="Agrupá productos y servicios. El orden se usa en los filtros del catálogo público."
+        description="Agrupa productos y servicios. El orden se usa en los filtros del catálogo público."
       />
 
       {canWrite ? (

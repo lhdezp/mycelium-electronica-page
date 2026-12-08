@@ -41,7 +41,7 @@ export async function buildCatalogContext(
     const discount = bestDiscountFor(item.id, Number(item.price), 1, groups);
     const finalPrice = Math.max(0, Number(item.price) - (discount?.amount ?? 0));
     const availability =
-      item.kind === "SERVICE" ? "se coordina turno" : stock > 0 ? `stock ${stock}` : "sin stock";
+      item.kind === "SERVICE" ? "se coordina una cita" : stock > 0 ? `stock ${stock}` : "sin stock";
 
     const line = [
       `- ${item.name} (${item.kind === "SERVICE" ? "servicio" : "producto"}, SKU ${item.sku})`,

@@ -72,7 +72,7 @@ export function canAny(user: Pick<CurrentUser, "role" | "permissions">, permissi
 export async function requirePermission(permission: PermissionKey) {
   const user = await requireUser();
   if (!can(user, permission)) {
-    throw new Error("No tenés permiso para realizar esta acción.");
+    throw new Error("No tienes permiso para realizar esta acción.");
   }
   return user;
 }

@@ -48,13 +48,13 @@ const trustPoints = [
 const steps = [
   {
     number: "01",
-    title: "Contanos qué pasa",
-    text: "Elegí el servicio en el catálogo o escribinos por WhatsApp y armamos el pedido.",
+    title: "Cuéntanos qué te sucede",
+    text: "Elige el servicio en el catálogo o escríbenos por WhatsApp y armamos el pedido.",
   },
   {
     number: "02",
     title: "Diagnóstico y presupuesto",
-    text: "Revisamos el equipo, identificamos la falla y te pasamos el presupuesto final.",
+    text: "Revisamos el equipo, identificamos la falla y te enviamos el presupuesto final.",
   },
   {
     number: "03",
@@ -161,7 +161,7 @@ export default async function HomePage() {
               </p>
               <ul className="mt-6 space-y-3 text-sm text-slate-300">
                 {[
-                  "Diagnóstico de PC y notebooks",
+                  "Diagnóstico de PC y laptops",
                   "Reparación de placas y microsoldadura",
                   "Componentes y accesorios con garantía",
                   "Mantenimiento preventivo programado",
@@ -259,7 +259,7 @@ export default async function HomePage() {
               Productos y servicios disponibles
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Armá tu pedido, revisá precios y enviánoslo por WhatsApp. Los descuentos vigentes se
+              Arma tu pedido, revisa precios y envíanoslo por WhatsApp. Los descuentos vigentes se
               aplican automáticamente.
             </p>
           </div>
@@ -337,7 +337,7 @@ export default async function HomePage() {
               ¿Listo para arrancar?
             </p>
             <h2 className="mt-2 max-w-xl text-3xl font-extrabold tracking-tight">
-              Mandanos tu consulta y te respondemos con un presupuesto claro.
+              Envíanos tu consulta y te respondemos con un presupuesto claro.
             </h2>
           </div>
           <div className="flex flex-wrap gap-3">

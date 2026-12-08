@@ -89,7 +89,7 @@ export default async function CatalogAdminPage({
       {items.length === 0 ? (
         <EmptyState
           title="No hay ítems para mostrar"
-          description="Creá el primer producto o servicio del catálogo."
+          description="Crea el primer producto o servicio del catálogo."
           action={
             canWrite ? (
               <Link

@@ -18,7 +18,7 @@ export default async function SettingsPage() {
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         title="Ajustes del negocio"
-        description="Estos datos alimentan la portada, el footer, los mensajes de WhatsApp y el asistente de IA."
+        description="Estos datos alimentan la página principal, el pie de página, los mensajes de WhatsApp y el asistente de IA."
       />
 
       <form action={updateSettingsAction} className="space-y-5">
@@ -43,11 +43,11 @@ export default async function SettingsPage() {
               />
             </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="heroTitle">Título de portada</Label>
+              <Label htmlFor="heroTitle">Título de la página principal</Label>
               <Input id="heroTitle" name="heroTitle" defaultValue={settings?.heroTitle ?? ""} />
             </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="heroSubtitle">Subtítulo de portada</Label>
+              <Label htmlFor="heroSubtitle">Subtítulo de la página principal</Label>
               <Textarea
                 id="heroSubtitle"
                 name="heroSubtitle"

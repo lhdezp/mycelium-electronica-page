@@ -47,7 +47,7 @@ export function moneyToString(value: MoneyInput): string {
 export function formatMoney(amount: MoneyInput, currency: string = BASE_CURRENCY) {
   const code = (currency || BASE_CURRENCY).toUpperCase();
   const value = roundMoney(amount).toNumber();
-  return new Intl.NumberFormat("es-AR", {
+  return new Intl.NumberFormat("es-419", {
     style: "currency",
     currency: code,
     currencyDisplay: "code",

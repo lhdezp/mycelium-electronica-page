@@ -52,7 +52,7 @@ export default async function AgentPage() {
         {pending.length === 0 ? (
           <EmptyState
             title="No hay propuestas pendientes"
-            description="Cuando le pidas un cambio al agente, va a aparecer acá para que lo confirmes."
+            description="Cuando le pidas un cambio al agente, va a aparecer aquí para que lo confirmes."
           />
         ) : (
           <div className="space-y-3">
@@ -65,7 +65,7 @@ export default async function AgentPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone="amber">{actionLabels[proposal.action] ?? proposal.action}</Badge>
                         <span className="text-[11px] text-slate-400">
-                          {new Intl.DateTimeFormat("es-AR", {
+                          {new Intl.DateTimeFormat("es-419", {
                             dateStyle: "short",
                             timeStyle: "short",
                           }).format(proposal.createdAt)}
@@ -125,7 +125,7 @@ export default async function AgentPage() {
                     </p>
                     <p className="text-[11px] text-slate-400">
                       {actionLabels[proposal.action] ?? proposal.action} ·{" "}
-                      {new Intl.DateTimeFormat("es-AR", {
+                      {new Intl.DateTimeFormat("es-419", {
                         dateStyle: "short",
                         timeStyle: "short",
                       }).format(proposal.createdAt)}

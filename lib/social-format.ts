@@ -77,7 +77,7 @@ export function formatSocialPost(input: SocialFormatInput) {
     header ? bold(header, input.network) : "",
     lines.length > 0
       ? lines.join("\n")
-      : "Consultanos por nuestros productos y servicios.",
+      : "Consúltanos por nuestros productos y servicios.",
     footer ?? "",
     hashtags,
   ].filter(Boolean);

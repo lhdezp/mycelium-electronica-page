@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   }
   if (!isCloudinaryConfigured()) {
     return Response.json(
-      { error: "Cloudinary no está configurado. Agregá las credenciales en el entorno." },
+      { error: "Cloudinary no está configurado. Agrega las credenciales en el entorno." },
       { status: 503 },
     );
   }
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) {
-    return Response.json({ error: "Adjuntá una imagen." }, { status: 400 });
+    return Response.json({ error: "Adjunta una imagen." }, { status: 400 });
   }
   if (!file.type.startsWith("image/")) {
     return Response.json({ error: "El archivo debe ser una imagen." }, { status: 415 });

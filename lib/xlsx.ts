@@ -54,7 +54,7 @@ export async function salesWorkbook(sales: SaleWithRelations[], rangeLabel: stri
   for (const sale of sales) {
     const row = sheet.addRow({
       code: sale.code,
-      date: new Intl.DateTimeFormat("es-AR", {
+      date: new Intl.DateTimeFormat("es-419", {
         dateStyle: "short",
         timeStyle: "short",
         timeZone: "America/Argentina/Buenos_Aires",

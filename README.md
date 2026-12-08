@@ -6,9 +6,9 @@ control granular de permisos, inventario y ventas por sede, reportes y exportaci
 generación de imágenes y publicaciones con IA, PWA instalable y flujo offline para
 inventario/ventas.
 
-Moneda base: **CUP**. Los precios se almacenan como **pesos con 2 decimales** (`Decimal(12,2)`) y se formatean con `Intl.NumberFormat("es-AR")`. El admin puede cargar precios en
+Moneda base: **CUP**. Los precios se almacenan como **pesos con 2 decimales** (`Decimal(12,2)`) y se formatean con `Intl.NumberFormat("es-419")`. El admin puede cargar precios en
 CUP o USD: si elige USD, la equivalencia configurada en `/admin/ajustes`
-(`exchangeRateCupPerUsd`) los convierte a CUP antes de guardar. La portada muestra CUP
+(`exchangeRateCupPerUsd`) los convierte a CUP antes de guardar. La página principal muestra CUP
 como precio principal y, si está activado, el equivalente aproximado en USD. Cada venta
 guarda una copia de la moneda y la tasa usadas en ese momento para los reportes
 históricos.
@@ -62,12 +62,12 @@ pnpm db:seed
 pnpm dev
 ```
 
-Abri `http://localhost:3000`. El seed crea el administrador, una sede, categorías,
+Abre `http://localhost:3000`. El seed crea el administrador, una sede, categorías,
 productos/servicios de ejemplo y un descuento. Las publicaciones de redes usan presets
 fijos en código (no se guardan como entidades).
 
 Credenciales del administrador (según `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` en
-`.env`). En desarrollo, si no definís `SEED_ADMIN_PASSWORD`, el seed usa
+`.env`). En desarrollo, si no defines `SEED_ADMIN_PASSWORD`, el seed usa
 `cambiar-esta-clave`. En producción el seed exige una contraseña propia y nunca
 modifica un administrador existente.
 
@@ -77,7 +77,7 @@ modifica un administrador existente.
 | --- | --- |
 | `DB_DATABASE_URL_POOLED` | Conexión *pooled* (`pooled.db.prisma.io`) para el Prisma Client (runtime). Obligatoria. |
 | `DB_DATABASE_URL` | Conexión *direct* (`db.prisma.io`) para `db:deploy`, migraciones y Prisma Studio. Obligatoria. |
-| `AUTH_SECRET` | Secreto de Auth.js (obligatorio). Generá uno con `npx auth secret` u `openssl rand -base64 33`. |
+| `AUTH_SECRET` | Secreto de Auth.js (obligatorio). Genera uno con `npx auth secret` u `openssl rand -base64 33`. |
 | `AUTH_TRUST_HOST` | `true` para producción. |
 | `ENCRYPTION_KEY` | 32 bytes en base64 para cifrar claves de IA (`openssl rand -base64 32`). Es la única variable de IA: los proveedores y modelos se configuran desde `/admin/ia`. |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp público con código de país (p. ej. `54911...`). |
@@ -95,26 +95,26 @@ cuando la base no tiene valores.
 
 ## Base de datos en Vercel (Prisma Postgres)
 
-1. En Vercel, creá el proyecto y la base **Prisma Postgres** desde el Marketplace
+1. En Vercel, crea el proyecto y la base **Prisma Postgres** desde el Marketplace
    (Storage → Prisma), con el prefijo `DB`. La integración inyecta cuatro variables:
    `DB_DATABASE_URL`, `DB_POSTGRES_URL`, `DB_PRISMA_DATABASE_URL` (las tres con la
    conexión *direct*) y `DB_DATABASE_URL_POOLED` (la *pooled*).
 2. El schema espera `DB_DATABASE_URL_POOLED` (runtime) y `DB_DATABASE_URL`
    (migraciones/CLI). Si tu base es anterior al 29/10/2026 no trae
-   `DATABASE_URL_POOLED`: generá la cadena pooled en Prisma Console y agregala a mano
+   `DATABASE_URL_POOLED`: genera la cadena pooled en Prisma Console y agrégala a mano
    como `DB_DATABASE_URL_POOLED`. No sobrescribas las que gestiona la integración.
 3. El comando `vercel-build` ejecuta `prisma migrate deploy` antes de `next build`,
    así que las migraciones se aplican en cada deploy. Las migraciones viven en
    `prisma/migrations`.
-4. Para cambios de esquema locales usá `pnpm db:migrate`; para aplicar en producción
+4. Para cambios de esquema locales usa `pnpm db:migrate`; para aplicar en producción
    manualmente, `pnpm db:deploy`.
-5. Si la base de producción ya tenía tablas creadas con `prisma db push`, marcá la
+5. Si la base de producción ya tenía tablas creadas con `prisma db push`, marca la
    migración inicial como aplicada antes del primer deploy con migraciones:
-   `pnpm prisma migrate resolve --applied 20261206000000_init`. Hacé un backup antes.
+   `pnpm prisma migrate resolve --applied 20261206000000_init`. Haz un backup antes.
 
 ## Cloudinary
 
-Creá una cuenta en Cloudinary y agregá las tres variables del entorno. La subida de
+Crea una cuenta en Cloudinary y agrega las tres variables del entorno. La subida de
 imágenes del catálogo y la generación promocional pasan por `lib/cloudinary.ts` y
 `lib/ai/image.ts`. Si no está configurado, el botón de subir/generar devuelve un error
 503 con mensaje claro; el resto de la app sigue funcionando.
@@ -186,11 +186,11 @@ Tipografías: **Inter** y **Lato**. Logo: `public/logo.svg`.
 
 ## Despliegue en Vercel (plan gratuito)
 
-1. Subí el código a un repo y conectalo a Vercel.
-2. Agregá todas las variables del `.env` (incluidas `DB_DATABASE_URL_POOLED`, `DB_DATABASE_URL`, `AUTH_SECRET` y `ENCRYPTION_KEY`).
+1. Sube el código a un repo y conéctalo a Vercel.
+2. Agrega todas las variables del `.env` (incluidas `DB_DATABASE_URL_POOLED`, `DB_DATABASE_URL`, `AUTH_SECRET` y `ENCRYPTION_KEY`).
 3. Vercel ejecuta `vercel-build`: `prisma migrate deploy` y después `next build`
    (el `postinstall` corre `prisma generate`).
-4. Ingresá a `/login` con el usuario del seed y configurá WhatsApp, Cloudinary y
+4. Ingresa a `/login` con el usuario del seed y configura WhatsApp, Cloudinary y
    proveedores de IA desde el panel.
 
 ### Límites que condicionan el diseño
@@ -199,7 +199,7 @@ Tipografías: **Inter** y **Lato**. Logo: `public/logo.svg`.
   `maxDuration` ≤ 60 (chat 45 s, agente/sync/import/generación de imágenes 60 s).
 - **Tamaño del request**: Vercel limita el body a ~**4.5 MB**. Las imágenes se
   comprimen en el navegador y las Server Actions tienen `bodySizeLimit: "4mb"`.
-- **Conexiones a Postgres**: usá la URL *pooled* (`DB_DATABASE_URL_POOLED`) para el
+- **Conexiones a Postgres**: usa la URL *pooled* (`DB_DATABASE_URL_POOLED`) para el
   Prisma Client y la *direct* (`DB_DATABASE_URL`) para migraciones/CLI, para
   evitar agotar conexiones con el serverless. Los planes Free/Starter permiten 10
   conexiones directas (5 reservadas para la plataforma).

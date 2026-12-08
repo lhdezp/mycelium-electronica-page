@@ -15,7 +15,7 @@ export default function OfflinePage() {
           Estás sin conexión
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-6 text-slate-500">
-          Este es el catálogo que guardamos en tu dispositivo. Si sos del equipo, tus cambios de
+          Este es el catálogo que guardamos en tu dispositivo. Si eres del equipo, tus cambios de
           inventario y ventas quedan en cola y se sincronizan al reconectar.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">

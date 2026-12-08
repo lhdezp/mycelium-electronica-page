@@ -14,7 +14,7 @@ export default function NotFound() {
         No encontramos esa página
       </h1>
       <p className="mt-3 text-sm leading-6 text-slate-500">
-        El producto, servicio o sección que buscás puede haber cambiado de nombre.
+        El producto, servicio o sección que buscas puede haber cambiado de nombre.
       </p>
       <Link
         href="/"

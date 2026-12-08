@@ -43,7 +43,7 @@ export async function saveProviderAction(formData: FormData) {
   let secret: { cipher: string; iv: string; tag: string } | null = null;
   if (apiKey) {
     if (!hasEncryptionKey()) {
-      throw new Error("Configurá ENCRYPTION_KEY antes de guardar claves de IA.");
+      throw new Error("Configura ENCRYPTION_KEY antes de guardar claves de IA.");
     }
     secret = encryptSecret(apiKey);
   }
@@ -235,7 +235,7 @@ export async function testProviderAction(formData: FormData) {
   try {
     await generateText({
       model: buildModelForTest(config.provider, apiKey, model.modelId),
-      prompt: "Respondé únicamente con la palabra OK.",
+      prompt: "Responde únicamente con la palabra OK.",
       maxOutputTokens: 10,
     });
     await db.aiProviderConfig.update({

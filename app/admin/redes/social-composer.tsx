@@ -245,7 +245,7 @@ export function SocialComposer({
               setFooter(event.target.value);
             }}
             rows={2}
-            placeholder="Consultá por WhatsApp y coordinamos."
+            placeholder="Consulta por WhatsApp y coordinamos."
           />
         </div>
         <div>

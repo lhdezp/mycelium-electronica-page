@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 const examples = [
-  "Subí el precio del SSD NVMe 1 TB a $135.000",
-  "Creá una categoría llamada Fuentes y movela al final",
-  "Aplicá 10% de descuento a los servicios de diagnóstico",
-  "Actualizá el WhatsApp del negocio a 5491123456789",
-  "Fijá el stock del cargador universal en 12 unidades en Sede Central",
+  "Sube el precio del SSD NVMe 1 TB a $135.000",
+  "Crea una categoría llamada Fuentes y muévela al final",
+  "Aplica 10% de descuento a los servicios de diagnóstico",
+  "Actualiza el WhatsApp del negocio a 5491123456789",
+  "Fija el stock del cargador universal en 12 unidades en Sede Central",
 ];
 
 export function AgentComposer() {
@@ -42,7 +42,7 @@ export function AgentComposer() {
       setPrompt("");
       setMessage({
         tone: "ok",
-        text: `Propuesta generada: ${data.proposal.summary}. Revisala abajo y confirmá.`,
+        text: `Propuesta generada: ${data.proposal.summary}. Revísala abajo y confirma.`,
       });
       router.refresh();
     } catch {
@@ -56,10 +56,10 @@ export function AgentComposer() {
     <div className="rounded-2xl border border-brand-blue/20 bg-white p-5">
       <div className="flex items-center gap-2">
         <Sparkles className="h-4 w-4 text-brand-blue" />
-        <h2 className="text-sm font-extrabold text-brand-navy">Pedile un cambio al agente</h2>
+        <h2 className="text-sm font-extrabold text-brand-navy">Pídele un cambio al agente</h2>
       </div>
       <p className="mt-1 text-xs text-slate-500">
-        El agente no aplica nada solo: genera una propuesta que vos confirmás.
+        El agente no aplica nada solo: genera una propuesta que tú confirmas.
       </p>
 
       <form onSubmit={onSubmit} className="mt-4 space-y-3">
@@ -67,7 +67,7 @@ export function AgentComposer() {
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
           rows={3}
-          placeholder="Ej: subí el precio del diagnóstico a $18.000 y avisame..."
+          placeholder="Ej: sube el precio del diagnóstico a $18.000 y avísame..."
         />
         <div className="flex flex-wrap gap-1.5">
           {examples.map((example) => (

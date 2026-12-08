@@ -52,6 +52,6 @@ describe("currency conversion", () => {
   it("formats inputs and rounded money", () => {
     expect(moneyToInput(1200)).toBe("1200.00");
     expect(moneyToNumber(roundMoney("10.999"))).toBe(11);
-    expect(formatMoney(12500.5, "CUP")).toContain("12.500,50");
+    expect(formatMoney(12500.5, "CUP")).toContain("12,500.50");
   });
 });

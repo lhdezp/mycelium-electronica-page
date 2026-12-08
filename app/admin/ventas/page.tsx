@@ -191,12 +191,12 @@ export default async function SalesPage({
             title={
               locations.length > 0
                 ? "Sin permiso de escritura en ninguna sede"
-                : "No tenés sedes asignadas"
+                : "No tienes sedes asignadas"
             }
             description={
               locations.length > 0
-                ? "Tenés acceso de lectura a una o más sedes, pero necesitás permiso de escritura para registrar ventas."
-                : "Necesitás al menos una sede asignada con permiso de escritura para registrar ventas."
+                ? "Tienes acceso de lectura a una o más sedes, pero necesitas permiso de escritura para registrar ventas."
+                : "Necesitas al menos una sede asignada con permiso de escritura para registrar ventas."
             }
             action={
               user.role === "ADMIN" ? (
@@ -258,7 +258,7 @@ export default async function SalesPage({
                   <tr key={sale.id} className={sale.status === "VOID" ? "opacity-60" : ""}>
                     <td className="px-4 py-3 font-bold text-brand-navy">{sale.code}</td>
                     <td className="px-4 py-3 text-xs text-slate-500">
-                      {new Intl.DateTimeFormat("es-AR", {
+                      {new Intl.DateTimeFormat("es-419", {
                         dateStyle: "short",
                         timeStyle: "short",
                       }).format(sale.createdAt)}

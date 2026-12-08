@@ -118,7 +118,7 @@ export default async function DiscountsPage() {
       {groups.length === 0 ? (
         <EmptyState
           title="Sin descuentos configurados"
-          description="Creá un grupo y asociá los productos o servicios que quieras promocionar."
+          description="Crea un grupo y asocia los productos o servicios que quieras promocionar."
         />
       ) : (
         <div className="space-y-4">

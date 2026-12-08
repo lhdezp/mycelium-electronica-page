@@ -8,7 +8,7 @@ type ChatMessage = { role: "user" | "assistant"; content: string };
 
 const quickPrompts = [
   "¿Qué servicios ofrecen?",
-  "¿Cuánto sale un diagnóstico?",
+  "¿Cuánto cuesta un diagnóstico?",
   "¿Tienen stock de SSD?",
 ];
 
@@ -75,7 +75,7 @@ export function ChatWidget({ settings }: { settings: ChromeSettings }) {
             copy[copy.length - 1] = {
               role: "assistant",
               content:
-                "El asistente no está disponible en este momento. Escribinos por WhatsApp y te respondemos directo.",
+                "El asistente no está disponible en este momento. Escríbenos por WhatsApp y te respondemos de inmediato.",
             };
           }
           return copy;
@@ -144,7 +144,7 @@ export function ChatWidget({ settings }: { settings: ChromeSettings }) {
 
           {status === "unavailable" ? (
             <div className="border-t border-amber-100 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-              Servicio no disponible. Podés escribirnos por WhatsApp y te atendemos igual.
+              Servicio no disponible. Puedes escribirnos por WhatsApp y te atenderemos de todos modos.
             </div>
           ) : null}
 
@@ -173,7 +173,7 @@ export function ChatWidget({ settings }: { settings: ChromeSettings }) {
                 <input
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
-                  placeholder="Escribí tu consulta..."
+                  placeholder="Escribe tu consulta..."
                   className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15"
                   aria-label="Mensaje"
                 />

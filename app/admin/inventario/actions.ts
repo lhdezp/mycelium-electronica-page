@@ -20,7 +20,7 @@ export async function adjustInventoryAction(formData: FormData) {
 
   if (!locationId || !itemId) return;
   if (!canWriteLocation(user, locationId)) {
-    throw new Error("No tenés permiso de escritura en esta sede.");
+    throw new Error("No tienes permiso de escritura en esta sede.");
   }
 
   const item = await db.catalogItem.findUnique({ where: { id: itemId } });
@@ -51,7 +51,7 @@ export async function repairInventoryAction() {
   } else {
     const writable = user.locations.filter((location) => location.canWrite);
     if (writable.length === 0) {
-      throw new Error("No tenés sedes con permiso de escritura para reparar.");
+      throw new Error("No tienes sedes con permiso de escritura para reparar.");
     }
     for (const location of writable) {
       await ensureLocationInventory(location.id);

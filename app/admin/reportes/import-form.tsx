@@ -46,7 +46,7 @@ export function CatalogImportForm() {
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="text-sm font-extrabold text-brand-navy">Importar catálogo (XLSX)</h2>
       <p className="mt-1 text-xs leading-5 text-slate-500">
-        Usá la planilla exportada como base. Se actualizan los ítems por SKU y se crean los nuevos.
+        Usa la plantilla exportada como base. Se actualizan los ítems por SKU y se crean los nuevos.
         Las categorías que no existan se crean automáticamente.
       </p>
       <form onSubmit={onSubmit} className="mt-4 flex flex-wrap items-center gap-3">

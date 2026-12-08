@@ -78,7 +78,7 @@ export function ItemForm({
           <div>
             <Label htmlFor="categoryId">Categoría</Label>
             <Select id="categoryId" name="categoryId" defaultValue={item?.categoryId ?? ""} required>
-              <option value="">Elegí una categoría</option>
+              <option value="">Elige una categoría</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
@@ -106,7 +106,7 @@ export function ItemForm({
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="text-sm font-extrabold text-brand-navy">Precios y garantía</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Podés cargar el precio en CUP o USD. Si elegís USD, se convierte a CUP con la equivalencia
+          Puedes cargar el precio en CUP o USD. Si eliges USD, se convierte a CUP con la equivalencia
           configurada en Ajustes y se guarda en CUP.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -181,7 +181,7 @@ export function ItemForm({
               defaultChecked={item?.isFeatured ?? false}
               className="h-4 w-4 rounded border-slate-300 text-brand-blue"
             />
-            Destacar en la portada
+            Destacar en la página principal
           </label>
         </div>
       </div>
@@ -197,7 +197,7 @@ export function ItemForm({
       <div className="flex flex-wrap items-center gap-2">
         {readOnly ? (
           <p className="text-xs font-semibold text-slate-500">
-            Solo lectura: no tenés permiso para editar el catálogo.
+            Solo lectura: no tienes permiso para editar el catálogo.
           </p>
         ) : (
           <Button type="submit" size="lg" disabled={pending}>

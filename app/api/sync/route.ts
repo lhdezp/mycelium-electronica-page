@@ -50,7 +50,7 @@ export async function POST(request: Request) {
         results.push({
           operationId: operation.operationId,
           status: "error",
-          error: "No tenés permiso para ajustar inventario.",
+          error: "No tienes permiso para ajustar inventario.",
         });
         continue;
       }
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
         results.push({
           operationId: operation.operationId,
           status: "error",
-          error: "No tenés permiso de escritura en esa sede.",
+          error: "No tienes permiso de escritura en esa sede.",
         });
         continue;
       }
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
         results.push({
           operationId: operation.operationId,
           status: "error",
-          error: "No tenés permiso para anular ventas.",
+          error: "No tienes permiso para anular ventas.",
         });
         continue;
       }
@@ -151,7 +151,7 @@ export async function POST(request: Request) {
         results.push({
           operationId: operation.operationId,
           status: "error",
-          error: "No tenés permiso de escritura en esa sede.",
+          error: "No tienes permiso de escritura en esa sede.",
         });
         continue;
       }
@@ -172,7 +172,7 @@ export async function POST(request: Request) {
       results.push({
         operationId: operation.operationId,
         status: "error",
-        error: "No tenés permiso para registrar ventas.",
+        error: "No tienes permiso para registrar ventas.",
       });
       continue;
     }
@@ -182,7 +182,7 @@ export async function POST(request: Request) {
       results.push({
         operationId: operation.operationId,
         status: "error",
-        error: "No tenés permiso de escritura en esa sede.",
+        error: "No tienes permiso de escritura en esa sede.",
       });
       continue;
     }

@@ -51,7 +51,7 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
       .map((line) => {
         if (!line.availableAtLocation) return `${line.name} no está disponible en esta sede.`;
         if (!line.hasInventory) {
-          return `${line.name} no tiene inventario configurado en esta sede. Configurá el stock antes de venderlo.`;
+          return `${line.name} no tiene inventario configurado en esta sede. Configura el stock antes de venderlo.`;
         }
         return `${line.name}: pediste ${line.quantity} y hay ${Math.max(0, line.stock)}.`;
       })

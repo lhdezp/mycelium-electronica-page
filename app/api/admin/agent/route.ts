@@ -16,12 +16,12 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "No autorizado." }, { status: 401 });
   if (!can(user, "AI_USE")) {
-    return Response.json({ error: "No tenés permiso para usar el agente." }, { status: 403 });
+    return Response.json({ error: "No tienes permiso para usar el agente." }, { status: 403 });
   }
 
   const limited = await checkRateLimit(`agent:${user.id}`, 20, 10).catch(() => ({ allowed: true }));
   if (!limited.allowed) {
-    return Response.json({ error: "Demasiadas solicitudes. Esperá unos minutos." }, { status: 429 });
+    return Response.json({ error: "Demasiadas solicitudes. Espera unos minutos." }, { status: 429 });
   }
 
   let prompt: string;
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   const provider = await resolveProvider();
   if (!provider) {
     return Response.json(
-      { error: "No hay proveedor de IA disponible. Configurá uno en Proveedores IA." },
+      { error: "No hay proveedor de IA disponible. Configura uno en Proveedores IA." },
       { status: 503 },
     );
   }
@@ -43,13 +43,13 @@ export async function POST(request: Request) {
   const now = new Date().toISOString();
 
   const system = [
-    "Sos el agente administrativo de Mycelium Electrónica.",
-    "Convertís pedidos en lenguaje natural en UNA acción concreta y segura sobre el sistema.",
-    "Solo podés proponer acciones sobre catálogo, categorías, descuentos, stock y ajustes del negocio.",
+    "Eres el agente administrativo de Mycelium Electrónica.",
+    "Conviertes pedidos en lenguaje natural en UNA acción concreta y segura sobre el sistema.",
+    "Solo puedes proponer acciones sobre catálogo, categorías, descuentos, stock y ajustes del negocio.",
     "Nunca propongas acciones sobre usuarios, permisos, ventas, claves de API ni datos de clientes.",
-    "Usá únicamente IDs existentes del contexto. Si falta un dato obligatorio, no inventes: devolvé la acción más conservadora posible o un resumen pidiendo el dato.",
-    "Los precios y montos fijos se expresan en pesos con decimales (ej: $12.500,50 = 12500.50).",
-    "El resumen debe explicar en una frase qué se va a hacer, en español rioplatense.",
+    "Usa únicamente IDs existentes del contexto. Si falta un dato obligatorio, no inventes: devuelve la acción más conservadora posible o un resumen pidiendo el dato.",
+    "Los precios y montos fijos se expresan en pesos con decimales (ej.: $12,500.50 = 12500.50).",
+    "El resumen debe explicar en una frase qué se va a hacer, en español neutro latinoamericano (trato de tú, sin voseo ni regionalismos).",
     `Fecha actual: ${now}.`,
     "",
     "CONTEXTO ACTUAL:",
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
   } catch (error) {
     await recordProviderError(provider.configId, error);
     return Response.json(
-      { error: "El agente no pudo procesar el pedido. Probá reformularlo." },
+      { error: "El agente no pudo procesar el pedido. Prueba reformularlo." },
       { status: 503 },
     );
   }

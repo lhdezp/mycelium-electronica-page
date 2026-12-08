@@ -43,7 +43,7 @@ export default async function ImagesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Imágenes promocionales"
-        description="Generá piezas visuales con IA, opcionalmente a partir de una imagen guía. Se guardan en Cloudinary."
+        description="Genera piezas visuales con IA, opcionalmente a partir de una imagen guía. Se guardan en Cloudinary."
       />
 
       <ImageGenerator imageProviders={imageProviders} />
@@ -71,7 +71,7 @@ export default async function ImagesPage() {
                   <div className="min-w-0">
                     <p className="line-clamp-2 text-[11px] text-slate-500">{asset.prompt}</p>
                     <p className="mt-1 text-[10px] text-slate-400">
-                      {new Intl.DateTimeFormat("es-AR", { dateStyle: "short" }).format(asset.createdAt)}
+                      {new Intl.DateTimeFormat("es-419", { dateStyle: "short" }).format(asset.createdAt)}
                     </p>
                   </div>
                   <form action={deleteGeneratedAssetAction}>
