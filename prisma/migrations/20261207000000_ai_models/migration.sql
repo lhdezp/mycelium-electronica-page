@@ -17,14 +17,16 @@ CREATE TABLE "AiModel" (
 
 -- Backfill: cada proveedor ya tenía un único modelo de texto en "AiProviderConfig"."model".
 -- Lo movemos a "AiModel" como modelo de texto por defecto para no perder la configuración.
-INSERT INTO "AiModel" ("id", "configId", "modelId", "capability", "label", "isDefault")
+INSERT INTO "AiModel" ("id", "configId", "modelId", "capability", "label", "isDefault", "createdAt", "updatedAt")
 SELECT
     gen_random_uuid()::text,
     "AiProviderConfig"."id",
     "AiProviderConfig"."model",
     'TEXT',
     NULL,
-    "AiProviderConfig"."isDefault"
+    "AiProviderConfig"."isDefault",
+    now(),
+    now()
 FROM "AiProviderConfig"
 WHERE "AiProviderConfig"."model" IS NOT NULL AND "AiProviderConfig"."model" <> ''
 ON CONFLICT DO NOTHING;
