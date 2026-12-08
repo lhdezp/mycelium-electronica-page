@@ -19,7 +19,11 @@ const lato = Lato({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://myceliumelectronica.com";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Mycelium Electrónica | Tecnología que resuelve",
     template: "%s | Mycelium Electrónica",
@@ -37,6 +41,29 @@ export const metadata: Metadata = {
       "Reparación, mantenimiento y componentes. Diagnóstico preciso, soluciones reales.",
     type: "website",
     locale: "es_AR",
+    url: "/",
+    siteName: "Mycelium Electrónica",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Mycelium Electrónica",
+      },
+      {
+        url: "/logo.svg",
+        width: 500,
+        height: 500,
+        alt: "Mycelium Electrónica",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mycelium Electrónica | Tecnología que resuelve",
+    description:
+      "Reparación, mantenimiento y componentes. Diagnóstico preciso, soluciones reales.",
+    images: ["/og-image.png", "/logo.svg"],
   },
 };
 
