@@ -19,7 +19,7 @@ históricos.
 - **Prisma 6** + **Postgres** (Vercel Postgres)
 - **Auth.js v5** (credenciales + JWT) — login en `/login`
 - **Tailwind CSS 4** (`@tailwindcss/postcss`) + tokens de marca
-- **AI SDK** (`ai`) con proveedores OpenAI, OpenRouter y Google AI Studio
+- **AI SDK** (`ai`) con proveedores OpenAI, OpenRouter y Google AI Studio; las entradas OpenAI admiten además una URL base propia para proveedores compatibles
 - **Cloudinary** (subida de imágenes y generación promocional)
 - **exceljs** (exportación/importación de catálogo y ventas)
 - **Zustand** (carrito) + **Dexie** ( IndexedDB, capa offline)

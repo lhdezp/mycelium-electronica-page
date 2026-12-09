@@ -9,10 +9,10 @@ import { readApiKey, resolveImageProvider, recordProviderError, recordProviderSu
 
 export type GeneratedImage = { buffer: Buffer; mime: string };
 
-function buildImageModel(provider: AiProvider, apiKey: string, modelId: string) {
+function buildImageModel(provider: AiProvider, apiKey: string, modelId: string, baseUrl?: string | null) {
   switch (provider) {
     case "OPENAI": {
-      const client = createOpenAI({ apiKey });
+      const client = createOpenAI({ apiKey, ...(baseUrl ? { baseURL: baseUrl } : {}) });
       return client.image(modelId);
     }
     case "GOOGLE": {
@@ -53,7 +53,7 @@ export async function generatePromoImage(input: {
     throw new Error("El proveedor de imágenes no tiene una clave configurada.");
   }
 
-  const model = buildImageModel(resolved.provider, apiKey, resolved.modelId);
+  const model = buildImageModel(resolved.provider, apiKey, resolved.modelId, config?.baseUrl);
 
   const prompt = input.reference
     ? {

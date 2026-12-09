@@ -36,12 +36,12 @@ export async function syncProviderCatalog(configId: string): Promise<SyncResult>
 
   for (const capability of capabilities) {
     try {
-      const models = await listProviderModels(config.provider, apiKey, capability);
-      await db.aiModelCatalog.deleteMany({ where: { provider: config.provider, capability } });
+      const models = await listProviderModels(config.provider, apiKey, capability, config.baseUrl);
+      await db.aiModelCatalog.deleteMany({ where: { configId: config.id, capability } });
       if (models.length > 0) {
         await db.aiModelCatalog.createMany({
           data: models.map((model) => ({
-            provider: config.provider,
+            configId: config.id,
             capability,
             modelId: model.modelId,
             label: model.label ?? null,

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { encryptSecret, hasEncryptionKey } from "@/lib/ai/crypto";
 import { buildModelForTest, readApiKey } from "@/lib/ai/provider";
+import { normalizeBaseUrl } from "@/lib/ai/base-url";
 import { syncProviderCatalog } from "@/lib/ai/model-sync";
 import type { AiProvider, AiModelCapability } from "@prisma/client";
 
@@ -31,6 +32,8 @@ export async function saveProviderAction(formData: FormData) {
   const provider = readProvider(formData);
   const label = String(formData.get("label") ?? "").trim() || provider;
   const apiKey = String(formData.get("apiKey") ?? "").trim();
+  // La URL base solo aplica a proveedores compatibles con la API de OpenAI.
+  const baseUrl = provider === "OPENAI" ? normalizeBaseUrl(String(formData.get("baseUrl") ?? "")) : null;
   const isEnabled = formData.get("isEnabled") === "on";
   const isDefault = formData.get("isDefault") === "on";
   const temperature = Math.min(2, Math.max(0, Number(formData.get("temperature") ?? 0.4)));
@@ -51,6 +54,7 @@ export async function saveProviderAction(formData: FormData) {
   const data = {
     provider,
     label,
+    baseUrl,
     isEnabled,
     isDefault,
     temperature,
@@ -68,6 +72,10 @@ export async function saveProviderAction(formData: FormData) {
   };
 
   let configId = id;
+
+  const previous = id
+    ? await db.aiProviderConfig.findUnique({ where: { id }, select: { baseUrl: true } })
+    : null;
 
   if (isDefault) {
     await db.aiProviderConfig.updateMany({
@@ -99,9 +107,10 @@ export async function saveProviderAction(formData: FormData) {
     });
   }
 
-  // Auto-listado: al crear el proveedor o al setear/cambiar su clave,
-  // sincronizamos el catálogo de modelos. No en cada edición de parámetros.
-  const shouldSync = !id || apiKey.length > 0;
+  // Auto-listado: al crear el proveedor, al setear/cambiar su clave o al mover
+  // la URL base, sincronizamos el catálogo de modelos. No en cada edición de
+  // parámetros.
+  const shouldSync = !id || apiKey.length > 0 || (previous?.baseUrl ?? null) !== baseUrl;
   if (configId && shouldSync) {
     try {
       await syncProviderCatalog(configId);
@@ -234,7 +243,7 @@ export async function testProviderAction(formData: FormData) {
 
   try {
     await generateText({
-      model: buildModelForTest(config.provider, apiKey, model.modelId),
+      model: buildModelForTest(config.provider, apiKey, model.modelId, config.baseUrl),
       prompt: "Responde únicamente con la palabra OK.",
       maxOutputTokens: 10,
     });

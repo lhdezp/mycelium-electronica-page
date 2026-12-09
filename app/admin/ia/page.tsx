@@ -5,9 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
-import type { AiProviderConfig, AiModel, AiModelCatalog, AiModelCapability, AiProvider } from "@prisma/client";
+import { ProviderParams } from "@/components/admin/provider-params";
+import { providerHost } from "@/lib/ai/base-url";
+import type { AiProviderConfig, AiModel, AiModelCatalog, AiModelCapability } from "@prisma/client";
 import {
   saveProviderAction,
   toggleProviderAction,
@@ -31,99 +32,6 @@ const statusTone: Record<string, "green" | "red" | "amber" | "slate"> = {
 };
 
 type ConfigWithModels = AiProviderConfig & { models: AiModel[] };
-
-function ProviderParams({
-  config,
-}: {
-  config?: {
-    id?: string;
-    provider?: AiProvider;
-    label?: string;
-    hasKey?: boolean;
-    isEnabled?: boolean;
-    isDefault?: boolean;
-    temperature?: number;
-    maxOutputTokens?: number;
-    monthlyBudget?: number;
-  };
-}) {
-  return (
-    <>
-      {config?.id ? (
-        <>
-          <input type="hidden" name="id" value={config.id} />
-          <input type="hidden" name="provider" value={config.provider} />
-        </>
-      ) : null}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {config?.id ? null : (
-          <div>
-            <Label>Proveedor</Label>
-            <Select name="provider" defaultValue="OPENAI">
-              <option value="OPENAI">OpenAI</option>
-              <option value="OPENROUTER">OpenRouter</option>
-              <option value="GOOGLE">Google AI Studio</option>
-            </Select>
-          </div>
-        )}
-        <div>
-          <Label>Etiqueta</Label>
-          <Input name="label" defaultValue={config?.label ?? "Principal"} />
-        </div>
-        <div className="sm:col-span-2">
-          <Label>API key {config?.hasKey ? "(ya configurada)" : ""}</Label>
-          <Input
-            name="apiKey"
-            type="password"
-            placeholder={config?.hasKey ? "Dejar vacío para conservar" : "sk-..."}
-            autoComplete="off"
-          />
-        </div>
-        <div>
-          <Label>Temperatura</Label>
-          <Input
-            name="temperature"
-            type="number"
-            step="0.1"
-            min={0}
-            max={2}
-            defaultValue={config?.temperature ?? 0.4}
-          />
-        </div>
-        <div>
-          <Label>Máx. tokens de salida</Label>
-          <Input
-            name="maxOutputTokens"
-            type="number"
-            min={100}
-            max={8000}
-            defaultValue={config?.maxOutputTokens ?? 1200}
-          />
-        </div>
-        <div>
-          <Label>Presupuesto mensual (pesos)</Label>
-          <Input
-            name="monthlyBudget"
-            type="number"
-            min={0}
-            step="0.01"
-            defaultValue={Number(config?.monthlyBudget ?? 0).toFixed(2)}
-          />
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-4">
-        <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-          <input type="checkbox" name="isEnabled" defaultChecked={config?.isEnabled ?? true} className="h-4 w-4" />
-          Habilitado
-        </label>
-        <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-          <input type="checkbox" name="isDefault" defaultChecked={config?.isDefault ?? false} className="h-4 w-4" />
-          Proveedor por defecto
-        </label>
-      </div>
-    </>
-  );
-}
 
 function ModelSection({
   config,
@@ -250,8 +158,8 @@ function ModelSection({
 function ProviderCard({ config, catalog }: { config: ConfigWithModels; catalog: AiModelCatalog[] }) {
   const textModels = config.models.filter((model) => model.capability === "TEXT");
   const imageModels = config.models.filter((model) => model.capability === "IMAGE");
-  const textCatalog = catalog.filter((entry) => entry.provider === config.provider && entry.capability === "TEXT");
-  const imageCatalog = catalog.filter((entry) => entry.provider === config.provider && entry.capability === "IMAGE");
+  const textCatalog = catalog.filter((entry) => entry.configId === config.id && entry.capability === "TEXT");
+  const imageCatalog = catalog.filter((entry) => entry.configId === config.id && entry.capability === "IMAGE");
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -259,7 +167,7 @@ function ProviderCard({ config, catalog }: { config: ConfigWithModels; catalog: 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="break-words text-sm font-extrabold text-brand-navy">
-              {config.label} · {config.provider}
+              {config.label} · {providerHost(config.baseUrl) ?? config.provider}
             </p>
             {config.isDefault ? <Badge tone="blue">Proveedor por defecto</Badge> : null}
             <Badge tone={statusTone[config.lastStatus] ?? "slate"}>{config.lastStatus}</Badge>
@@ -320,6 +228,7 @@ function ProviderCard({ config, catalog }: { config: ConfigWithModels; catalog: 
               id: config.id,
               provider: config.provider,
               label: config.label,
+              baseUrl: config.baseUrl,
               hasKey: Boolean(config.apiKeyCipher),
               isEnabled: config.isEnabled,
               isDefault: config.isDefault,
@@ -350,7 +259,7 @@ export default async function AiConfigPage() {
     <div className="space-y-6">
       <PageHeader
         title="Proveedores de IA"
-        description="Configura OpenAI, OpenRouter o Google AI Studio. Cada proveedor puede tener varios modelos de texto y de imagen; las claves se guardan cifradas con AES-256-GCM y nunca se muestran completas."
+        description="Configura OpenAI, OpenRouter, Google AI Studio o cualquier API compatible con OpenAI (indicando su URL base). Cada proveedor puede tener varios modelos de texto y de imagen; las claves se guardan cifradas con AES-256-GCM y nunca se muestran completas."
       />
 
       <details className="rounded-2xl border border-slate-200 bg-white">
@@ -360,8 +269,9 @@ export default async function AiConfigPage() {
         <form action={saveProviderAction} className="space-y-4 border-t border-slate-100 p-5">
           <ProviderParams config={{ hasKey: false }} />
           <p className="text-[11px] leading-5 text-slate-400">
-            Al guardar, si el proveedor trae clave, se listan automáticamente sus modelos disponibles.
-            Después habilita los que vas a usar para agentes (texto) y para generación de imágenes.
+            Al guardar, si el proveedor trae clave, se listan automáticamente sus modelos disponibles:
+            si indicás una URL base, tanto el listado como las llamadas van a ese host. Después
+            habilita los que vas a usar para agentes (texto) y para generación de imágenes.
           </p>
           <Button type="submit">Guardar proveedor</Button>
         </form>

@@ -36,15 +36,24 @@ export function buildModelForTest(
   provider: AiProvider,
   apiKey: string,
   modelId: string,
+  baseUrl?: string | null,
 ): LanguageModel {
-  return buildModel(provider, apiKey, modelId);
+  return buildModel(provider, apiKey, modelId, baseUrl);
 }
 
-function buildModel(provider: AiProvider, apiKey: string, modelId: string): LanguageModel {
+function buildModel(
+  provider: AiProvider,
+  apiKey: string,
+  modelId: string,
+  baseUrl?: string | null,
+): LanguageModel {
   switch (provider) {
     case "OPENAI": {
-      const client = createOpenAI({ apiKey });
-      return client(modelId);
+      const client = createOpenAI({ apiKey, ...(baseUrl ? { baseURL: baseUrl } : {}) });
+      // La API por defecto del provider OpenAI usa la Responses API. Los
+      // proveedores compatibles casi siempre exponen solo Chat Completions,
+      // así que con URL custom elegimos esa vía.
+      return baseUrl ? client.chat(modelId) : client(modelId);
     }
     case "OPENROUTER": {
       const client = createOpenRouter({ apiKey });
@@ -82,7 +91,7 @@ export async function resolveProvider(
       configId: config.id,
       provider: config.provider,
       label: config.label,
-      model: buildModel(config.provider, apiKey, chosen.modelId),
+      model: buildModel(config.provider, apiKey, chosen.modelId, config.baseUrl),
       modelId: chosen.modelId,
       capability,
       temperature: config.temperature,

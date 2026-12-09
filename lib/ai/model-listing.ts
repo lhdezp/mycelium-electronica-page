@@ -1,5 +1,6 @@
 import "server-only";
 import type { AiProvider, AiModelCapability } from "@prisma/client";
+import { providerModelsEndpoint } from "@/lib/ai/base-url";
 
 export type ListedModel = {
   modelId: string;
@@ -49,8 +50,13 @@ const OPENAI_NON_TEXT_PREFIXES = [
   "text-davinci",
 ];
 
-async function listOpenAi(apiKey: string, capability: AiModelCapability): Promise<ListingResult> {
-  const data = (await getJson("https://api.openai.com/v1/models", {
+async function listOpenAi(
+  apiKey: string,
+  capability: AiModelCapability,
+  baseUrl?: string | null,
+): Promise<ListingResult> {
+  const endpoint = providerModelsEndpoint(baseUrl ?? "https://api.openai.com/v1");
+  const data = (await getJson(endpoint, {
     headers: { Authorization: `Bearer ${apiKey}` },
   })) as { data?: Array<{ id: string }>; };
 
@@ -101,12 +107,13 @@ export async function listProviderModels(
   provider: AiProvider,
   apiKey: string,
   capability: AiModelCapability,
+  baseUrl?: string | null,
 ): Promise<ListedModel[]> {
   const result: ListingResult =
     provider === "OPENROUTER"
       ? await listOpenRouter(capability)
       : provider === "OPENAI"
-        ? await listOpenAi(apiKey, capability)
+        ? await listOpenAi(apiKey, capability, baseUrl)
         : await listGoogle(apiKey, capability);
   return result.models;
 }

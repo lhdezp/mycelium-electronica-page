@@ -384,6 +384,9 @@ model AiProviderConfig {
   id                String     @id @default(cuid())
   provider          AiProvider
   label             String
+  // Solo para proveedores compatibles con la API de OpenAI: cuando está
+  // presente, el cliente apunta acá en lugar de https://api.openai.com/v1.
+  baseUrl           String?
   apiKeyCipher      String?
   apiKeyIv          String?
   apiKeyTag         String?
@@ -399,6 +402,7 @@ model AiProviderConfig {
   updatedAt         DateTime   @updatedAt
 
   models            AiModel[]
+  catalog           AiModelCatalog[]
 
   @@index([provider])
   @@index([isDefault])
@@ -422,17 +426,21 @@ model AiModel {
 
 // Catálogo de modelos que el proveedor ofrece. Se sincroniza desde la API al
 // registrar o actualizar un proveedor. `AiModel` sigue siendo "lo que usas".
+// Se indexa por configuración y no por proveedor: dos configuraciones de la
+// misma familia (OpenAI oficial + un compatible) tienen listados distintos.
 model AiModelCatalog {
   id         String            @id @default(cuid())
-  provider   AiProvider
+  configId   String
   capability AiModelCapability
   modelId    String
   label      String?
   pricing    Json?
   fetchedAt  DateTime  @default(now())
 
-  @@unique([provider, capability, modelId])
-  @@index([provider, capability])
+  config AiProviderConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+
+  @@unique([configId, capability, modelId])
+  @@index([configId, capability])
 }
 
 model AiUsage {
