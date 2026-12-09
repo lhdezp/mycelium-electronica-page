@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { slugify } from "@/lib/utils";
+import { deleteCatalogItem } from "@/lib/deletion";
 
 export async function saveCategoryAction(formData: FormData) {
   await requirePermission("CATALOG_WRITE");
@@ -32,19 +34,127 @@ export async function saveCategoryAction(formData: FormData) {
   revalidatePath("/");
 }
 
-export async function deleteCategoryAction(formData: FormData) {
-  await requirePermission("CATALOG_WRITE");
-  const id = String(formData.get("id") ?? "");
-  if (!id) return;
-
-  const count = await db.catalogItem.count({ where: { categoryId: id } });
-  if (count > 0) {
-    await db.category.update({ where: { id }, data: { isActive: false } });
-  } else {
-    await db.category.delete({ where: { id } });
-  }
-
+function revalidateCatalog() {
   revalidatePath("/admin/categorias");
   revalidatePath("/admin/catalogo");
   revalidatePath("/");
+}
+
+/**
+ * Safe deletion: when the category still has items it is deactivated (items and
+ * their history stay untouched); it is hard-deleted only when empty. Every call
+ * records the operation and the user in the audit log.
+ */
+export async function deleteCategoryAction(formData: FormData) {
+  const user = await requirePermission("CATALOG_WRITE");
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+
+  const category = await db.category.findUnique({
+    where: { id },
+    include: { _count: { select: { items: true } } },
+  });
+  if (!category) return;
+
+  const snapshot = {
+    name: category.name,
+    slug: category.slug,
+    items: category._count.items,
+  } satisfies Record<string, unknown>;
+
+  if (category._count.items === 0) {
+    try {
+      await db.$transaction([
+        db.category.delete({ where: { id } }),
+        db.auditLog.create({
+          data: {
+            userId: user.id,
+            action: "CATEGORY_DELETED",
+            entity: "Category",
+            entityId: id,
+            before: snapshot as unknown as Prisma.InputJsonValue,
+          },
+        }),
+      ]);
+      revalidateCatalog();
+      return;
+    } catch {
+      // An item was attached between the check and the delete; fall back to
+      // deactivation instead of failing the request.
+    }
+  }
+
+  await db.$transaction([
+    db.category.update({ where: { id }, data: { isActive: false } }),
+    db.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "CATEGORY_DEACTIVATED",
+        entity: "Category",
+        entityId: id,
+        before: snapshot as unknown as Prisma.InputJsonValue,
+      },
+    }),
+  ]);
+
+  revalidateCatalog();
+}
+
+/**
+ * Cascade deletion: applies the safe product rule to every item in the category.
+ * Items without sales/stock history are hard-deleted; the rest are deactivated
+ * so their sales and audit trail survive. The category is hard-deleted only when
+ * it ends up empty, otherwise it is deactivated.
+ */
+export async function deleteCategoryCascadeAction(formData: FormData) {
+  const user = await requirePermission("CATALOG_WRITE");
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+
+  const category = await db.category.findUnique({
+    where: { id },
+    include: { items: { select: { id: true, name: true, sku: true } } },
+  });
+  if (!category) return;
+
+  for (const item of category.items) {
+    await deleteCatalogItem(item.id, user.id);
+  }
+
+  const remaining = await db.catalogItem.count({ where: { categoryId: id } });
+  const snapshot = {
+    name: category.name,
+    slug: category.slug,
+    items: category.items.map((item) => ({ id: item.id, name: item.name, sku: item.sku })),
+  } satisfies Record<string, unknown>;
+
+  if (remaining === 0) {
+    await db.$transaction([
+      db.category.delete({ where: { id } }),
+      db.auditLog.create({
+        data: {
+          userId: user.id,
+          action: "CATEGORY_CASCADE_DELETED",
+          entity: "Category",
+          entityId: id,
+          before: snapshot as unknown as Prisma.InputJsonValue,
+        },
+      }),
+    ]);
+  } else {
+    await db.$transaction([
+      db.category.update({ where: { id }, data: { isActive: false } }),
+      db.auditLog.create({
+        data: {
+          userId: user.id,
+          action: "CATEGORY_CASCADE_DEACTIVATED",
+          entity: "Category",
+          entityId: id,
+          before: snapshot as unknown as Prisma.InputJsonValue,
+        },
+      }),
+    ]);
+  }
+
+  revalidateCatalog();
 }

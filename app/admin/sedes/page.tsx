@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
-import { saveLocationAction, deleteLocationAction } from "@/app/admin/sedes/actions";
+import {
+  saveLocationAction,
+  deleteLocationAction,
+  transferLocationStockAction,
+} from "@/app/admin/sedes/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -59,57 +63,107 @@ export default async function LocationsPage() {
       </form>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {locations.map((location) => (
-          <div key={location.id} className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="break-words text-base font-extrabold text-brand-navy">{location.name}</p>
-                <p className="mt-0.5 text-[11px] text-slate-400">
-                  {location._count.inventory} ítems de inventario · {location._count.sales} ventas ·{" "}
-                  {location._count.userAccess} usuarios
-                </p>
-              </div>
-              <Badge tone={location.isActive ? "green" : "slate"} className="shrink-0">
-                {location.isActive ? "Activa" : "Inactiva"}
-              </Badge>
-            </div>
+        {locations.map((location) => {
+          const transferTargets = locations.filter(
+            (entry) => entry.id !== location.id && entry.isActive,
+          );
 
-            <form action={saveLocationAction} className="mt-4 space-y-3">
-              <input type="hidden" name="id" value={location.id} />
-              <Input name="name" defaultValue={location.name} required />
-              <Input name="address" defaultValue={location.address ?? ""} placeholder="Dirección" />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input name="phone" defaultValue={location.phone ?? ""} placeholder="Teléfono" />
-                <Input name="hours" defaultValue={location.hours ?? ""} placeholder="Horarios" />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                  <input
-                    type="checkbox"
-                    name="isActive"
-                    defaultChecked={location.isActive}
-                    className="h-4 w-4"
-                  />
-                  Activa
-                </label>
-                <div className="flex gap-2">
-                  <Button type="submit" size="sm" variant="outline">
-                    Guardar
-                  </Button>
-                  <ConfirmSubmit
-                    confirmMessage={`¿Eliminar la sede "${location.name}"? Si tiene ventas o inventario se desactivará en lugar de borrarse.`}
-                    size="sm"
-                    variant="ghost"
-                    formAction={deleteLocationAction}
-                    className="text-red-600 hover:bg-red-50"
-                  >
-                    Eliminar
-                  </ConfirmSubmit>
+          return (
+            <div key={location.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="break-words text-base font-extrabold text-brand-navy">{location.name}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    {location._count.inventory} ítems de inventario · {location._count.sales} ventas ·{" "}
+                    {location._count.userAccess} usuarios
+                  </p>
                 </div>
+                <Badge tone={location.isActive ? "green" : "slate"} className="shrink-0">
+                  {location.isActive ? "Activa" : "Inactiva"}
+                </Badge>
               </div>
-            </form>
-          </div>
-        ))}
+
+              <form action={saveLocationAction} className="mt-4 space-y-3">
+                <input type="hidden" name="id" value={location.id} />
+                <Input name="name" defaultValue={location.name} required />
+                <Input name="address" defaultValue={location.address ?? ""} placeholder="Dirección" />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input name="phone" defaultValue={location.phone ?? ""} placeholder="Teléfono" />
+                  <Input name="hours" defaultValue={location.hours ?? ""} placeholder="Horarios" />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                    <input
+                      type="checkbox"
+                      name="isActive"
+                      defaultChecked={location.isActive}
+                      className="h-4 w-4"
+                    />
+                    Activa
+                  </label>
+                  <div className="flex gap-2">
+                    <Button type="submit" size="sm" variant="outline">
+                      Guardar
+                    </Button>
+                    <ConfirmSubmit
+                      confirmMessage={`¿Eliminar la sede "${location.name}"? Se conservan sus ventas y movimientos. Si tiene historial o stock, se desactivará en lugar de borrarse.`}
+                      size="sm"
+                      variant="ghost"
+                      formAction={deleteLocationAction}
+                      className="text-red-600 hover:bg-red-50"
+                    >
+                      Eliminar
+                    </ConfirmSubmit>
+                  </div>
+                </div>
+              </form>
+
+              {transferTargets.length > 0 ? (
+                <div className="mt-4 border-t border-slate-100 pt-4">
+                  <form
+                    action={transferLocationStockAction}
+                    className="flex flex-wrap items-center gap-2"
+                  >
+                    <input type="hidden" name="fromId" value={location.id} />
+                    <label
+                      htmlFor={`to-${location.id}`}
+                      className="text-xs font-semibold text-slate-600"
+                    >
+                      Transferir stock a
+                    </label>
+                    <select
+                      id={`to-${location.id}`}
+                      name="toId"
+                      required
+                      defaultValue=""
+                      className="h-9 rounded-lg border border-slate-200 px-2 text-xs"
+                    >
+                      <option value="" disabled>
+                        Elegí sede destino
+                      </option>
+                      {transferTargets.map((target) => (
+                        <option key={target.id} value={target.id}>
+                          {target.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ConfirmSubmit
+                      confirmMessage={`¿Mover todo el stock de "${location.name}" a la sede elegida? Se registrarán los movimientos de transferencia.`}
+                      size="sm"
+                      variant="navy"
+                    >
+                      Transferir
+                    </ConfirmSubmit>
+                  </form>
+                  <p className="mt-2 text-[11px] text-slate-400">
+                    Mueve todas las unidades a la sede destino. Después podés desactivar o eliminar
+                    esta sede.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

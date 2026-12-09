@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
-import { saveCategoryAction, deleteCategoryAction } from "@/app/admin/categorias/actions";
+import { saveCategoryAction, deleteCategoryAction, deleteCategoryCascadeAction } from "@/app/admin/categorias/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -97,19 +97,29 @@ export default async function CategoriesPage() {
                     />
                     Activa
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button type="submit" size="sm" variant="outline">
                       Guardar
                     </Button>
                     <ConfirmSubmit
-                      confirmMessage={`¿Eliminar la categoría "${category.name}"? Si tiene ítems asociados se ocultará en lugar de borrarse.`}
+                      confirmMessage={`¿Eliminar la categoría "${category.name}"? Se conservan sus ítems y su historial. Si tiene ítems, se ocultará en lugar de borrarse.`}
                       size="sm"
                       variant="ghost"
                       formAction={deleteCategoryAction}
                       className="text-red-600 hover:bg-red-50"
                     >
-                      Eliminar
+                      {category._count.items > 0 ? "Ocultar" : "Eliminar"}
                     </ConfirmSubmit>
+                    {category._count.items > 0 ? (
+                      <ConfirmSubmit
+                        confirmMessage={`¿Eliminar la categoría "${category.name}" y sus ${category._count.items} ítem(s)? Los ítems sin ventas ni movimientos se borran; los que tienen historial se desactivan. Las ventas se conservan. No se puede deshacer.`}
+                        size="sm"
+                        variant="danger"
+                        formAction={deleteCategoryCascadeAction}
+                      >
+                        Eliminar con ítems
+                      </ConfirmSubmit>
+                    ) : null}
                   </div>
                 </div>
               </form>

@@ -8,6 +8,7 @@ import { slugify } from "@/lib/utils";
 import { moneyToNumber, parseMoney, priceInputToCup } from "@/lib/money";
 import { isCloudinaryConfigured, uploadImageBuffer } from "@/lib/cloudinary";
 import { initializeItemLocations } from "@/lib/inventory";
+import { deleteCatalogItem } from "@/lib/deletion";
 
 const MAX_IMAGE_BYTES = 3.5 * 1024 * 1024;
 
@@ -161,19 +162,15 @@ export async function toggleItemAction(formData: FormData) {
 }
 
 export async function deleteItemAction(formData: FormData) {
-  await requirePermission("CATALOG_WRITE");
+  const user = await requirePermission("CATALOG_WRITE");
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
-  const saleCount = await db.saleItem.count({ where: { itemId: id } });
-  if (saleCount > 0) {
-    await db.catalogItem.update({ where: { id }, data: { isActive: false } });
-  } else {
-    await db.catalogItem.delete({ where: { id } }).catch(async () => {
-      await db.catalogItem.update({ where: { id }, data: { isActive: false } });
-    });
-  }
+  // Preserves sales and stock history; hard-deletes only when nothing depends on
+  // the item. Always writes an audit entry (operation + user).
+  await deleteCatalogItem(id, user.id);
 
   revalidatePath("/admin/catalogo");
+  revalidatePath("/admin/categorias");
   revalidatePath("/");
 }

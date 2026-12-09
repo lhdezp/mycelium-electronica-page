@@ -163,7 +163,7 @@ export default async function CatalogAdminPage({
                             <form action={deleteItemAction}>
                               <input type="hidden" name="id" value={item.id} />
                               <ConfirmSubmit
-                                confirmMessage={`¿Eliminar "${item.name}"? Si ya tiene ventas registradas se ocultará en lugar de borrarse.`}
+                                confirmMessage={`¿Eliminar "${item.name}"? Se conservan sus ventas y el historial de stock. Si tiene ventas o movimientos, el ítem se ocultará en lugar de borrarse.`}
                                 variant="ghost"
                                 className="h-auto rounded-lg px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50"
                               >

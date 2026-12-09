@@ -226,3 +226,92 @@ export async function ensureAllInventory() {
 
   return { locations: locations.length, locationItems, inventory };
 }
+
+export type TransferStockInput = {
+  fromLocationId: string;
+  toLocationId: string;
+  userId: string;
+  reason?: string | null;
+};
+
+export type TransferStockResult =
+  | { ok: true; items: number; units: number }
+  | { ok: false; reason: "same_location" | "missing_location" | "no_stock" | "conflict" };
+
+/**
+ * Moves every unit a source location holds into a target location, writing a
+ * `TRANSFER` stock movement on each side so the audit trail records where the
+ * stock went and who moved it. Source rows are zeroed (not deleted) to keep the
+ * per-location history consistent.
+ */
+export async function transferLocationStock(
+  input: TransferStockInput,
+): Promise<TransferStockResult> {
+  if (input.fromLocationId === input.toLocationId) {
+    return { ok: false, reason: "same_location" };
+  }
+
+  try {
+    return await db.$transaction(async (tx) => {
+      const [from, to] = await Promise.all([
+        tx.location.findUnique({ where: { id: input.fromLocationId } }),
+        tx.location.findUnique({ where: { id: input.toLocationId } }),
+      ]);
+      if (!from || !to) return { ok: false as const, reason: "missing_location" as const };
+
+      const rows = await tx.inventory.findMany({
+        where: { locationId: input.fromLocationId, quantity: { gt: 0 } },
+      });
+      if (rows.length === 0) return { ok: false as const, reason: "no_stock" as const };
+
+      let units = 0;
+      for (const row of rows) {
+        // Guarded zeroing: if a concurrent writer changed the row, abort so we
+        // never move more stock than the source actually had.
+        const zeroed = await tx.inventory.updateMany({
+          where: { id: row.id, version: row.version },
+          data: { quantity: 0, version: { increment: 1 } },
+        });
+        if (zeroed.count === 0) throw new Error("TRANSFER_CONFLICT");
+
+        await tx.inventory.upsert({
+          where: { locationId_itemId: { locationId: input.toLocationId, itemId: row.itemId } },
+          update: { quantity: { increment: row.quantity }, version: { increment: 1 } },
+          create: { locationId: input.toLocationId, itemId: row.itemId, quantity: row.quantity },
+        });
+
+        await tx.stockMovement.create({
+          data: {
+            locationId: input.fromLocationId,
+            itemId: row.itemId,
+            userId: input.userId,
+            type: "TRANSFER",
+            quantity: -row.quantity,
+            reason: input.reason ?? `Transferencia a ${to.name}`,
+            reference: `→ ${to.name}`,
+          },
+        });
+        await tx.stockMovement.create({
+          data: {
+            locationId: input.toLocationId,
+            itemId: row.itemId,
+            userId: input.userId,
+            type: "TRANSFER",
+            quantity: row.quantity,
+            reason: input.reason ?? `Transferencia desde ${from.name}`,
+            reference: `← ${from.name}`,
+          },
+        });
+
+        units += row.quantity;
+      }
+
+      return { ok: true as const, items: rows.length, units };
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "TRANSFER_CONFLICT") {
+      return { ok: false, reason: "conflict" };
+    }
+    throw error;
+  }
+}

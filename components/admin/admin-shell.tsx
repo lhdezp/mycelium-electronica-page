@@ -18,6 +18,7 @@ import {
   Menu,
   Package,
   Percent,
+  ScrollText,
   Settings,
   Share2,
   ShoppingCart,
@@ -74,6 +75,7 @@ const groups: { label: string; items: NavItem[] }[] = [
     label: "Administración",
     items: [
       { href: "/admin/usuarios", label: "Usuarios", icon: Users, permission: "USERS_MANAGE" },
+      { href: "/admin/actividad", label: "Actividad", icon: ScrollText, permission: "REPORTS_READ" },
       { href: "/admin/ajustes", label: "Ajustes", icon: Settings, permission: "SETTINGS_MANAGE" },
     ],
   },

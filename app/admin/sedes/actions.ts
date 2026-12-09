@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
-import { ensureLocationInventory } from "@/lib/inventory";
+import { ensureLocationInventory, transferLocationStock } from "@/lib/inventory";
 import { slugify } from "@/lib/utils";
 
 export async function saveLocationAction(formData: FormData) {
@@ -36,21 +37,110 @@ export async function saveLocationAction(formData: FormData) {
   revalidatePath("/admin/inventario");
 }
 
+/**
+ * Moves all stock from one location to another, recording the movement on both
+ * sides (TRANSFER) and an audit entry with the user who did it. The source stays
+ * active; the operator can deactivate it afterwards.
+ */
+export async function transferLocationStockAction(formData: FormData) {
+  const user = await requirePermission("LOCATIONS_MANAGE");
+
+  const fromId = String(formData.get("fromId") ?? "");
+  const toId = String(formData.get("toId") ?? "");
+  if (!fromId || !toId) return;
+
+  const result = await transferLocationStock({
+    fromLocationId: fromId,
+    toLocationId: toId,
+    userId: user.id,
+    reason: "Transferencia entre sedes",
+  });
+
+  if (!result.ok) return;
+
+  await db.auditLog.create({
+    data: {
+      userId: user.id,
+      action: "LOCATION_STOCK_TRANSFERRED",
+      entity: "Location",
+      entityId: fromId,
+      after: {
+        from: fromId,
+        to: toId,
+        items: result.items,
+        units: result.units,
+      },
+    },
+  });
+
+  revalidatePath("/admin/sedes");
+  revalidatePath("/admin/inventario");
+  revalidatePath("/admin");
+}
+
+/**
+ * Deletes a location when nothing financial depends on it (no sales, no stock
+ * movements, no positive stock); otherwise it is deactivated so its sales and
+ * audit trail survive. Either outcome is recorded in the audit log.
+ *
+ * Tip: to close a branch that still holds stock, transfer the stock to another
+ * location first with `transferLocationStockAction`.
+ */
 export async function deleteLocationAction(formData: FormData) {
-  await requirePermission("LOCATIONS_MANAGE");
+  const user = await requirePermission("LOCATIONS_MANAGE");
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
-  const [sales, inventory] = await Promise.all([
+  const location = await db.location.findUnique({ where: { id }, select: { name: true } });
+  if (!location) return;
+
+  const [sales, movements, stockLines] = await Promise.all([
     db.sale.count({ where: { locationId: id } }),
-    db.inventory.count({ where: { locationId: id } }),
+    db.stockMovement.count({ where: { locationId: id } }),
+    db.inventory.count({ where: { locationId: id, quantity: { gt: 0 } } }),
   ]);
 
-  if (sales > 0 || inventory > 0) {
-    await db.location.update({ where: { id }, data: { isActive: false } });
-  } else {
-    await db.location.delete({ where: { id } });
+  const snapshot = { name: location.name, sales, movements, stockLines } satisfies Record<
+    string,
+    unknown
+  >;
+  const canHardDelete = sales === 0 && movements === 0 && stockLines === 0;
+
+  if (canHardDelete) {
+    try {
+      await db.$transaction([
+        db.location.delete({ where: { id } }),
+        db.auditLog.create({
+          data: {
+            userId: user.id,
+            action: "LOCATION_DELETED",
+            entity: "Location",
+            entityId: id,
+            before: snapshot as unknown as Prisma.InputJsonValue,
+          },
+        }),
+      ]);
+      revalidatePath("/admin/sedes");
+      revalidatePath("/admin/inventario");
+      return;
+    } catch {
+      // A sale or movement appeared between the check and the delete; fall back
+      // to deactivation instead of failing the request.
+    }
   }
+
+  await db.$transaction([
+    db.location.update({ where: { id }, data: { isActive: false } }),
+    db.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "LOCATION_DEACTIVATED",
+        entity: "Location",
+        entityId: id,
+        before: snapshot as unknown as Prisma.InputJsonValue,
+      },
+    }),
+  ]);
 
   revalidatePath("/admin/sedes");
   revalidatePath("/admin/inventario");
