@@ -4,50 +4,116 @@ import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader } from "@/components/admin/shared";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { ActionForm } from "@/components/forms/action-form";
-import { ImageGenerator } from "@/app/admin/imagenes/image-generator";
+import { ThreadList } from "@/components/admin/thread-list";
+import { ImageChat } from "@/app/admin/imagenes/image-chat";
 import { deleteGeneratedAssetAction } from "@/app/admin/imagenes/actions";
+import { toImageChatMessage, toImageThreadSummary } from "@/lib/images/chat";
 
 export const dynamic = "force-dynamic";
 
-export default async function ImagesPage() {
+export default async function ImagesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ hilo?: string }>;
+}) {
   const user = await requirePermission("IMAGES_GENERATE");
-  const assets = await db.generatedAsset.findMany({
-    where: { type: "PROMO_IMAGE", createdById: user.id },
-    orderBy: { createdAt: "desc" },
-    take: 8,
-  });
+  const { hilo } = await searchParams;
+  const requestedThreadId = hilo && hilo !== "nueva" ? hilo : null;
 
-  const imageConfigs = await db.aiProviderConfig.findMany({
-    where: { isEnabled: true, apiKeyCipher: { not: null }, models: { some: { capability: "IMAGE" } } },
-    orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
-    select: {
-      id: true,
-      label: true,
-      provider: true,
-      models: {
-        where: { capability: "IMAGE" },
-        orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
-        select: { modelId: true, isDefault: true },
+  const [threads, threadWithMessages, assets, imageConfigs] = await Promise.all([
+    db.imageThread.findMany({
+      where: { userId: user.id },
+      orderBy: { updatedAt: "desc" },
+      take: 20,
+    }),
+    requestedThreadId
+      ? db.imageThread.findFirst({
+          where: { id: requestedThreadId, userId: user.id },
+          include: {
+            messages: {
+              orderBy: { createdAt: "desc" },
+              take: 80,
+              include: { asset: true },
+            },
+          },
+        })
+      : hilo === "nueva"
+        ? Promise.resolve(null)
+        : db.imageThread.findFirst({
+            where: { userId: user.id },
+            orderBy: { updatedAt: "desc" },
+            include: {
+              messages: {
+                orderBy: { createdAt: "desc" },
+                take: 80,
+                include: { asset: true },
+              },
+            },
+          }),
+    db.generatedAsset.findMany({
+      where: { type: "PROMO_IMAGE", createdById: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+    }),
+    db.aiProviderConfig.findMany({
+      where: {
+        isEnabled: true,
+        apiKeyCipher: { not: null },
+        models: { some: { capability: "IMAGE" } },
       },
-    },
-  });
+      orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        label: true,
+        provider: true,
+        models: {
+          where: { capability: "IMAGE" },
+          orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+          select: { modelId: true, isDefault: true },
+        },
+      },
+    }),
+  ]);
 
   const imageProviders = imageConfigs.map((config) => ({
     configId: config.id,
     label: config.label,
     provider: config.provider,
     modelIds: config.models.map((model) => model.modelId),
-    defaultModelId: config.models.find((model) => model.isDefault)?.modelId ?? config.models[0]?.modelId,
+    defaultModelId:
+      config.models.find((model) => model.isDefault)?.modelId ?? config.models[0]?.modelId,
   }));
 
+  const activeThread = threadWithMessages
+    ? {
+        summary: toImageThreadSummary(threadWithMessages),
+        messages: [...threadWithMessages.messages]
+          .reverse()
+          .map((message) => toImageChatMessage(message)),
+      }
+    : null;
+
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="Imágenes promocionales"
-        description="Genera piezas visuales con IA, opcionalmente a partir de una imagen guía. Se guardan en Cloudinary."
+        description="Conversa para generar y ajustar piezas visuales. Puedes partir de una imagen guía; todo se guarda en Cloudinary."
       />
 
-      <ImageGenerator imageProviders={imageProviders} />
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+        <ThreadList
+          threads={threads.map((thread) => toImageThreadSummary(thread))}
+          activeId={activeThread?.summary.id ?? null}
+          basePath="/admin/imagenes"
+        />
+
+        <ImageChat
+          key={activeThread?.summary.id ?? "nueva"}
+          threadId={activeThread?.summary.id ?? null}
+          initialMessages={activeThread?.messages ?? []}
+          imageProviders={imageProviders}
+        />
+      </div>
 
       {assets.length > 0 ? (
         <section>
@@ -56,7 +122,10 @@ export default async function ImagesPage() {
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {assets.map((asset) => (
-              <div key={asset.id} className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div
+                key={asset.id}
+                className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white"
+              >
                 {asset.resultUrl ? (
                   <div className="relative aspect-square bg-brand-mist">
                     <Image
@@ -72,10 +141,16 @@ export default async function ImagesPage() {
                   <div className="min-w-0">
                     <p className="line-clamp-2 text-[11px] text-slate-500">{asset.prompt}</p>
                     <p className="mt-1 text-[10px] text-slate-400">
-                      {new Intl.DateTimeFormat("es-419", { dateStyle: "short" }).format(asset.createdAt)}
+                      {new Intl.DateTimeFormat("es-419", { dateStyle: "short" }).format(
+                        asset.createdAt,
+                      )}
                     </p>
                   </div>
-                  <ActionForm action={deleteGeneratedAssetAction} successMessage="Imagen eliminada." className="shrink-0">
+                  <ActionForm
+                    action={deleteGeneratedAssetAction}
+                    successMessage="Imagen eliminada."
+                    className="shrink-0"
+                  >
                     <input type="hidden" name="id" value={asset.id} />
                     <ConfirmSubmit
                       confirmMessage="¿Eliminar esta imagen generada? También se borra de Cloudinary."

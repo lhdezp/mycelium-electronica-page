@@ -91,6 +91,12 @@ enum ProposalStatus {
   PROCESSING
   APPLIED
   REJECTED
+  SUPERSEDED
+}
+
+enum ChatMessageRole {
+  USER
+  ASSISTANT
 }
 
 enum SyncOperationType {
@@ -117,6 +123,8 @@ model User {
   proposals       AgentProposal[]
   syncReceipts    SyncReceipt[]
   generatedAssets GeneratedAsset[]
+  agentThreads    AgentThread[]
+  imageThreads    ImageThread[]
 
   @@index([role])
 }
@@ -482,11 +490,16 @@ model GeneratedAsset {
   textContent    String?
   itemIds        Json?
   createdById    String
+  sourceAssetId  String?
   createdAt      DateTime  @default(now())
 
-  createdBy User @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdBy     User            @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  sourceAsset   GeneratedAsset? @relation("AssetLineage", fields: [sourceAssetId], references: [id], onDelete: SetNull)
+  derivedAssets GeneratedAsset[] @relation("AssetLineage")
+  message       ImageMessage?
 
   @@index([type, createdAt])
+  @@index([sourceAssetId])
 }
 
 model AuditLog {
@@ -517,8 +530,63 @@ model AgentProposal {
   result    Json?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message AgentMessage?
 
   @@index([userId, status])
+}
+
+model AgentThread {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AgentMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model AgentMessage {
+  id         String           @id @default(cuid())
+  threadId   String
+  role       ChatMessageRole
+  content    String
+  proposalId String?          @unique
+  createdAt  DateTime         @default(now())
+
+  thread   AgentThread    @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  proposal AgentProposal? @relation(fields: [proposalId], references: [id], onDelete: SetNull)
+
+  @@index([threadId, createdAt])
+}
+
+model ImageThread {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ImageMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model ImageMessage {
+  id        String           @id @default(cuid())
+  threadId  String
+  role      ChatMessageRole
+  content   String
+  assetId   String?          @unique
+  createdAt DateTime         @default(now())
+
+  thread ImageThread     @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  asset  GeneratedAsset? @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@index([threadId, createdAt])
 }
 
 model SyncReceipt {

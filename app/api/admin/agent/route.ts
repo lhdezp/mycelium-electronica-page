@@ -3,14 +3,32 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser, can } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
-import { agentActionSchema, buildAgentContext } from "@/lib/agent/proposals";
+import {
+  agentActionSchema,
+  agentTurnSchema,
+  buildAgentContext,
+} from "@/lib/agent/proposals";
+import {
+  buildAgentMessages,
+  AGENT_HISTORY_LIMIT,
+  AGENT_MESSAGE_MAX_LENGTH,
+} from "@/lib/agent/history";
+import {
+  buildAgentSystemPrompt,
+  toAgentChatMessage,
+  toAgentThreadSummary,
+} from "@/lib/agent/chat";
+import { threadTitle } from "@/lib/chat-title";
 import { resolveProvider, recordProviderError, recordUsage } from "@/lib/ai/provider";
 import { checkRateLimit } from "@/lib/ai/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const bodySchema = z.object({ prompt: z.string().min(3).max(2000) });
+const bodySchema = z.object({
+  threadId: z.string().min(1).max(64).optional(),
+  message: z.string().min(3).max(AGENT_MESSAGE_MAX_LENGTH),
+});
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -24,12 +42,45 @@ export async function POST(request: Request) {
     return Response.json({ error: "Demasiadas solicitudes. Espera unos minutos." }, { status: 429 });
   }
 
-  let prompt: string;
+  let payload: z.infer<typeof bodySchema>;
   try {
-    prompt = bodySchema.parse(await request.json()).prompt;
+    payload = bodySchema.parse(await request.json());
   } catch {
     return Response.json({ error: "Pedido inválido." }, { status: 400 });
   }
+
+  const prompt = payload.message.trim();
+
+  const thread = payload.threadId
+    ? await db.agentThread.findFirst({
+        where: { id: payload.threadId, userId: user.id },
+      })
+    : null;
+
+  if (payload.threadId && !thread) {
+    return Response.json({ error: "La conversación ya no está disponible." }, { status: 404 });
+  }
+
+  const [history, pending] = await Promise.all([
+    thread
+      ? db.agentMessage.findMany({
+          where: { threadId: thread.id },
+          orderBy: { createdAt: "desc" },
+          take: AGENT_HISTORY_LIMIT,
+          select: { role: true, content: true },
+        })
+      : Promise.resolve([]),
+    thread
+      ? db.agentProposal.findFirst({
+          where: {
+            userId: user.id,
+            status: "PENDING",
+            message: { is: { threadId: thread.id } },
+          },
+          orderBy: { createdAt: "desc" },
+        })
+      : Promise.resolve(null),
+  ]);
 
   const provider = await resolveProvider();
   if (!provider) {
@@ -40,34 +91,29 @@ export async function POST(request: Request) {
   }
 
   const context = await buildAgentContext();
-  const now = new Date().toISOString();
-
-  const system = [
-    "Eres el agente administrativo de Mycelium Electrónica.",
-    "Conviertes pedidos en lenguaje natural en UNA acción concreta y segura sobre el sistema.",
-    "Solo puedes proponer acciones sobre catálogo, categorías, descuentos, stock y ajustes del negocio.",
-    "Nunca propongas acciones sobre usuarios, permisos, ventas, claves de API ni datos de clientes.",
-    "Usa únicamente IDs existentes del contexto. Si falta un dato obligatorio, no inventes: devuelve la acción más conservadora posible o un resumen pidiendo el dato.",
-    "Los precios y montos fijos se expresan en pesos con decimales (ej.: $12,500.50 = 12500.50).",
-    "El resumen debe explicar en una frase qué se va a hacer, en español neutro latinoamericano (trato de tú, sin voseo ni regionalismos).",
-    `Fecha actual: ${now}.`,
-    "",
-    "CONTEXTO ACTUAL:",
+  const system = buildAgentSystemPrompt({
     context,
-  ].join("\n");
+    pending,
+    now: new Date().toISOString(),
+  });
 
   try {
-    const { output: object, usage } = await generateText({
+    const { output: turn, usage } = await generateText({
       model: provider.model,
-      output: Output.object({ schema: agentActionSchema }),
+      output: Output.object({ schema: agentTurnSchema }),
       system,
-      prompt,
+      messages: buildAgentMessages(history.reverse(), prompt),
       temperature: 0.2,
-      maxOutputTokens: Math.max(800, provider.maxOutputTokens),
+      maxOutputTokens: Math.max(1200, provider.maxOutputTokens),
     });
 
-    if (!object) {
+    if (!turn) {
       throw new Error("El agente no devolvió una propuesta válida.");
+    }
+
+    const parsed = agentActionSchema.safeParse(turn.proposal);
+    if (!parsed.success) {
+      throw new Error("El agente devolvió una acción inválida.");
     }
 
     await recordUsage({
@@ -77,18 +123,64 @@ export async function POST(request: Request) {
       outputTokens: usage.outputTokens,
     });
 
-    const proposal = await db.agentProposal.create({
-      data: {
-        userId: user.id,
-        action: object.action,
-        summary: object.summary,
-        payload: object as unknown as Prisma.InputJsonValue,
-        status: "PENDING",
-      },
+    const action = parsed.data;
+
+    const result = await db.$transaction(async (tx) => {
+      const threadRecord =
+        thread ??
+        (await tx.agentThread.create({
+          data: { userId: user.id, title: threadTitle(prompt) },
+        }));
+
+      await tx.agentMessage.create({
+        data: { threadId: threadRecord.id, role: "USER", content: prompt },
+      });
+
+      // A revised request replaces the previous pending proposal instead of
+      // accumulating stale cards in the same conversation.
+      await tx.agentProposal.updateMany({
+        where: {
+          userId: user.id,
+          status: "PENDING",
+          message: { is: { threadId: threadRecord.id } },
+        },
+        data: { status: "SUPERSEDED", appliedAt: new Date() },
+      });
+
+      const proposal = await tx.agentProposal.create({
+        data: {
+          userId: user.id,
+          action: action.action,
+          summary: action.summary,
+          payload: action as unknown as Prisma.InputJsonValue,
+          status: "PENDING",
+        },
+      });
+
+      const assistantMessage = await tx.agentMessage.create({
+        data: {
+          threadId: threadRecord.id,
+          role: "ASSISTANT",
+          content: turn.reply,
+          proposalId: proposal.id,
+        },
+        include: { proposal: true },
+      });
+
+      await tx.agentThread.update({
+        where: { id: threadRecord.id },
+        data: { updatedAt: new Date() },
+      });
+
+      return { thread: threadRecord, message: assistantMessage };
     });
 
-    return Response.json({ proposal: { id: proposal.id, summary: object.summary, action: object.action } });
+    return Response.json({
+      thread: toAgentThreadSummary(result.thread),
+      message: toAgentChatMessage(result.message),
+    });
   } catch (error) {
+    console.error("[admin/agent]", error);
     await recordProviderError(provider.configId, error);
     return Response.json(
       { error: "El agente no pudo procesar el pedido. Prueba reformularlo." },

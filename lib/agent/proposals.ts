@@ -108,6 +108,19 @@ export const agentActionSchema = z.discriminatedUnion("action", [
 
 export type AgentAction = z.infer<typeof agentActionSchema>;
 
+export const agentTurnSchema = z.object({
+  reply: z
+    .string()
+    .min(1)
+    .max(1200)
+    .describe(
+      "Respuesta breve en español neutro para el chat: qué entendiste y qué propones. No incluyas JSON ni detalles técnicos.",
+    ),
+  proposal: agentActionSchema,
+});
+
+export type AgentTurn = z.infer<typeof agentTurnSchema>;
+
 export async function buildAgentContext() {
   const [items, categories, locations, discounts, settings] = await Promise.all([
     db.catalogItem.findMany({

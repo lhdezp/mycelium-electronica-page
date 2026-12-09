@@ -1,14 +1,100 @@
 import "server-only";
-import { generateImage } from "ai";
+import { generateImage, generateText } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { AiProvider } from "@prisma/client";
 import { db } from "@/lib/db";
-import { readApiKey, resolveImageProvider, recordProviderError, recordProviderSuccess } from "@/lib/ai/provider";
+import {
+  readApiKey,
+  resolveImageProvider,
+  resolveProvider,
+  recordProviderError,
+  recordProviderSuccess,
+  recordUsage,
+} from "@/lib/ai/provider";
 import { generateAgnesImage } from "@/lib/ai/agnes";
+import { cleanImagePrompt, fallbackImagePrompt } from "@/lib/ai/image-prompt";
 
 export type GeneratedImage = { buffer: Buffer; mime: string };
+
+const REFERENCE_MAX_BYTES = 20 * 1024 * 1024;
+const REFERENCE_TIMEOUT_MS = 15_000;
+
+export async function refineImagePrompt(input: {
+  previousPrompt: string;
+  instruction: string;
+}): Promise<{ prompt: string; refined: boolean }> {
+  const fallback = fallbackImagePrompt(input.previousPrompt, input.instruction);
+  const provider = await resolveProvider().catch(() => null);
+  if (!provider) return { prompt: fallback, refined: false };
+
+  try {
+    const result = await generateText({
+      model: provider.model,
+      system: [
+        "Eres director de arte de Mycelium Electrónica.",
+        "Recibes el prompt de una imagen generada y un ajuste pedido por el equipo.",
+        "Devuelve SOLO el prompt completo y autosuficiente para volver a generar la imagen, integrando el ajuste.",
+        "Mantén el idioma original, el estilo y todos los elementos que no se pidió cambiar.",
+        "No expliques nada, no uses comillas, markdown ni numeración. Máximo 120 palabras.",
+      ].join("\n"),
+      prompt: `Prompt actual:\n${input.previousPrompt}\n\nAjuste pedido:\n${input.instruction}`,
+      temperature: 0.3,
+      maxOutputTokens: 400,
+    });
+
+    await recordUsage({
+      provider: provider.provider,
+      model: provider.modelId,
+      inputTokens: result.usage.inputTokens,
+      outputTokens: result.usage.outputTokens,
+    });
+
+    const prompt = cleanImagePrompt(result.text);
+    if (prompt.length < 8) return { prompt: fallback, refined: false };
+    return { prompt, refined: true };
+  } catch (error) {
+    await recordProviderError(provider.configId, error);
+    return { prompt: fallback, refined: false };
+  }
+}
+
+export async function fetchImageAsReference(
+  url: string,
+): Promise<{ buffer: Buffer; mime: string } | null> {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+
+  // Only reuse assets that we uploaded to Cloudinary.
+  if (parsed.protocol !== "https:" || !parsed.hostname.endsWith("cloudinary.com")) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(parsed, {
+      signal: AbortSignal.timeout(REFERENCE_TIMEOUT_MS),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+
+    const length = Number(response.headers.get("content-length") ?? 0);
+    if (length > REFERENCE_MAX_BYTES) return null;
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.byteLength === 0 || buffer.byteLength > REFERENCE_MAX_BYTES) return null;
+
+    const mime = response.headers.get("content-type")?.split(";")[0]?.trim() || "image/png";
+    return { buffer, mime };
+  } catch {
+    return null;
+  }
+}
+
 
 function buildImageModel(provider: AiProvider, apiKey: string, modelId: string, baseUrl?: string | null) {
   switch (provider) {
