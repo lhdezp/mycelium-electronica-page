@@ -31,15 +31,31 @@ export function SaleForm({
   locations: { id: string; name: string }[];
   items: SaleItem[];
 }) {
-  const [state, formAction, pending] = useActionState(createSaleAction, initialState);
   const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
   const [lines, setLines] = useState<Line[]>([]);
   const [query, setQuery] = useState("");
-  const [pricing, setPricing] = useState<{ total: number; discount: number } | null>(null);
-  const [pricingStatus, setPricingStatus] = useState<PricingStatus>("idle");
+  const [pricing, setPricing] = useState<{
+    signature: string;
+    total: number;
+    discount: number;
+  } | null>(null);
+  const [pricingError, setPricingError] = useState<string | null>(null);
   const [pricingTick, setPricingTick] = useState(0);
   const [stockMap, setStockMap] = useState<Record<string, number>>(() =>
     Object.fromEntries(items.map((item) => [item.id, item.stock])),
+  );
+
+  const [state, formAction, pending] = useActionState(
+    async (previous: SaleFormState, formData: FormData) => {
+      const result = await createSaleAction(previous, formData);
+      if (result.ok) {
+        setLines([]);
+        setPricing(null);
+        setPricingError(null);
+      }
+      return result;
+    },
+    initialState,
   );
 
   const itemMap = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
@@ -55,17 +71,19 @@ export function SaleForm({
 
   const signature = lines.map((line) => `${line.itemId}:${line.quantity}`).join("|");
   const hasLines = lines.length > 0;
-  const displayedPricing = hasLines && pricingStatus === "ready" ? pricing : null;
+  const pricingStatus: PricingStatus = !hasLines
+    ? "idle"
+    : pricing?.signature === signature
+      ? "ready"
+      : pricingError === signature
+        ? "error"
+        : "loading";
+  const displayedPricing = pricingStatus === "ready" ? pricing : null;
   const canSubmit = hasLines && pricingStatus !== "error" && !pending;
 
   useEffect(() => {
-    if (!hasLines) {
-      setPricing(null);
-      setPricingStatus("idle");
-      return;
-    }
+    if (!hasLines) return;
     let cancelled = false;
-    setPricingStatus("loading");
     fetch("/api/cart/validate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -77,30 +95,20 @@ export function SaleForm({
       .then((data) => {
         if (cancelled) return;
         if (data) {
-          setPricing({ total: data.total, discount: data.discount });
-          setPricingStatus("ready");
+          setPricing({ signature, total: data.total, discount: data.discount });
+          setPricingError(null);
         } else {
-          setPricingStatus("error");
+          setPricingError(signature);
         }
       })
       .catch(() => {
-        if (!cancelled) setPricingStatus("error");
+        if (!cancelled) setPricingError(signature);
       });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature, hasLines, pricingTick]);
-
-  useEffect(() => {
-    if (state.ok) {
-      // Reset the draft once a sale has been registered successfully.
-      setLines([]);
-      setPricing(null);
-      setPricingStatus("idle");
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-    }
-  }, [state.ok, state]);
 
   useEffect(() => {
     // Keep the displayed stock in sync with the fresh server-side item list.
@@ -125,6 +133,8 @@ export function SaleForm({
   }, [locationId]);
 
   function addItem(itemId: string) {
+    setPricing(null);
+    setPricingError(null);
     setLines((current) => {
       const existing = current.find((line) => line.itemId === itemId);
       if (existing) {
@@ -137,6 +147,8 @@ export function SaleForm({
   }
 
   function updateQuantity(itemId: string, quantity: number) {
+    setPricing(null);
+    setPricingError(null);
     setLines((current) =>
       quantity <= 0
         ? current.filter((line) => line.itemId !== itemId)
@@ -312,7 +324,10 @@ export function SaleForm({
               </span>
               <button
                 type="button"
-                onClick={() => setPricingTick((current) => current + 1)}
+                onClick={() => {
+                  setPricingError(null);
+                  setPricingTick((current) => current + 1);
+                }}
                 className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
               >
                 <RefreshCw className="h-3 w-3" />

@@ -74,69 +74,70 @@ export default async function CategoriesPage() {
             </div>
 
             {canWrite ? (
-              <ActionForm
-                action={saveCategoryAction}
-                successMessage="Categoría actualizada."
-                className="mt-4 space-y-3"
-              >
-                <input type="hidden" name="id" value={category.id} />
-                <div className="grid gap-3 sm:grid-cols-[1fr_90px]">
-                  <Input name="name" defaultValue={category.name} required />
-                  <Input
-                    name="sortOrder"
-                    type="number"
-                    defaultValue={category.sortOrder}
-                    aria-label="Orden"
-                  />
-                </div>
-                <Input
-                  name="description"
-                  defaultValue={category.description ?? ""}
-                  placeholder="Descripción"
-                />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                    <input
-                      type="checkbox"
-                      name="isActive"
-                      defaultChecked={category.isActive}
-                      className="h-4 w-4"
-                    />
-                    Activa
-                  </label>
-                  <SubmitButton size="sm" variant="outline" pendingLabel="Guardando…">
-                    Guardar
-                  </SubmitButton>
-                </div>
-              </ActionForm>
-
-              <ActionForm action={deleteCategoryAction} successMessage="Categoría eliminada." className="mt-2">
-                <input type="hidden" name="id" value={category.id} />
-                <ConfirmSubmit
-                  confirmMessage={`¿Eliminar la categoría "${category.name}"? Se conservan sus ítems y su historial. Si tiene ítems, se ocultará en lugar de borrarse.`}
-                  pendingLabel="Eliminando…"
-                  size="sm"
-                  variant="ghost"
-                  className="text-red-600 hover:bg-red-50"
+              <>
+                <ActionForm
+                  action={saveCategoryAction}
+                  successMessage="Categoría actualizada."
+                  className="mt-4 space-y-3"
                 >
-                  {category._count.items > 0 ? "Ocultar" : "Eliminar"}
-                </ConfirmSubmit>
-              </ActionForm>
+                  <input type="hidden" name="id" value={category.id} />
+                  <div className="grid gap-3 sm:grid-cols-[1fr_90px]">
+                    <Input name="name" defaultValue={category.name} required />
+                    <Input
+                      name="sortOrder"
+                      type="number"
+                      defaultValue={category.sortOrder}
+                      aria-label="Orden"
+                    />
+                  </div>
+                  <Input
+                    name="description"
+                    defaultValue={category.description ?? ""}
+                    placeholder="Descripción"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                      <input
+                        type="checkbox"
+                        name="isActive"
+                        defaultChecked={category.isActive}
+                        className="h-4 w-4"
+                      />
+                      Activa
+                    </label>
+                    <SubmitButton size="sm" variant="outline" pendingLabel="Guardando…">
+                      Guardar
+                    </SubmitButton>
+                  </div>
+                </ActionForm>
 
-              {category._count.items > 0 ? (
-                <ActionForm action={deleteCategoryCascadeAction} successMessage="Categoría eliminada con sus ítems." className="mt-2">
+                <ActionForm action={deleteCategoryAction} successMessage="Categoría eliminada." className="mt-2">
                   <input type="hidden" name="id" value={category.id} />
                   <ConfirmSubmit
-                    confirmMessage={`¿Eliminar la categoría "${category.name}" y sus ${category._count.items} ítem(s)? Los ítems sin ventas ni movimientos se borran; los que tienen historial se desactivan. Las ventas se conservan. No se puede deshacer.`}
+                    confirmMessage={`¿Eliminar la categoría "${category.name}"? Se conservan sus ítems y su historial. Si tiene ítems, se ocultará en lugar de borrarse.`}
                     pendingLabel="Eliminando…"
                     size="sm"
-                    variant="danger"
+                    variant="ghost"
+                    className="text-red-600 hover:bg-red-50"
                   >
-                    Eliminar con ítems
+                    {category._count.items > 0 ? "Ocultar" : "Eliminar"}
                   </ConfirmSubmit>
                 </ActionForm>
-              ) : null}
-            </div>
+
+                {category._count.items > 0 ? (
+                  <ActionForm action={deleteCategoryCascadeAction} successMessage="Categoría eliminada con sus ítems." className="mt-2">
+                    <input type="hidden" name="id" value={category.id} />
+                    <ConfirmSubmit
+                      confirmMessage={`¿Eliminar la categoría "${category.name}" y sus ${category._count.items} ítem(s)? Los ítems sin ventas ni movimientos se borran; los que tienen historial se desactivan. Las ventas se conservan. No se puede deshacer.`}
+                      pendingLabel="Eliminando…"
+                      size="sm"
+                      variant="danger"
+                    >
+                      Eliminar con ítems
+                    </ConfirmSubmit>
+                  </ActionForm>
+                ) : null}
+              </>
             ) : (
               <p className="mt-3 text-sm text-slate-500">
                 {category.description ?? "Sin descripción."}
