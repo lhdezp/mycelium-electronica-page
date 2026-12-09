@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import type { StockMovementType } from "@prisma/client";
+import type { Prisma, StockMovementType } from "@prisma/client";
 
 export type StockResult =
   | { ok: true; quantity: number; version: number }
@@ -252,62 +252,81 @@ export async function transferLocationStock(
   }
 
   try {
-    return await db.$transaction(async (tx) => {
-      const [from, to] = await Promise.all([
-        tx.location.findUnique({ where: { id: input.fromLocationId } }),
-        tx.location.findUnique({ where: { id: input.toLocationId } }),
-      ]);
-      if (!from || !to) return { ok: false as const, reason: "missing_location" as const };
-
-      const rows = await tx.inventory.findMany({
-        where: { locationId: input.fromLocationId, quantity: { gt: 0 } },
-      });
-      if (rows.length === 0) return { ok: false as const, reason: "no_stock" as const };
-
-      let units = 0;
-      for (const row of rows) {
-        // Guarded zeroing: if a concurrent writer changed the row, abort so we
-        // never move more stock than the source actually had.
-        const zeroed = await tx.inventory.updateMany({
-          where: { id: row.id, version: row.version },
-          data: { quantity: 0, version: { increment: 1 } },
+    return await db.$transaction(
+      async (tx) => {
+        // One query for both locations. Queries inside an interactive
+        // transaction run serially on a single connection, so `Promise.all`
+        // adds no parallelism and can misbehave.
+        const locations = await tx.location.findMany({
+          where: { id: { in: [input.fromLocationId, input.toLocationId] } },
+          select: { id: true, name: true },
         });
-        if (zeroed.count === 0) throw new Error("TRANSFER_CONFLICT");
+        const from = locations.find((entry) => entry.id === input.fromLocationId);
+        const to = locations.find((entry) => entry.id === input.toLocationId);
+        if (!from || !to) {
+          return { ok: false as const, reason: "missing_location" as const };
+        }
 
-        await tx.inventory.upsert({
-          where: { locationId_itemId: { locationId: input.toLocationId, itemId: row.itemId } },
-          update: { quantity: { increment: row.quantity }, version: { increment: 1 } },
-          create: { locationId: input.toLocationId, itemId: row.itemId, quantity: row.quantity },
+        const rows = await tx.inventory.findMany({
+          where: { locationId: input.fromLocationId, quantity: { gt: 0 } },
+          select: { id: true, itemId: true, quantity: true, version: true },
         });
+        if (rows.length === 0) {
+          return { ok: false as const, reason: "no_stock" as const };
+        }
 
-        await tx.stockMovement.create({
-          data: {
-            locationId: input.fromLocationId,
-            itemId: row.itemId,
-            userId: input.userId,
-            type: "TRANSFER",
-            quantity: -row.quantity,
-            reason: input.reason ?? `Transferencia a ${to.name}`,
-            reference: `→ ${to.name}`,
-          },
-        });
-        await tx.stockMovement.create({
-          data: {
-            locationId: input.toLocationId,
-            itemId: row.itemId,
-            userId: input.userId,
-            type: "TRANSFER",
-            quantity: row.quantity,
-            reason: input.reason ?? `Transferencia desde ${from.name}`,
-            reference: `← ${from.name}`,
-          },
-        });
+        const movements: Prisma.StockMovementCreateManyInput[] = [];
+        let units = 0;
 
-        units += row.quantity;
-      }
+        for (const row of rows) {
+          // Guarded zeroing: if a concurrent writer changed the row, abort so
+          // we never move more stock than the source actually had.
+          const zeroed = await tx.inventory.updateMany({
+            where: { id: row.id, version: row.version },
+            data: { quantity: 0, version: { increment: 1 } },
+          });
+          if (zeroed.count === 0) throw new Error("TRANSFER_CONFLICT");
 
-      return { ok: true as const, items: rows.length, units };
-    });
+          await tx.inventory.upsert({
+            where: { locationId_itemId: { locationId: input.toLocationId, itemId: row.itemId } },
+            update: { quantity: { increment: row.quantity }, version: { increment: 1 } },
+            create: { locationId: input.toLocationId, itemId: row.itemId, quantity: row.quantity },
+          });
+
+          movements.push(
+            {
+              locationId: input.fromLocationId,
+              itemId: row.itemId,
+              userId: input.userId,
+              type: "TRANSFER",
+              quantity: -row.quantity,
+              reason: input.reason ?? `Transferencia a ${to.name}`,
+              reference: `→ ${to.name}`,
+            },
+            {
+              locationId: input.toLocationId,
+              itemId: row.itemId,
+              userId: input.userId,
+              type: "TRANSFER",
+              quantity: row.quantity,
+              reason: input.reason ?? `Transferencia desde ${from.name}`,
+              reference: `← ${from.name}`,
+            },
+          );
+
+          units += row.quantity;
+        }
+
+        // A single insert for every movement (instead of two per product) cuts
+        // the number of round-trips, which matters against a remote database.
+        await tx.stockMovement.createMany({ data: movements });
+
+        return { ok: true as const, items: rows.length, units };
+      },
+      // The default is 5s, too tight for a per-product loop against a remote
+      // database. This is a bounded admin operation, so allow it more room.
+      { timeout: 60_000, maxWait: 10_000 },
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "TRANSFER_CONFLICT") {
       return { ok: false, reason: "conflict" };

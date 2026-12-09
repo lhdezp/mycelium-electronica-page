@@ -1,10 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
-import { ensureLocationInventory, transferLocationStock } from "@/lib/inventory";
+import {
+  ensureLocationInventory,
+  transferLocationStock,
+  type TransferStockResult,
+} from "@/lib/inventory";
 import { slugify } from "@/lib/utils";
 
 export async function saveLocationAction(formData: FormData) {
@@ -47,16 +52,27 @@ export async function transferLocationStockAction(formData: FormData) {
 
   const fromId = String(formData.get("fromId") ?? "");
   const toId = String(formData.get("toId") ?? "");
-  if (!fromId || !toId) return;
+  if (!fromId || !toId || fromId === toId) {
+    redirect("/admin/sedes?transfer=invalid");
+  }
 
-  const result = await transferLocationStock({
-    fromLocationId: fromId,
-    toLocationId: toId,
-    userId: user.id,
-    reason: "Transferencia entre sedes",
-  });
+  let result: TransferStockResult;
+  try {
+    result = await transferLocationStock({
+      fromLocationId: fromId,
+      toLocationId: toId,
+      userId: user.id,
+      reason: "Transferencia entre sedes",
+    });
+  } catch (error) {
+    console.error("transferLocationStock failed", error);
+    return redirect("/admin/sedes?transfer=error");
+  }
 
-  if (!result.ok) return;
+  // Never fail silently: the page reads this result and shows the reason.
+  if (!result.ok) {
+    redirect(`/admin/sedes?transfer=${result.reason}`);
+  }
 
   await db.auditLog.create({
     data: {
@@ -76,6 +92,7 @@ export async function transferLocationStockAction(formData: FormData) {
   revalidatePath("/admin/sedes");
   revalidatePath("/admin/inventario");
   revalidatePath("/admin");
+  redirect(`/admin/sedes?transfer=ok&items=${result.items}&units=${result.units}`);
 }
 
 /**

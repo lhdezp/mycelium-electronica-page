@@ -14,15 +14,56 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function LocationsPage() {
+const TRANSFER_ALERTS: Record<string, { className: string; text: string }> = {
+  ok: {
+    className: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    text: "Transferencia completada. La sede origen quedó vacía; podés desactivarla o eliminarla cuando quieras.",
+  },
+  no_stock: {
+    className: "border-amber-200 bg-amber-50 text-amber-800",
+    text: "La sede origen no tiene stock para transferir.",
+  },
+  same_location: {
+    className: "border-amber-200 bg-amber-50 text-amber-800",
+    text: "Elegí una sede distinta como destino.",
+  },
+  missing_location: {
+    className: "border-red-200 bg-red-50 text-red-700",
+    text: "No encontramos alguna de las sedes. Recargá la página e intentá de nuevo.",
+  },
+  conflict: {
+    className: "border-amber-200 bg-amber-50 text-amber-800",
+    text: "Otro usuario modificó el stock al mismo tiempo. Reintentá.",
+  },
+  invalid: {
+    className: "border-amber-200 bg-amber-50 text-amber-800",
+    text: "Elegí una sede destino antes de transferir.",
+  },
+  error: {
+    className: "border-red-200 bg-red-50 text-red-700",
+    text: "No pudimos completar la transferencia. Revisá el inventario y reintentá.",
+  },
+};
+
+export default async function LocationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ transfer?: string; items?: string; units?: string }>;
+}) {
   await requirePermission("LOCATIONS_MANAGE");
+  const { transfer, items, units } = await searchParams;
 
   const locations = await db.location.findMany({
     include: {
-      _count: { select: { inventory: true, sales: true, userAccess: true } },
+      inventory: { select: { quantity: true } },
+      _count: { select: { sales: true, userAccess: true } },
     },
     orderBy: [{ isActive: "desc" }, { name: "asc" }],
   });
+
+  const transferAlert = transfer ? (TRANSFER_ALERTS[transfer] ?? null) : null;
+  const transferResult =
+    transfer === "ok" ? ` Se movieron ${units ?? "0"} unidades (${items ?? "0"} productos).` : "";
 
   return (
     <div className="space-y-6">
@@ -30,6 +71,15 @@ export default async function LocationsPage() {
         title="Sedes"
         description="Cada sede tiene su propio inventario y sus ventas. Los usuarios solo operan en las sedes que tengan asignadas."
       />
+
+      {transferAlert ? (
+        <div
+          className={`rounded-2xl border px-4 py-3 text-sm font-semibold ${transferAlert.className}`}
+        >
+          {transferAlert.text}
+          {transferResult}
+        </div>
+      ) : null}
 
       <form
         action={saveLocationAction}
@@ -67,6 +117,10 @@ export default async function LocationsPage() {
           const transferTargets = locations.filter(
             (entry) => entry.id !== location.id && entry.isActive,
           );
+          const locationUnits = location.inventory.reduce(
+            (sum, entry) => sum + entry.quantity,
+            0,
+          );
 
           return (
             <div key={location.id} className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -74,7 +128,7 @@ export default async function LocationsPage() {
                 <div className="min-w-0">
                   <p className="break-words text-base font-extrabold text-brand-navy">{location.name}</p>
                   <p className="mt-0.5 text-[11px] text-slate-400">
-                    {location._count.inventory} ítems de inventario · {location._count.sales} ventas ·{" "}
+                    {locationUnits} unidades en stock · {location._count.sales} ventas ·{" "}
                     {location._count.userAccess} usuarios
                   </p>
                 </div>
@@ -149,6 +203,7 @@ export default async function LocationsPage() {
                     </select>
                     <ConfirmSubmit
                       confirmMessage={`¿Mover todo el stock de "${location.name}" a la sede elegida? Se registrarán los movimientos de transferencia.`}
+                      validateFirst
                       size="sm"
                       variant="navy"
                     >
