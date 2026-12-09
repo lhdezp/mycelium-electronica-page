@@ -10,9 +10,10 @@ import {
 import { getGlobalInventoryOverview } from "@/lib/inventory";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adjustInventoryAction, repairInventoryAction } from "@/app/admin/inventario/actions";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -96,11 +97,11 @@ export default async function InventoryPage({
                 </Link>
               ))}
               {canRepair ? (
-                <form action={repairInventoryAction}>
-                  <Button type="submit" size="sm" variant="outline">
+                <ActionForm action={repairInventoryAction} successMessage="Inventario reparado.">
+                  <SubmitButton size="sm" variant="outline" pendingLabel="Reparando…">
                     Reparar inventario
-                  </Button>
-                </form>
+                  </SubmitButton>
+                </ActionForm>
               ) : null}
               {canWorkOffline ? (
                 <a
@@ -252,11 +253,11 @@ export default async function InventoryPage({
               </Link>
             ))}
             {canRepair ? (
-              <form action={repairInventoryAction}>
-                <Button type="submit" size="sm" variant="outline">
+              <ActionForm action={repairInventoryAction} successMessage="Inventario reparado.">
+                <SubmitButton size="sm" variant="outline" pendingLabel="Reparando…">
                   Reparar inventario
-                </Button>
-              </form>
+                </SubmitButton>
+              </ActionForm>
             ) : null}
             {canWorkOffline ? (
               <a
@@ -328,7 +329,7 @@ export default async function InventoryPage({
                       <td className="px-4 py-3 text-slate-600">{minQuantity}</td>
                       <td className="px-4 py-3">
                         {canWrite ? (
-                          <form action={adjustInventoryAction} className="flex flex-wrap items-center gap-2">
+                          <ActionForm action={adjustInventoryAction} successMessage="Inventario actualizado." className="flex flex-wrap items-center gap-2">
                             <input type="hidden" name="locationId" value={selected.id} />
                             <input type="hidden" name="itemId" value={item.id} />
                             <select name="mode" className="h-9 rounded-lg border border-slate-200 px-2 text-xs" defaultValue="set" aria-label="Modo">
@@ -337,8 +338,8 @@ export default async function InventoryPage({
                             </select>
                             <Input name="quantity" type="number" defaultValue={quantity} className="h-9 w-24" aria-label="Cantidad" />
                             <Input name="reason" placeholder="Motivo" className="h-9 w-36" aria-label="Motivo" />
-                            <Button type="submit" size="sm">Aplicar</Button>
-                          </form>
+                            <SubmitButton size="sm" pendingLabel="Aplicando…">Aplicar</SubmitButton>
+                          </ActionForm>
                         ) : (
                           <span className="text-xs text-slate-400">Sin permiso de escritura</span>
                         )}

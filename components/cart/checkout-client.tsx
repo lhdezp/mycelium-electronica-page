@@ -135,7 +135,7 @@ export function CheckoutClient({
   );
 
   function sendOrder() {
-    if (!lines.length) return;
+    if (!lines.length || loading || !pricing) return;
     if (lines.some((line) => !line.inStock)) {
       toast.warning("Hay ítems sin stock suficiente. Puedes enviarlo de todos modos para consultar.");
     }
@@ -337,9 +337,26 @@ export function CheckoutClient({
             </div>
           </div>
 
-          <Button onClick={sendOrder} variant="green" size="lg" className="mt-5 w-full">
-            <MessageCircle className="h-4 w-4" />
-            Enviar pedido por WhatsApp
+          <Button
+            onClick={sendOrder}
+            variant="green"
+            size="lg"
+            className="mt-5 w-full"
+            disabled={!lines.length || loading || !pricing}
+            title={!lines.length
+              ? "Tu pedido está vacío"
+              : loading
+                ? "Esperando la validación de precios…"
+                : !pricing
+                  ? "Reintentá el pedido: la validación de precios falló."
+                  : undefined}
+          >
+            {loading && pricing ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <MessageCircle className="h-4 w-4" />
+            )}
+            {loading && pricing ? "Actualizando pedido…" : "Enviar pedido por WhatsApp"}
           </Button>
 
           <p className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-slate-500">

@@ -2,9 +2,10 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { AgentComposer } from "@/app/admin/agente/agent-composer";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/ui/submit-button";
 import {
   applyProposalAction,
   deleteProposalAction,
@@ -85,23 +86,16 @@ export default async function AgentPage() {
                   </details>
 
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <form action={applyProposalAction}>
+                    <ActionForm action={applyProposalAction} successMessage="Propuesta aplicada.">
                       <input type="hidden" name="proposalId" value={proposal.id} />
-                      <Button type="submit" size="sm">
-                        Aplicar cambio
-                      </Button>
-                    </form>
-                    <form action={rejectProposalAction}>
+                      <SubmitButton size="sm" pendingLabel="Aplicando…">Aplicar cambio</SubmitButton>
+                    </ActionForm>
+                    <ActionForm action={rejectProposalAction} successMessage="Propuesta descartada.">
                       <input type="hidden" name="proposalId" value={proposal.id} />
-                      <Button
-                        type="submit"
-                        size="sm"
-                        variant="ghost"
-                        className="text-slate-500 hover:bg-slate-100"
-                      >
+                      <SubmitButton size="sm" variant="ghost" className="text-slate-500 hover:bg-slate-100" pendingLabel="Descartando…">
                         Descartar
-                      </Button>
-                    </form>
+                      </SubmitButton>
+                    </ActionForm>
                   </div>
                 </div>
               );
@@ -148,17 +142,18 @@ export default async function AgentPage() {
                           : "Descartada"}
                     </Badge>
                     {proposal.status !== "PROCESSING" ? (
-                      <form action={deleteProposalAction}>
+                      <ActionForm action={deleteProposalAction} successMessage="Propuesta eliminada del historial.">
                         <input type="hidden" name="proposalId" value={proposal.id} />
                         <ConfirmSubmit
                           confirmMessage="¿Eliminar esta propuesta del historial? No revierte cambios ya aplicados."
+                          pendingLabel="Eliminando…"
                           size="sm"
                           variant="ghost"
                           className="text-red-600 hover:bg-red-50"
                         >
                           Eliminar
                         </ConfirmSubmit>
-                      </form>
+                      </ActionForm>
                     ) : null}
                   </div>
                 </li>

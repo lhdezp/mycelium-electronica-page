@@ -8,8 +8,9 @@ import {
   ensureAllInventory,
   ensureLocationInventory,
 } from "@/lib/inventory";
+import { fail, ok, type ActionResult } from "@/lib/action-result";
 
-export async function adjustInventoryAction(formData: FormData) {
+export async function adjustInventoryAction(formData: FormData): Promise<ActionResult> {
   const user = await requirePermission("INVENTORY_WRITE");
 
   const locationId = String(formData.get("locationId") ?? "");
@@ -18,13 +19,13 @@ export async function adjustInventoryAction(formData: FormData) {
   const reason = String(formData.get("reason") ?? "").trim() || null;
   const mode = String(formData.get("mode") ?? "set");
 
-  if (!locationId || !itemId) return;
+  if (!locationId || !itemId) return fail("Faltan datos del ajuste.");
   if (!canWriteLocation(user, locationId)) {
-    throw new Error("No tienes permiso de escritura en esta sede.");
+    return fail("No tienes permiso de escritura en esta sede.");
   }
 
   const item = await db.catalogItem.findUnique({ where: { id: itemId } });
-  if (!item) return;
+  if (!item) return fail("El ítem ya no existe.");
 
   await adjustStock({
     locationId,
@@ -38,9 +39,10 @@ export async function adjustInventoryAction(formData: FormData) {
 
   revalidatePath("/admin/inventario");
   revalidatePath("/admin");
+  return ok("Inventario actualizado.");
 }
 
-export async function repairInventoryAction() {
+export async function repairInventoryAction(): Promise<ActionResult> {
   const user = await requirePermission("INVENTORY_WRITE");
 
   // Makes sure every active item has availability + inventory rows in the
@@ -51,7 +53,7 @@ export async function repairInventoryAction() {
   } else {
     const writable = user.locations.filter((location) => location.canWrite);
     if (writable.length === 0) {
-      throw new Error("No tienes sedes con permiso de escritura para reparar.");
+      return fail("No tienes sedes con permiso de escritura para reparar.");
     }
     for (const location of writable) {
       await ensureLocationInventory(location.id);
@@ -61,4 +63,5 @@ export async function repairInventoryAction() {
   revalidatePath("/admin/inventario");
   revalidatePath("/admin/ventas");
   revalidatePath("/admin");
+  return ok("Inventario reparado.");
 }

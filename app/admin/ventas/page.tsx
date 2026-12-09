@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/money";
 import { SaleForm } from "@/app/admin/ventas/sale-form";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { voidSaleAction } from "@/app/admin/ventas/actions";
 import { cn } from "@/lib/utils";
 
@@ -154,12 +156,9 @@ export default async function SalesPage({
             className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm sm:w-auto"
           />
         </div>
-        <button
-          type="submit"
-          className="h-10 rounded-xl bg-brand-navy px-4 text-sm font-bold text-white hover:bg-brand-blue"
-        >
+        <SubmitButton className="h-10 rounded-xl bg-brand-navy px-4 text-sm font-bold text-white hover:bg-brand-blue" pendingLabel="Filtrando…">
           Filtrar
-        </button>
+        </SubmitButton>
       </form>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -286,17 +285,18 @@ export default async function SalesPage({
                         user.locations.some(
                           (access) => access.id === sale.locationId && access.canWrite,
                         )) ? (
-                        <form action={voidSaleAction}>
+                        <ActionForm action={voidSaleAction} successMessage="Venta anulada y stock devuelto.">
                           <input type="hidden" name="saleId" value={sale.id} />
                           <ConfirmSubmit
                             confirmMessage={`¿Anular la venta ${sale.code}? Se devolverá el stock al inventario.`}
+                            pendingLabel="Anulando…"
                             size="sm"
                             variant="ghost"
                             className={cn("text-red-600 hover:bg-red-50")}
                           >
                             Anular
                           </ConfirmSubmit>
-                        </form>
+                        </ActionForm>
                       ) : null}
                     </td>
                   </tr>

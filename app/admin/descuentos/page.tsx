@@ -2,12 +2,13 @@ import { db } from "@/lib/db";
 import { requirePermission, can } from "@/lib/auth-helpers";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { formatMoney } from "@/lib/money";
 import { saveDiscountAction, deleteDiscountAction } from "@/app/admin/descuentos/actions";
 
@@ -42,8 +43,10 @@ export default async function DiscountsPage() {
       />
 
       {canWrite ? (
-        <form
+        <ActionForm
           action={saveDiscountAction}
+          successMessage="Descuento creado."
+          resetOnSuccess
           className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5"
         >
           <h2 className="text-sm font-extrabold text-brand-navy">Nuevo grupo de descuento</h2>
@@ -111,8 +114,8 @@ export default async function DiscountsPage() {
             </div>
           </fieldset>
 
-          <Button type="submit">Crear descuento</Button>
-        </form>
+          <SubmitButton pendingLabel="Creando…">Crear descuento</SubmitButton>
+        </ActionForm>
       ) : null}
 
       {groups.length === 0 ? (
@@ -148,17 +151,18 @@ export default async function DiscountsPage() {
                   </p>
                 </div>
                 {canWrite ? (
-                  <form action={deleteDiscountAction}>
+                  <ActionForm action={deleteDiscountAction} successMessage="Descuento eliminado.">
                     <input type="hidden" name="id" value={group.id} />
                     <ConfirmSubmit
                       confirmMessage={`¿Eliminar el descuento "${group.name}"?`}
+                      pendingLabel="Eliminando…"
                       size="sm"
                       variant="ghost"
                       className="text-red-600 hover:bg-red-50"
                     >
                       Eliminar
                     </ConfirmSubmit>
-                  </form>
+                  </ActionForm>
                 ) : null}
               </div>
 
@@ -168,7 +172,11 @@ export default async function DiscountsPage() {
               </p>
 
               {canWrite ? (
-                <form action={saveDiscountAction} className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                <ActionForm
+                  action={saveDiscountAction}
+                  successMessage="Descuento actualizado."
+                  className="mt-4 space-y-3 border-t border-slate-100 pt-4"
+                >
                   <input type="hidden" name="id" value={group.id} />
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <Input name="name" defaultValue={group.name} />
@@ -232,10 +240,10 @@ export default async function DiscountsPage() {
                       );
                     })}
                   </div>
-                  <Button type="submit" size="sm" variant="outline">
+                  <SubmitButton size="sm" variant="outline" pendingLabel="Guardando…">
                     Guardar cambios
-                  </Button>
-                </form>
+                  </SubmitButton>
+                </ActionForm>
               ) : null}
             </div>
           ))}

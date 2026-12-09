@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2, Send, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -18,13 +19,11 @@ export function AgentComposer() {
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!prompt.trim() || loading) return;
     setLoading(true);
-    setMessage(null);
 
     try {
       const response = await fetch("/api/admin/agent", {
@@ -35,18 +34,15 @@ export function AgentComposer() {
       const data = await response.json();
 
       if (!response.ok) {
-        setMessage({ tone: "error", text: data.error ?? "El agente no está disponible." });
+        toast.error(data.error ?? "El agente no está disponible.");
         return;
       }
 
       setPrompt("");
-      setMessage({
-        tone: "ok",
-        text: `Propuesta generada: ${data.proposal.summary}. Revísala abajo y confirma.`,
-      });
+      toast.success(`Propuesta generada: ${data.proposal.summary}. Revísala abajo y confirma.`);
       router.refresh();
     } catch {
-      setMessage({ tone: "error", text: "No pudimos contactar al agente." });
+      toast.error("No pudimos contactar al agente.");
     } finally {
       setLoading(false);
     }
@@ -86,18 +82,6 @@ export function AgentComposer() {
           Generar propuesta
         </Button>
       </form>
-
-      {message ? (
-        <p
-          className={`mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${
-            message.tone === "ok"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-red-200 bg-red-50 text-red-700"
-          }`}
-        >
-          {message.text}
-        </p>
-      ) : null}
     </div>
   );
 }

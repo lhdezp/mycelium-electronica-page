@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, FileArchive, Loader2, Share2 } from "lucide-react";
+import { toast } from "sonner";
 import { generateSocialAction, type SocialState } from "@/app/admin/redes/actions";
 import { formatSocialPost } from "@/lib/social-format";
 import { formatPriceFromCup } from "@/lib/money";
@@ -85,6 +86,15 @@ export function SocialComposer({
   );
 
   const text = state.text ?? preview;
+  const lastAnnounced = useRef<SocialState | undefined>(undefined);
+
+  useEffect(() => {
+    if (!state || state === lastAnnounced.current) return;
+    lastAnnounced.current = state;
+    if (state.text) {
+      toast.success("Publicación generada.");
+    }
+  }, [state]);
 
   function applyPreset(id: string) {
     setPresetId(id);

@@ -2,10 +2,11 @@ import { db } from "@/lib/db";
 import { requirePermission, can } from "@/lib/auth-helpers";
 import { PageHeader } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { saveCategoryAction, deleteCategoryAction, deleteCategoryCascadeAction } from "@/app/admin/categorias/actions";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +28,10 @@ export default async function CategoriesPage() {
       />
 
       {canWrite ? (
-        <form
+        <ActionForm
           action={saveCategoryAction}
+          successMessage="Categoría creada."
+          resetOnSuccess
           className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4"
         >
           <div className="lg:col-span-2">
@@ -40,9 +43,9 @@ export default async function CategoriesPage() {
             <Input id="sortOrder" name="sortOrder" type="number" defaultValue={0} />
           </div>
           <div className="flex items-end">
-            <Button type="submit" className="w-full">
+            <SubmitButton className="w-full" pendingLabel="Agregando…">
               Agregar
-            </Button>
+            </SubmitButton>
           </div>
           <div className="sm:col-span-2 lg:col-span-4">
             <Label htmlFor="description">Descripción (opcional)</Label>
@@ -52,7 +55,7 @@ export default async function CategoriesPage() {
             <input type="checkbox" name="isActive" defaultChecked className="h-4 w-4" />
             Visible en el catálogo
           </label>
-        </form>
+        </ActionForm>
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -71,7 +74,11 @@ export default async function CategoriesPage() {
             </div>
 
             {canWrite ? (
-              <form action={saveCategoryAction} className="mt-4 space-y-3">
+              <ActionForm
+                action={saveCategoryAction}
+                successMessage="Categoría actualizada."
+                className="mt-4 space-y-3"
+              >
                 <input type="hidden" name="id" value={category.id} />
                 <div className="grid gap-3 sm:grid-cols-[1fr_90px]">
                   <Input name="name" defaultValue={category.name} required />
@@ -97,32 +104,39 @@ export default async function CategoriesPage() {
                     />
                     Activa
                   </label>
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="submit" size="sm" variant="outline">
-                      Guardar
-                    </Button>
-                    <ConfirmSubmit
-                      confirmMessage={`¿Eliminar la categoría "${category.name}"? Se conservan sus ítems y su historial. Si tiene ítems, se ocultará en lugar de borrarse.`}
-                      size="sm"
-                      variant="ghost"
-                      formAction={deleteCategoryAction}
-                      className="text-red-600 hover:bg-red-50"
-                    >
-                      {category._count.items > 0 ? "Ocultar" : "Eliminar"}
-                    </ConfirmSubmit>
-                    {category._count.items > 0 ? (
-                      <ConfirmSubmit
-                        confirmMessage={`¿Eliminar la categoría "${category.name}" y sus ${category._count.items} ítem(s)? Los ítems sin ventas ni movimientos se borran; los que tienen historial se desactivan. Las ventas se conservan. No se puede deshacer.`}
-                        size="sm"
-                        variant="danger"
-                        formAction={deleteCategoryCascadeAction}
-                      >
-                        Eliminar con ítems
-                      </ConfirmSubmit>
-                    ) : null}
-                  </div>
+                  <SubmitButton size="sm" variant="outline" pendingLabel="Guardando…">
+                    Guardar
+                  </SubmitButton>
                 </div>
-              </form>
+              </ActionForm>
+
+              <ActionForm action={deleteCategoryAction} successMessage="Categoría eliminada." className="mt-2">
+                <input type="hidden" name="id" value={category.id} />
+                <ConfirmSubmit
+                  confirmMessage={`¿Eliminar la categoría "${category.name}"? Se conservan sus ítems y su historial. Si tiene ítems, se ocultará en lugar de borrarse.`}
+                  pendingLabel="Eliminando…"
+                  size="sm"
+                  variant="ghost"
+                  className="text-red-600 hover:bg-red-50"
+                >
+                  {category._count.items > 0 ? "Ocultar" : "Eliminar"}
+                </ConfirmSubmit>
+              </ActionForm>
+
+              {category._count.items > 0 ? (
+                <ActionForm action={deleteCategoryCascadeAction} successMessage="Categoría eliminada con sus ítems." className="mt-2">
+                  <input type="hidden" name="id" value={category.id} />
+                  <ConfirmSubmit
+                    confirmMessage={`¿Eliminar la categoría "${category.name}" y sus ${category._count.items} ítem(s)? Los ítems sin ventas ni movimientos se borran; los que tienen historial se desactivan. Las ventas se conservan. No se puede deshacer.`}
+                    pendingLabel="Eliminando…"
+                    size="sm"
+                    variant="danger"
+                  >
+                    Eliminar con ítems
+                  </ConfirmSubmit>
+                </ActionForm>
+              ) : null}
+            </div>
             ) : (
               <p className="mt-3 text-sm text-slate-500">
                 {category.description ?? "Sin descripción."}

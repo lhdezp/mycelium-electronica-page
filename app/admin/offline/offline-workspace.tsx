@@ -64,6 +64,14 @@ export function OfflineWorkspace({
   const [locationId, setLocationId] = useState("");
   const [tab, setTab] = useState<"SALE" | "STOCK">(canSell ? "SALE" : "STOCK");
 
+  // Per-operation pending flags: prevent double-enqueuing while an operation
+  // is being saved locally (and, when online, synced right after).
+  const [savingSale, setSavingSale] = useState(false);
+  const [savingStock, setSavingStock] = useState<Record<string, boolean>>({});
+  const [syncing, setSyncing] = useState(false);
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
+  const [voidingId, setVoidingId] = useState<string | null>(null);
+
   const [saleQuery, setSaleQuery] = useState("");
   const [lines, setLines] = useState<SaleLine[]>([]);
   const [customerName, setCustomerName] = useState("");
@@ -202,6 +210,8 @@ export function OfflineWorkspace({
   }, []);
 
   async function doSync() {
+    if (syncing) return;
+    setSyncing(true);
     setError(null);
     setMessage(null);
     try {
@@ -214,6 +224,8 @@ export function OfflineWorkspace({
       if (navigator.onLine) await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "La sincronización falló.");
+    } finally {
+      setSyncing(false);
     }
   }
 
@@ -255,52 +267,62 @@ export function OfflineWorkspace({
   }
 
   async function queueSale() {
-    if (!canSell || !locationId || pricing.lines.length === 0) return;
-    const payloadItems = pricing.lines.map((line) => ({
-      itemId: line.itemId,
-      quantity: line.quantity,
-      unitPrice: line.unitPrice,
-      discount: line.discount,
-    }));
+    if (!canSell || !locationId || pricing.lines.length === 0 || savingSale) return;
+    setSavingSale(true);
+    try {
+      const payloadItems = pricing.lines.map((line) => ({
+        itemId: line.itemId,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        discount: line.discount,
+      }));
 
-    await enqueueOperation("SALE", {
-      locationId,
-      customerName: customerName || undefined,
-      customerPhone: customerPhone || undefined,
-      paymentMethod,
-      notes: notes || undefined,
-      items: payloadItems,
-    });
+      await enqueueOperation("SALE", {
+        locationId,
+        customerName: customerName || undefined,
+        customerPhone: customerPhone || undefined,
+        paymentMethod,
+        notes: notes || undefined,
+        items: payloadItems,
+      });
 
-    // Optimistic stock: keep the cached branch stock honest for the next sale.
-    for (const line of pricing.lines) {
-      if (itemMap.get(line.itemId)?.kind === "PRODUCT") {
-        await adjustCachedQuantity(locationId, line.itemId, -line.quantity);
+      // Optimistic stock: keep the cached branch stock honest for the next sale.
+      for (const line of pricing.lines) {
+        if (itemMap.get(line.itemId)?.kind === "PRODUCT") {
+          await adjustCachedQuantity(locationId, line.itemId, -line.quantity);
+        }
       }
-    }
 
-    setLines([]);
-    setCustomerName("");
-    setCustomerPhone("");
-    setNotes("");
-    setMessage("Venta guardada localmente. Se sincroniza al reconectar.");
-    if (online) await doSync();
+      setLines([]);
+      setCustomerName("");
+      setCustomerPhone("");
+      setNotes("");
+      setMessage("Venta guardada localmente. Se sincroniza al reconectar.");
+      if (online) await doSync();
+    } finally {
+      setSavingSale(false);
+    }
   }
 
   async function queueStock(itemId: string) {
-    if (!canAdjust || !locationId) return;
-    const quantity = Math.max(0, Math.trunc(Number(drafts[itemId] ?? 0) || 0));
-    const current = inventoryMap.get(`${locationId}:${itemId}`);
-    await enqueueOperation("STOCK_ADJUSTMENT", {
-      locationId,
-      itemId,
-      quantity,
-      reason: stockReason || "Ajuste offline",
-      baseVersion: current?.version,
-    });
-    await adjustCachedQuantity(locationId, itemId, quantity - (current?.quantity ?? 0));
-    setMessage("Ajuste guardado localmente. Se sincroniza al reconectar.");
-    if (online) await doSync();
+    if (!canAdjust || !locationId || savingStock[itemId]) return;
+    setSavingStock((current) => ({ ...current, [itemId]: true }));
+    try {
+      const quantity = Math.max(0, Math.trunc(Number(drafts[itemId] ?? 0) || 0));
+      const current = inventoryMap.get(`${locationId}:${itemId}`);
+      await enqueueOperation("STOCK_ADJUSTMENT", {
+        locationId,
+        itemId,
+        quantity,
+        reason: stockReason || "Ajuste offline",
+        baseVersion: current?.version,
+      });
+      await adjustCachedQuantity(locationId, itemId, quantity - (current?.quantity ?? 0));
+      setMessage("Ajuste guardado localmente. Se sincroniza al reconectar.");
+      if (online) await doSync();
+    } finally {
+      setSavingStock((current) => ({ ...current, [itemId]: false }));
+    }
   }
 
   async function restoreSaleStock(operation: PendingOperation) {
@@ -317,14 +339,19 @@ export function OfflineWorkspace({
   }
 
   async function queueVoid(operation: PendingOperation) {
-    if (!canSell) return;
+    if (!canSell || voidingId) return;
     const saleId = operation.serverResult?.saleId;
     if (typeof saleId !== "string" || !saleId) return;
     if (!window.confirm("¿Anular esta venta? Se devolverá el stock al inventario.")) return;
-    await enqueueOperation("VOID_SALE", { saleId });
-    await restoreSaleStock(operation);
-    setMessage("Anulación guardada localmente. Se sincroniza al reconectar.");
-    if (online) await doSync();
+    setVoidingId(operation.operationId);
+    try {
+      await enqueueOperation("VOID_SALE", { saleId });
+      await restoreSaleStock(operation);
+      setMessage("Anulación guardada localmente. Se sincroniza al reconectar.");
+      if (online) await doSync();
+    } finally {
+      setVoidingId(null);
+    }
   }
 
   async function cancel(operation: PendingOperation) {
@@ -387,8 +414,14 @@ export function OfflineWorkspace({
             )}
             Actualizar datos
           </Button>
-          <Button type="button" size="sm" onClick={doSync} disabled={!online}>
-            Sincronizar
+          <Button
+            type="button"
+            size="sm"
+            onClick={doSync}
+            disabled={!online || syncing}
+          >
+            {syncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Cloud className="h-4 w-4" />}
+            {syncing ? "Sincronizando…" : "Sincronizar"}
           </Button>
         </div>
       </div>
@@ -621,10 +654,14 @@ export function OfflineWorkspace({
               size="lg"
               className="w-full"
               onClick={queueSale}
-              disabled={!locationId || lines.length === 0}
+              disabled={!locationId || lines.length === 0 || savingSale}
             >
-              <ShoppingCart className="h-4 w-4" />
-              Guardar venta
+              {savingSale ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ShoppingCart className="h-4 w-4" />
+              )}
+              {savingSale ? "Guardando…" : "Guardar venta"}
             </Button>
             <p className="text-[11px] text-slate-400">
               El total es una estimación con los datos en caché. El servidor recalcula precios y
@@ -716,8 +753,16 @@ export function OfflineWorkspace({
                           />
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <Button type="button" size="sm" onClick={() => queueStock(item.id)}>
-                            Guardar
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => queueStock(item.id)}
+                            disabled={savingStock[item.id]}
+                          >
+                            {savingStock[item.id] ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : null}
+                            {savingStock[item.id] ? "Guardando…" : "Guardar"}
                           </Button>
                         </td>
                       </tr>
@@ -782,25 +827,37 @@ export function OfflineWorkspace({
                           type="button"
                           size="sm"
                           onClick={async () => {
-                            const state = operation.serverState as {
-                              currentVersion?: number;
-                            } | null;
-                            await resolveConflict(
-                              operation.operationId,
-                              "retry_with_server_version",
-                              state?.currentVersion,
-                            );
-                            await doSync();
+                            if (resolvingId) return;
+                            setResolvingId(operation.operationId);
+                            try {
+                              const state = operation.serverState as {
+                                currentVersion?: number;
+                              } | null;
+                              await resolveConflict(
+                                operation.operationId,
+                                "retry_with_server_version",
+                                state?.currentVersion,
+                              );
+                              await doSync();
+                            } finally {
+                              setResolvingId(null);
+                            }
                           }}
-                          disabled={!online}
+                          disabled={!online || resolvingId !== null || syncing}
                         >
-                          Reintentar sobre versión del servidor
+                          {resolvingId === operation.operationId ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : null}
+                          {resolvingId === operation.operationId
+                            ? "Reintentando…"
+                            : "Reintentar sobre versión del servidor"}
                         </Button>
                         <Button
                           type="button"
                           size="sm"
                           variant="ghost"
                           onClick={() => resolveConflict(operation.operationId, "discard")}
+                          disabled={resolvingId !== null || syncing}
                         >
                           Descartar mi cambio
                         </Button>
@@ -813,6 +870,7 @@ export function OfflineWorkspace({
                         variant="ghost"
                         className="text-red-600 hover:bg-red-50"
                         onClick={() => cancel(operation)}
+                        disabled={resolvingId !== null || syncing}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Eliminar
@@ -827,8 +885,12 @@ export function OfflineWorkspace({
                         variant="ghost"
                         className="text-red-600 hover:bg-red-50"
                         onClick={() => queueVoid(operation)}
+                        disabled={voidingId !== null || syncing}
                       >
-                        Anular venta
+                        {voidingId === operation.operationId ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : null}
+                        {voidingId === operation.operationId ? "Anulando…" : "Anular venta"}
                       </Button>
                     ) : null}
                   </div>

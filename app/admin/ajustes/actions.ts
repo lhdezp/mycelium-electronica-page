@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
+import { ok, type ActionResult } from "@/lib/action-result";
 
-export async function updateSettingsAction(formData: FormData) {
+export async function updateSettingsAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("SETTINGS_MANAGE");
 
   const get = (key: string) => String(formData.get(key) ?? "").trim();
@@ -40,4 +41,5 @@ export async function updateSettingsAction(formData: FormData) {
   revalidatePath("/", "layout");
   revalidatePath("/admin/ajustes");
   revalidatePath("/");
+  return ok("Ajustes guardados.");
 }

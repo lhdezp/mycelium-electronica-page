@@ -2,10 +2,11 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/ui/submit-button";
 import {
   saveLocationAction,
   deleteLocationAction,
@@ -81,8 +82,10 @@ export default async function LocationsPage({
         </div>
       ) : null}
 
-      <form
+      <ActionForm
         action={saveLocationAction}
+        successMessage="Sede creada."
+        resetOnSuccess
         className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4"
       >
         <div className="lg:col-span-2">
@@ -102,15 +105,15 @@ export default async function LocationsPage({
           <Input id="address" name="address" placeholder="Calle 123, Ciudad" />
         </div>
         <div className="flex items-end">
-          <Button type="submit" className="w-full">
+          <SubmitButton className="w-full" pendingLabel="Agregando…">
             Agregar sede
-          </Button>
+          </SubmitButton>
         </div>
         <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 lg:col-span-4">
           <input type="checkbox" name="isActive" defaultChecked className="h-4 w-4" />
           Sede activa
         </label>
-      </form>
+      </ActionForm>
 
       <div className="grid gap-4 md:grid-cols-2">
         {locations.map((location) => {
@@ -137,7 +140,11 @@ export default async function LocationsPage({
                 </Badge>
               </div>
 
-              <form action={saveLocationAction} className="mt-4 space-y-3">
+              <ActionForm
+                action={saveLocationAction}
+                successMessage="Sede actualizada."
+                className="mt-4 space-y-3"
+              >
                 <input type="hidden" name="id" value={location.id} />
                 <Input name="name" defaultValue={location.name} required />
                 <Input name="address" defaultValue={location.address ?? ""} placeholder="Dirección" />
@@ -155,22 +162,24 @@ export default async function LocationsPage({
                     />
                     Activa
                   </label>
-                  <div className="flex gap-2">
-                    <Button type="submit" size="sm" variant="outline">
-                      Guardar
-                    </Button>
-                    <ConfirmSubmit
-                      confirmMessage={`¿Eliminar la sede "${location.name}"? Se conservan sus ventas y movimientos. Si tiene historial o stock, se desactivará en lugar de borrarse.`}
-                      size="sm"
-                      variant="ghost"
-                      formAction={deleteLocationAction}
-                      className="text-red-600 hover:bg-red-50"
-                    >
-                      Eliminar
-                    </ConfirmSubmit>
-                  </div>
+                  <SubmitButton size="sm" variant="outline" pendingLabel="Guardando…">
+                    Guardar
+                  </SubmitButton>
                 </div>
-              </form>
+              </ActionForm>
+
+              <ActionForm action={deleteLocationAction} successMessage="Sede eliminada." className="mt-2">
+                <input type="hidden" name="id" value={location.id} />
+                <ConfirmSubmit
+                  confirmMessage={`¿Eliminar la sede "${location.name}"? Se conservan sus ventas y movimientos. Si tiene historial o stock, se desactivará en lugar de borrarse.`}
+                  pendingLabel="Eliminando…"
+                  size="sm"
+                  variant="ghost"
+                  className="text-red-600 hover:bg-red-50"
+                >
+                  Eliminar
+                </ConfirmSubmit>
+              </ActionForm>
 
               {transferTargets.length > 0 ? (
                 <div className="mt-4 border-t border-slate-100 pt-4">
@@ -204,6 +213,7 @@ export default async function LocationsPage({
                     <ConfirmSubmit
                       confirmMessage={`¿Mover todo el stock de "${location.name}" a la sede elegida? Se registrarán los movimientos de transferencia.`}
                       validateFirst
+                      pendingLabel="Transfiriendo…"
                       size="sm"
                       variant="navy"
                     >

@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -192,9 +192,9 @@ export default async function ActivityPage({
           />
         </div>
         <div className="flex items-end lg:col-span-6">
-          <Button type="submit" className="w-full sm:w-auto">
+          <SubmitButton className="w-full sm:w-auto" pendingLabel="Filtrando…">
             Filtrar
-          </Button>
+          </SubmitButton>
         </div>
       </form>
 

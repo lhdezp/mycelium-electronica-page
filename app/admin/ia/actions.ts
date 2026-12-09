@@ -8,6 +8,7 @@ import { encryptSecret, hasEncryptionKey } from "@/lib/ai/crypto";
 import { buildModelForTest, readApiKey } from "@/lib/ai/provider";
 import { normalizeBaseUrl } from "@/lib/ai/base-url";
 import { syncProviderCatalog } from "@/lib/ai/model-sync";
+import { fail, ok, type ActionResult } from "@/lib/action-result";
 import type { AiProvider, AiModelCapability } from "@prisma/client";
 
 const PROVIDERS = ["OPENAI", "OPENROUTER", "GOOGLE"] as const;
@@ -25,7 +26,7 @@ function readCapability(formData: FormData, fallback: AiModelCapability = "TEXT"
   return fallback;
 }
 
-export async function saveProviderAction(formData: FormData) {
+export async function saveProviderAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("AI_CONFIG_MANAGE");
 
   const id = String(formData.get("id") ?? "").trim();
@@ -46,7 +47,7 @@ export async function saveProviderAction(formData: FormData) {
   let secret: { cipher: string; iv: string; tag: string } | null = null;
   if (apiKey) {
     if (!hasEncryptionKey()) {
-      throw new Error("Configura ENCRYPTION_KEY antes de guardar claves de IA.");
+      return fail("Configura ENCRYPTION_KEY antes de guardar claves de IA.");
     }
     secret = encryptSecret(apiKey);
   }
@@ -120,9 +121,10 @@ export async function saveProviderAction(formData: FormData) {
   }
 
   revalidatePath("/admin/ia");
+  return ok(id ? "Proveedor actualizado." : "Proveedor creado.");
 }
 
-export async function saveModelAction(formData: FormData) {
+export async function saveModelAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("AI_CONFIG_MANAGE");
 
   const configId = String(formData.get("configId") ?? "").trim();
@@ -131,10 +133,10 @@ export async function saveModelAction(formData: FormData) {
   const isDefault = formData.get("isDefault") === "on";
   const label = String(formData.get("modelLabel") ?? "").trim() || null;
 
-  if (!configId || !modelId) return;
+  if (!configId || !modelId) return fail("Faltan datos del modelo.");
 
   const config = await db.aiProviderConfig.findUnique({ where: { id: configId } });
-  if (!config) return;
+  if (!config) return fail("El proveedor ya no existe.");
 
   if (isDefault) {
     await db.aiModel.updateMany({ where: { configId, capability }, data: { isDefault: false } });
@@ -147,15 +149,16 @@ export async function saveModelAction(formData: FormData) {
   });
 
   revalidatePath("/admin/ia");
+  return ok("Modelo guardado.");
 }
 
-export async function setModelDefaultAction(formData: FormData) {
+export async function setModelDefaultAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("AI_CONFIG_MANAGE");
 
   const configId = String(formData.get("configId") ?? "").trim();
   const capability = readCapability(formData);
   const modelId = String(formData.get("modelId") ?? "").trim();
-  if (!configId || !modelId) return;
+  if (!configId || !modelId) return fail("Faltan datos del modelo.");
 
   await db.aiModel.updateMany({
     where: { configId, capability, NOT: { modelId } },
@@ -167,26 +170,28 @@ export async function setModelDefaultAction(formData: FormData) {
   });
 
   revalidatePath("/admin/ia");
+  return ok("Modelo predeterminado actualizado.");
 }
 
-export async function removeModelAction(formData: FormData) {
+export async function removeModelAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("AI_CONFIG_MANAGE");
 
   const id = String(formData.get("id") ?? "").trim();
   const configId = String(formData.get("configId") ?? "").trim();
-  if (!id || !configId) return;
+  if (!id || !configId) return fail("Modelo inválido.");
 
   await db.aiModel.deleteMany({ where: { id, configId } });
 
   revalidatePath("/admin/ia");
+  return ok("Modelo quitado.");
 }
 
-export async function toggleProviderAction(formData: FormData) {
+export async function toggleProviderAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("AI_CONFIG_MANAGE");
   const id = String(formData.get("id") ?? "");
-  if (!id) return;
+  if (!id) return fail("Proveedor inválido.");
   const config = await db.aiProviderConfig.findUnique({ where: { id } });
-  if (!config) return;
+  if (!config) return fail("El proveedor ya no existe.");
   await db.aiProviderConfig.update({
     where: { id },
     data: {
@@ -195,20 +200,22 @@ export async function toggleProviderAction(formData: FormData) {
     },
   });
   revalidatePath("/admin/ia");
+  return ok(config.isEnabled ? "Proveedor deshabilitado." : "Proveedor habilitado.");
 }
 
-export async function deleteProviderAction(formData: FormData) {
+export async function deleteProviderAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("AI_CONFIG_MANAGE");
   const id = String(formData.get("id") ?? "");
-  if (!id) return;
+  if (!id) return fail("Proveedor inválido.");
   await db.aiProviderConfig.delete({ where: { id } });
   revalidatePath("/admin/ia");
+  return ok("Proveedor eliminado.");
 }
 
-export async function testProviderAction(formData: FormData) {
+export async function testProviderAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("AI_CONFIG_MANAGE");
   const id = String(formData.get("id") ?? "");
-  if (!id) return;
+  if (!id) return fail("Proveedor inválido.");
 
   const config = await db.aiProviderConfig.findUnique({
     where: { id },
@@ -219,7 +226,7 @@ export async function testProviderAction(formData: FormData) {
       },
     },
   });
-  if (!config) return;
+  if (!config) return fail("El proveedor ya no existe.");
 
   const apiKey = readApiKey(config);
   if (!apiKey) {
@@ -228,7 +235,7 @@ export async function testProviderAction(formData: FormData) {
       data: { lastStatus: "INVALID_KEY", lastError: "Sin clave configurada.", lastCheckedAt: new Date() },
     });
     revalidatePath("/admin/ia");
-    return;
+    return fail("Sin clave configurada.");
   }
 
   const model = config.models[0];
@@ -238,7 +245,7 @@ export async function testProviderAction(formData: FormData) {
       data: { lastStatus: "UNKNOWN", lastError: "Sin modelo de texto para probar.", lastCheckedAt: new Date() },
     });
     revalidatePath("/admin/ia");
-    return;
+    return fail("Sin modelo de texto para probar.");
   }
 
   try {
@@ -251,6 +258,8 @@ export async function testProviderAction(formData: FormData) {
       where: { id },
       data: { lastStatus: "OK", lastError: null, lastCheckedAt: new Date() },
     });
+    revalidatePath("/admin/ia");
+    return ok("Conexión verificada.");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const lower = message.toLowerCase();
@@ -267,36 +276,39 @@ export async function testProviderAction(formData: FormData) {
         lastCheckedAt: new Date(),
       },
     });
+    revalidatePath("/admin/ia");
+    return fail("La prueba falló. Revisa el estado del proveedor.");
   }
-
-  revalidatePath("/admin/ia");
 }
 
-export async function updateProviderModelsAction(formData: FormData) {
+export async function updateProviderModelsAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("AI_CONFIG_MANAGE");
   const configId = String(formData.get("configId") ?? "").trim();
-  if (!configId) return;
+  if (!configId) return fail("Proveedor inválido.");
 
   try {
     await syncProviderCatalog(configId);
   } catch {
     // Sin clave o sin acceso al proveedor: se deja el catálogo tal como está.
+    revalidatePath("/admin/ia");
+    return fail("No pudimos actualizar el listado de modelos.");
   }
 
   revalidatePath("/admin/ia");
+  return ok("Listado de modelos actualizado.");
 }
 
-export async function pinModelAction(formData: FormData) {
+export async function pinModelAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("AI_CONFIG_MANAGE");
 
   const configId = String(formData.get("configId") ?? "").trim();
   const capability = readCapability(formData);
   const modelId = String(formData.get("modelId") ?? "").trim();
   const enabled = formData.get("enabled") === "on";
-  if (!configId || !modelId) return;
+  if (!configId || !modelId) return fail("Faltan datos del modelo.");
 
   const config = await db.aiProviderConfig.findUnique({ where: { id: configId } });
-  if (!config) return;
+  if (!config) return fail("El proveedor ya no existe.");
 
   if (enabled) {
     const hasDefault = await db.aiModel.findFirst({
@@ -313,4 +325,5 @@ export async function pinModelAction(formData: FormData) {
   }
 
   revalidatePath("/admin/ia");
+  return ok(enabled ? "Modelo habilitado." : "Modelo deshabilitado.");
 }

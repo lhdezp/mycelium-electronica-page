@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Loader2, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Plus, RefreshCw, Search, ShoppingCart, Trash2 } from "lucide-react";
 import { createSaleAction, type SaleFormState } from "@/app/admin/ventas/actions";
 import { formatMoney } from "@/lib/money";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ type SaleItem = {
 };
 
 type Line = { itemId: string; quantity: number };
+type PricingStatus = "idle" | "loading" | "ready" | "error";
 
 const initialState: SaleFormState = {};
 
@@ -35,6 +36,8 @@ export function SaleForm({
   const [lines, setLines] = useState<Line[]>([]);
   const [query, setQuery] = useState("");
   const [pricing, setPricing] = useState<{ total: number; discount: number } | null>(null);
+  const [pricingStatus, setPricingStatus] = useState<PricingStatus>("idle");
+  const [pricingTick, setPricingTick] = useState(0);
   const [stockMap, setStockMap] = useState<Record<string, number>>(() =>
     Object.fromEntries(items.map((item) => [item.id, item.stock])),
   );
@@ -51,11 +54,18 @@ export function SaleForm({
   }, [items, query]);
 
   const signature = lines.map((line) => `${line.itemId}:${line.quantity}`).join("|");
-  const displayedPricing = lines.length === 0 ? null : pricing;
+  const hasLines = lines.length > 0;
+  const displayedPricing = hasLines && pricingStatus === "ready" ? pricing : null;
+  const canSubmit = hasLines && pricingStatus !== "error" && !pending;
 
   useEffect(() => {
-    if (lines.length === 0) return;
+    if (!hasLines) {
+      setPricing(null);
+      setPricingStatus("idle");
+      return;
+    }
     let cancelled = false;
+    setPricingStatus("loading");
     fetch("/api/cart/validate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -65,22 +75,32 @@ export function SaleForm({
     })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (!cancelled && data) setPricing({ total: data.total, discount: data.discount });
+        if (cancelled) return;
+        if (data) {
+          setPricing({ total: data.total, discount: data.discount });
+          setPricingStatus("ready");
+        } else {
+          setPricingStatus("error");
+        }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setPricingStatus("error");
+      });
     return () => {
       cancelled = true;
     };
-  }, [signature, lines]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature, hasLines, pricingTick]);
 
   useEffect(() => {
     if (state.ok) {
       // Reset the draft once a sale has been registered successfully.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLines([]);
       setPricing(null);
+      setPricingStatus("idle");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
     }
-  }, [state.ok]);
+  }, [state.ok, state]);
 
   useEffect(() => {
     // Keep the displayed stock in sync with the fresh server-side item list.
@@ -278,6 +298,28 @@ export function SaleForm({
             <span>Total</span>
             <span>{displayedPricing ? formatMoney(displayedPricing.total) : "—"}</span>
           </div>
+          {pricingStatus === "loading" ? (
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              Calculando totales…
+            </p>
+          ) : null}
+          {pricingStatus === "error" ? (
+            <div className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800">
+              <span className="flex items-center gap-1.5">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                No pudimos calcular los totales.
+              </span>
+              <button
+                type="button"
+                onClick={() => setPricingTick((current) => current + 1)}
+                className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+              >
+                <RefreshCw className="h-3 w-3" />
+                Reintentar
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {state.error ? (
@@ -292,7 +334,19 @@ export function SaleForm({
           </p>
         ) : null}
 
-        <Button type="submit" size="lg" className="w-full" disabled={pending || lines.length === 0}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={!canSubmit}
+          title={
+            pricingStatus === "error"
+              ? "Reintentar el cálculo de totales para registrar la venta"
+              : pricingStatus === "loading" && hasLines
+                ? "Esperando el cálculo de totales"
+                : undefined
+          }
+        >
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Registrar venta
         </Button>

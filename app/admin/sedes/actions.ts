@@ -11,8 +11,9 @@ import {
   type TransferStockResult,
 } from "@/lib/inventory";
 import { slugify } from "@/lib/utils";
+import { fail, ok, type ActionResult } from "@/lib/action-result";
 
-export async function saveLocationAction(formData: FormData) {
+export async function saveLocationAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("LOCATIONS_MANAGE");
 
   const id = String(formData.get("id") ?? "").trim();
@@ -22,7 +23,7 @@ export async function saveLocationAction(formData: FormData) {
   const hours = String(formData.get("hours") ?? "").trim() || null;
   const isActive = formData.get("isActive") === "on";
 
-  if (name.length < 2) return;
+  if (name.length < 2) return fail("El nombre de la sede debe tener al menos 2 caracteres.");
 
   if (id) {
     await db.location.update({ where: { id }, data: { name, address, phone, hours, isActive } });
@@ -40,6 +41,7 @@ export async function saveLocationAction(formData: FormData) {
 
   revalidatePath("/admin/sedes");
   revalidatePath("/admin/inventario");
+  return ok(id ? "Sede actualizada." : "Sede creada.");
 }
 
 /**
@@ -103,13 +105,13 @@ export async function transferLocationStockAction(formData: FormData) {
  * Tip: to close a branch that still holds stock, transfer the stock to another
  * location first with `transferLocationStockAction`.
  */
-export async function deleteLocationAction(formData: FormData) {
+export async function deleteLocationAction(formData: FormData): Promise<ActionResult> {
   const user = await requirePermission("LOCATIONS_MANAGE");
   const id = String(formData.get("id") ?? "");
-  if (!id) return;
+  if (!id) return fail("Sede inválida.");
 
   const location = await db.location.findUnique({ where: { id }, select: { name: true } });
-  if (!location) return;
+  if (!location) return fail("La sede ya no existe.");
 
   const [sales, movements, stockLines] = await Promise.all([
     db.sale.count({ where: { locationId: id } }),
@@ -139,7 +141,7 @@ export async function deleteLocationAction(formData: FormData) {
       ]);
       revalidatePath("/admin/sedes");
       revalidatePath("/admin/inventario");
-      return;
+      return ok("Sede eliminada.");
     } catch {
       // A sale or movement appeared between the check and the delete; fall back
       // to deactivation instead of failing the request.
@@ -161,4 +163,5 @@ export async function deleteLocationAction(formData: FormData) {
 
   revalidatePath("/admin/sedes");
   revalidatePath("/admin/inventario");
+  return ok("La sede tiene historial: se desactivó en lugar de eliminarse.");
 }

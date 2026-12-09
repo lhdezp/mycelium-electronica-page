@@ -2,10 +2,11 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { PERMISSION_GROUPS, PERMISSION_OPTIONS, ADMIN_ONLY_PERMISSIONS } from "@/lib/permissions";
 import {
   createUserAction,
@@ -128,7 +129,12 @@ export default async function UsersPage() {
         <summary className="cursor-pointer px-5 py-4 text-sm font-extrabold text-brand-navy">
           Crear usuario
         </summary>
-        <form action={createUserAction} className="space-y-4 border-t border-slate-100 p-5">
+        <ActionForm
+          action={createUserAction}
+          successMessage="Usuario creado."
+          resetOnSuccess
+          className="space-y-4 border-t border-slate-100 p-5"
+        >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Label htmlFor="new-name">Nombre</Label>
@@ -186,8 +192,8 @@ export default async function UsersPage() {
             <LocationAccess locations={locations} />
           </div>
 
-          <Button type="submit">Crear usuario</Button>
-        </form>
+          <SubmitButton pendingLabel="Creando…">Crear usuario</SubmitButton>
+        </ActionForm>
       </details>
 
       <div className="space-y-4">
@@ -215,7 +221,11 @@ export default async function UsersPage() {
                   Editar
                 </summary>
                 <div className="mt-4 w-full min-w-0 rounded-xl border border-slate-200 p-4 sm:min-w-[280px] lg:min-w-[720px]">
-                  <form action={updateUserAction} className="space-y-4">
+                  <ActionForm
+                    action={updateUserAction}
+                    successMessage="Usuario actualizado."
+                    className="space-y-4"
+                  >
                     <input type="hidden" name="id" value={user.id} />
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <div>
@@ -286,20 +296,24 @@ export default async function UsersPage() {
                     />
 
                     <div className="flex gap-2">
-                      <Button type="submit" size="sm">
+                      <SubmitButton size="sm" pendingLabel="Guardando…">
                         Guardar cambios
-                      </Button>
-                      <ConfirmSubmit
-                        confirmMessage={`¿Desactivar la cuenta de ${user.name}? El historial se conserva y puedes reactivarla más tarde.`}
-                        size="sm"
-                        variant="ghost"
-                        formAction={deleteUserAction}
-                        className="text-red-600 hover:bg-red-50"
-                      >
-                        Desactivar
-                      </ConfirmSubmit>
+                      </SubmitButton>
                     </div>
-                  </form>
+                  </ActionForm>
+
+                  <ActionForm action={deleteUserAction} successMessage="Usuario desactivado.">
+                    <input type="hidden" name="id" value={user.id} />
+                    <ConfirmSubmit
+                      confirmMessage={`¿Desactivar la cuenta de ${user.name}? El historial se conserva y puedes reactivarla más tarde.`}
+                      pendingLabel="Desactivando…"
+                      size="sm"
+                      variant="ghost"
+                      className="text-red-600 hover:bg-red-50"
+                    >
+                      Desactivar
+                    </ConfirmSubmit>
+                  </ActionForm>
                 </div>
               </details>
               ) : null}

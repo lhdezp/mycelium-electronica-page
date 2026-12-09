@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { ActionForm } from "@/components/forms/action-form";
 import { AnnouncementForm } from "@/app/admin/anuncios/announcement-form";
 import { deleteAnnouncementAction } from "@/app/admin/anuncios/actions";
 
@@ -66,17 +67,18 @@ export default async function AnnouncementsPage() {
                   <Badge tone={announcement.isActive ? "green" : "red"}>
                     {announcement.isActive ? "Visible" : "Oculto"}
                   </Badge>
-                  <form action={deleteAnnouncementAction}>
+                  <ActionForm action={deleteAnnouncementAction} successMessage="Anuncio eliminado.">
                     <input type="hidden" name="id" value={announcement.id} />
                     <ConfirmSubmit
                       confirmMessage={`¿Eliminar el anuncio "${announcement.title}"?`}
+                      pendingLabel="Eliminando…"
                       size="sm"
                       variant="ghost"
                       className="text-red-600 hover:bg-red-50"
                     >
                       Eliminar
                     </ConfirmSubmit>
-                  </form>
+                  </ActionForm>
                 </div>
               </div>
 

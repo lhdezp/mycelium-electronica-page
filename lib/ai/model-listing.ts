@@ -50,6 +50,20 @@ const OPENAI_NON_TEXT_PREFIXES = [
   "text-davinci",
 ];
 
+// Los proveedores compatibles nombran libremente sus modelos de imagen
+// (`...-image-v2`, `imagen-4`, etc.). Para la familia OpenAI aceptamos
+// cualquier id que mencione "imag" y mantenemos los prefijos históricos que no
+// la mencionan.
+const IMAGE_MODEL_PATTERN = /imag/i;
+const IMAGE_MODEL_PREFIXES = ["dall-e"];
+
+function isImageModelId(modelId: string): boolean {
+  return (
+    IMAGE_MODEL_PATTERN.test(modelId) ||
+    IMAGE_MODEL_PREFIXES.some((prefix) => modelId.startsWith(prefix))
+  );
+}
+
 async function listOpenAi(
   apiKey: string,
   capability: AiModelCapability,
@@ -62,11 +76,10 @@ async function listOpenAi(
 
   const ids = (data.data ?? []).map((entry) => entry.id);
 
-  const isImage = (id: string) => id.startsWith("gpt-image") || id.startsWith("dall-e");
   const isNonText = (id: string) => OPENAI_NON_TEXT_PREFIXES.some((prefix) => id.startsWith(prefix));
 
   const models = ids
-    .filter((id) => (capability === "IMAGE" ? isImage(id) : !isImage(id) && !isNonText(id)))
+    .filter((id) => (capability === "IMAGE" ? isImageModelId(id) : !isImageModelId(id) && !isNonText(id)))
     .sort()
     .map((id) => ({ modelId: id, label: id }));
 

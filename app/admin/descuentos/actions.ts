@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
+import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 function dateOrNull(value: FormDataEntryValue | null) {
   const raw = String(value ?? "").trim();
@@ -11,7 +12,7 @@ function dateOrNull(value: FormDataEntryValue | null) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export async function saveDiscountAction(formData: FormData) {
+export async function saveDiscountAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("CATALOG_WRITE");
 
   const id = String(formData.get("id") ?? "").trim();
@@ -27,9 +28,13 @@ export async function saveDiscountAction(formData: FormData) {
   const endsAt = dateOrNull(formData.get("endsAt"));
   const itemIds = formData.getAll("itemIds").map(String).filter(Boolean);
 
-  if (name.length < 2) return;
-  if (type === "PERCENT" && value > 100) return;
-  if (startsAt && endsAt && endsAt < startsAt) return;
+  if (name.length < 2) return fail("El nombre debe tener al menos 2 caracteres.");
+  if (type === "PERCENT" && value > 100) {
+    return fail("Un descuento porcentual no puede superar el 100%.");
+  }
+  if (startsAt && endsAt && endsAt < startsAt) {
+    return fail("La fecha de fin no puede ser anterior a la de inicio.");
+  }
 
   const data = {
     name,
@@ -63,13 +68,15 @@ export async function saveDiscountAction(formData: FormData) {
   revalidatePath("/admin/descuentos");
   revalidatePath("/admin/catalogo");
   revalidatePath("/");
+  return ok(id ? "Descuento actualizado." : "Descuento creado.");
 }
 
-export async function deleteDiscountAction(formData: FormData) {
+export async function deleteDiscountAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("CATALOG_WRITE");
   const id = String(formData.get("id") ?? "");
-  if (!id) return;
+  if (!id) return fail("Descuento inválido.");
   await db.discountGroup.delete({ where: { id } });
   revalidatePath("/admin/descuentos");
   revalidatePath("/");
+  return ok("Descuento eliminado.");
 }

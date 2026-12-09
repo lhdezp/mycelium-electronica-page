@@ -9,6 +9,7 @@ import { moneyToNumber, parseMoney, priceInputToCup } from "@/lib/money";
 import { isCloudinaryConfigured, uploadImageBuffer } from "@/lib/cloudinary";
 import { initializeItemLocations } from "@/lib/inventory";
 import { deleteCatalogItem } from "@/lib/deletion";
+import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 const MAX_IMAGE_BYTES = 3.5 * 1024 * 1024;
 
@@ -148,23 +149,24 @@ export async function saveItemAction(
   }
 }
 
-export async function toggleItemAction(formData: FormData) {
+export async function toggleItemAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("CATALOG_WRITE");
   const id = String(formData.get("id") ?? "");
   const item = await db.catalogItem.findUnique({ where: { id }, select: { isActive: true } });
-  if (!item) return;
+  if (!item) return fail("El ítem ya no existe.");
   await db.catalogItem.update({
     where: { id },
     data: { isActive: !item.isActive, version: { increment: 1 } },
   });
   revalidatePath("/admin/catalogo");
   revalidatePath("/");
+  return ok(item.isActive ? "Ítem ocultado." : "Ítem publicado.");
 }
 
-export async function deleteItemAction(formData: FormData) {
+export async function deleteItemAction(formData: FormData): Promise<ActionResult> {
   const user = await requirePermission("CATALOG_WRITE");
   const id = String(formData.get("id") ?? "");
-  if (!id) return;
+  if (!id) return fail("Ítem inválido.");
 
   // Preserves sales and stock history; hard-deletes only when nothing depends on
   // the item. Always writes an audit entry (operation + user).
@@ -173,4 +175,5 @@ export async function deleteItemAction(formData: FormData) {
   revalidatePath("/admin/catalogo");
   revalidatePath("/admin/categorias");
   revalidatePath("/");
+  return ok("Ítem eliminado.");
 }

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader } from "@/components/admin/shared";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { ActionForm } from "@/components/forms/action-form";
 import { ImageGenerator } from "@/app/admin/imagenes/image-generator";
 import { deleteGeneratedAssetAction } from "@/app/admin/imagenes/actions";
 
@@ -74,17 +75,18 @@ export default async function ImagesPage() {
                       {new Intl.DateTimeFormat("es-419", { dateStyle: "short" }).format(asset.createdAt)}
                     </p>
                   </div>
-                  <form action={deleteGeneratedAssetAction} className="shrink-0">
+                  <ActionForm action={deleteGeneratedAssetAction} successMessage="Imagen eliminada." className="shrink-0">
                     <input type="hidden" name="id" value={asset.id} />
                     <ConfirmSubmit
                       confirmMessage="¿Eliminar esta imagen generada? También se borra de Cloudinary."
+                      pendingLabel="Eliminando…"
                       size="sm"
                       variant="ghost"
                       className="h-7 px-2 text-[11px] text-red-600 hover:bg-red-50"
                     >
                       Eliminar
                     </ConfirmSubmit>
-                  </form>
+                  </ActionForm>
                 </div>
               </div>
             ))}

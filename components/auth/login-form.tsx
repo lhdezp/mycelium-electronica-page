@@ -20,21 +20,25 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
     setLoading(true);
     setError(null);
 
-    const result = await signIn("credentials", {
-      username,
-      password,
-      redirect: false,
-    });
+    try {
+      const result = await signIn("credentials", {
+        username,
+        password,
+        redirect: false,
+      });
 
-    setLoading(false);
+      if (result?.error) {
+        setError("Usuario o contraseña incorrectos.");
+        return;
+      }
 
-    if (result?.error) {
-      setError("Usuario o contraseña incorrectos.");
-      return;
+      router.replace(callbackUrl.startsWith("/admin") ? callbackUrl : "/admin");
+      router.refresh();
+    } catch {
+      setError("No pudimos completar el ingreso. Revisá tu conexión e intentá de nuevo.");
+    } finally {
+      setLoading(false);
     }
-
-    router.replace(callbackUrl.startsWith("/admin") ? callbackUrl : "/admin");
-    router.refresh();
   }
 
   return (

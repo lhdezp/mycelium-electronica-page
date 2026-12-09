@@ -6,6 +6,9 @@ import { formatMoney } from "@/lib/money";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { FlashToast } from "@/components/admin/flash-toast";
 import { deleteItemAction, toggleItemAction } from "@/app/admin/catalogo/actions";
 
 export const dynamic = "force-dynamic";
@@ -13,10 +16,10 @@ export const dynamic = "force-dynamic";
 export default async function CatalogAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; kind?: string }>;
+  searchParams: Promise<{ q?: string; kind?: string; ok?: string }>;
 }) {
   const user = await requirePermission("CATALOG_READ");
-  const { q, kind } = await searchParams;
+  const { q, kind, ok } = await searchParams;
   const query = (q ?? "").trim();
 
   const items = await db.catalogItem.findMany({
@@ -43,6 +46,7 @@ export default async function CatalogAdminPage({
 
   return (
     <div className="space-y-6">
+      {ok === "1" ? <FlashToast message="Ítem guardado." /> : null}
       <PageHeader
         title="Catálogo"
         description="Productos y servicios que se muestran en la web. Los precios son finales; los descuentos se aplican por grupo. El stock mostrado es la suma de todas las sedes activas."
@@ -78,12 +82,9 @@ export default async function CatalogAdminPage({
           <option value="PRODUCT">Productos</option>
           <option value="SERVICE">Servicios</option>
         </select>
-        <button
-          type="submit"
-          className="h-10 rounded-xl bg-brand-navy px-4 text-sm font-bold text-white hover:bg-brand-blue"
-        >
+        <SubmitButton className="h-10 rounded-xl bg-brand-navy px-4 text-sm font-bold text-white hover:bg-brand-blue" pendingLabel="Filtrando…">
           Filtrar
-        </button>
+        </SubmitButton>
       </form>
 
       {items.length === 0 ? (
@@ -149,27 +150,25 @@ export default async function CatalogAdminPage({
                             {canWrite ? "Editar" : "Ver"}
                           </Link>
                           {canWrite ? (
-                            <form action={toggleItemAction}>
+                            <ActionForm action={toggleItemAction} successMessage="Estado actualizado.">
                               <input type="hidden" name="id" value={item.id} />
-                              <button
-                                type="submit"
-                                className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100"
-                              >
+                              <SubmitButton variant="ghost" size="sm" pendingLabel="Cambiando…">
                                 {item.isActive ? "Ocultar" : "Activar"}
-                              </button>
-                            </form>
+                              </SubmitButton>
+                            </ActionForm>
                           ) : null}
                           {canWrite ? (
-                            <form action={deleteItemAction}>
+                            <ActionForm action={deleteItemAction} successMessage="Ítem eliminado.">
                               <input type="hidden" name="id" value={item.id} />
                               <ConfirmSubmit
                                 confirmMessage={`¿Eliminar "${item.name}"? Se conservan sus ventas y el historial de stock. Si tiene ventas o movimientos, el ítem se ocultará en lugar de borrarse.`}
+                                pendingLabel="Eliminando…"
                                 variant="ghost"
                                 className="h-auto rounded-lg px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50"
                               >
                                 Eliminar
                               </ConfirmSubmit>
-                            </form>
+                            </ActionForm>
                           ) : null}
                         </div>
                       </td>

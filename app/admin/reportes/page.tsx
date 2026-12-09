@@ -5,6 +5,7 @@ import { formatMoney } from "@/lib/money";
 import { PageHeader, StatCard } from "@/components/admin/shared";
 import { CatalogImportForm } from "@/app/admin/reportes/import-form";
 import { Badge } from "@/components/ui/badge";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -105,12 +106,9 @@ export default async function ReportsPage({
             className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm sm:w-auto"
           />
         </div>
-        <button
-          type="submit"
-          className="h-10 rounded-xl bg-brand-navy px-4 text-sm font-bold text-white hover:bg-brand-blue"
-        >
+        <SubmitButton className="h-10 rounded-xl bg-brand-navy px-4 text-sm font-bold text-white hover:bg-brand-blue" pendingLabel="Aplicando…">
           Aplicar
-        </button>
+        </SubmitButton>
       </form>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

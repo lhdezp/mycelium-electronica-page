@@ -2,10 +2,11 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader, EmptyState } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { ProviderParams } from "@/components/admin/provider-params";
 import { providerHost } from "@/lib/ai/base-url";
 import type { AiProviderConfig, AiModel, AiModelCatalog, AiModelCapability } from "@prisma/client";
@@ -63,12 +64,12 @@ function ModelSection({
               listado {new Intl.DateTimeFormat("es-419", { dateStyle: "short" }).format(new Date(fetchedAt))}
             </span>
           ) : null}
-          <form action={updateProviderModelsAction}>
+          <ActionForm action={updateProviderModelsAction} successMessage="Listado de modelos actualizado.">
             <input type="hidden" name="configId" value={config.id} />
-            <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-[11px]">
+            <SubmitButton size="sm" variant="outline" className="h-7 px-2 text-[11px]" pendingLabel="Actualizando…">
               Actualizar listado
-            </Button>
-          </form>
+            </SubmitButton>
+          </ActionForm>
         </div>
       </div>
 
@@ -86,40 +87,41 @@ function ModelSection({
                 {isPinned ? (
                   <>
                     {!isDefault ? (
-                      <form action={setModelDefaultAction}>
+                      <ActionForm action={setModelDefaultAction} successMessage="Modelo predeterminado actualizado.">
                         <input type="hidden" name="configId" value={config.id} />
                         <input type="hidden" name="capability" value={capability} />
                         <input type="hidden" name="modelId" value={entry.modelId} />
-                        <Button type="submit" size="sm" variant="ghost" className="h-6 px-2 text-[11px]">
+                        <SubmitButton size="sm" variant="ghost" className="h-6 px-2 text-[11px]" pendingLabel="Actualizando…">
                           Hacer default
-                        </Button>
-                      </form>
+                        </SubmitButton>
+                      </ActionForm>
                     ) : null}
-                    <form action={pinModelAction}>
+                    <ActionForm action={pinModelAction} successMessage="Modelo deshabilitado.">
                       <input type="hidden" name="configId" value={config.id} />
                       <input type="hidden" name="capability" value={capability} />
                       <input type="hidden" name="modelId" value={entry.modelId} />
                       <input type="hidden" name="enabled" value="off" />
                       <ConfirmSubmit
                         confirmMessage={`¿Quitar el modelo ${entry.modelId} de esta sección?`}
+                        pendingLabel="Quitando…"
                         size="sm"
                         variant="ghost"
                         className="h-6 px-2 text-[11px] text-red-600 hover:bg-red-50"
                       >
                         Quitar
                       </ConfirmSubmit>
-                    </form>
+                    </ActionForm>
                   </>
                 ) : (
-                  <form action={pinModelAction}>
+                  <ActionForm action={pinModelAction} successMessage="Modelo habilitado.">
                     <input type="hidden" name="configId" value={config.id} />
                     <input type="hidden" name="capability" value={capability} />
                     <input type="hidden" name="modelId" value={entry.modelId} />
                     <input type="hidden" name="enabled" value="on" />
-                    <Button type="submit" size="sm" variant="ghost" className="h-6 px-2 text-[11px]">
+                    <SubmitButton size="sm" variant="ghost" className="h-6 px-2 text-[11px]" pendingLabel="Habilitando…">
                       Habilitar
-                    </Button>
-                  </form>
+                    </SubmitButton>
+                  </ActionForm>
                 )}
               </li>
             );
@@ -135,7 +137,7 @@ function ModelSection({
 
       <details className="mt-3">
         <summary className="cursor-pointer text-[11px] font-bold text-brand-blue">Agregar un modelo a mano</summary>
-        <form action={saveModelAction} className="mt-2 flex flex-wrap items-end gap-2">
+        <ActionForm action={saveModelAction} successMessage="Modelo guardado." className="mt-2 flex flex-wrap items-end gap-2">
           <input type="hidden" name="configId" value={config.id} />
           <input type="hidden" name="capability" value={capability} />
           <div className="grow">
@@ -146,10 +148,8 @@ function ModelSection({
             <input type="checkbox" name="isDefault" className="h-4 w-4" />
             Predeterminado
           </label>
-          <Button type="submit" size="sm">
-            Agregar
-          </Button>
-        </form>
+          <SubmitButton size="sm" pendingLabel="Agregando…">Agregar</SubmitButton>
+        </ActionForm>
       </details>
     </section>
   );
@@ -188,30 +188,29 @@ function ProviderCard({ config, catalog }: { config: ConfigWithModels; catalog: 
         </div>
         <div className="flex flex-wrap gap-2">
           {textModels.length > 0 ? (
-            <form action={testProviderAction}>
+            <ActionForm action={testProviderAction} successMessage="Conexión verificada.">
               <input type="hidden" name="id" value={config.id} />
-              <Button type="submit" size="sm" variant="outline">
-                Probar
-              </Button>
-            </form>
+              <SubmitButton size="sm" variant="outline" pendingLabel="Probando…">Probar</SubmitButton>
+            </ActionForm>
           ) : null}
-          <form action={toggleProviderAction}>
+          <ActionForm action={toggleProviderAction} successMessage="Estado del proveedor actualizado.">
             <input type="hidden" name="id" value={config.id} />
-            <Button type="submit" size="sm" variant="ghost">
+            <SubmitButton size="sm" variant="ghost" pendingLabel="Cambiando…">
               {config.isEnabled ? "Deshabilitar" : "Habilitar"}
-            </Button>
-          </form>
-          <form action={deleteProviderAction}>
+            </SubmitButton>
+          </ActionForm>
+          <ActionForm action={deleteProviderAction} successMessage="Proveedor eliminado.">
             <input type="hidden" name="id" value={config.id} />
             <ConfirmSubmit
               confirmMessage={`¿Eliminar el proveedor "${config.label}"? Se borrarán sus modelos configurados.`}
+              pendingLabel="Eliminando…"
               size="sm"
               variant="ghost"
               className="text-red-600 hover:bg-red-50"
             >
               Eliminar
             </ConfirmSubmit>
-          </form>
+          </ActionForm>
         </div>
       </div>
 
@@ -222,7 +221,7 @@ function ProviderCard({ config, catalog }: { config: ConfigWithModels; catalog: 
 
       <details className="mt-3">
         <summary className="cursor-pointer text-xs font-bold text-brand-blue">Editar proveedor</summary>
-        <form action={saveProviderAction} className="mt-3 space-y-4 border-t border-slate-100 pt-3">
+        <ActionForm action={saveProviderAction} successMessage="Proveedor actualizado." className="mt-3 space-y-4 border-t border-slate-100 pt-3">
           <ProviderParams
             config={{
               id: config.id,
@@ -237,10 +236,8 @@ function ProviderCard({ config, catalog }: { config: ConfigWithModels; catalog: 
               monthlyBudget: Number(config.monthlyBudget),
             }}
           />
-          <Button type="submit" size="sm">
-            Guardar cambios
-          </Button>
-        </form>
+          <SubmitButton size="sm" pendingLabel="Guardando…">Guardar cambios</SubmitButton>
+        </ActionForm>
       </details>
     </div>
   );
@@ -266,15 +263,15 @@ export default async function AiConfigPage() {
         <summary className="cursor-pointer px-5 py-4 text-sm font-extrabold text-brand-navy">
           Agregar proveedor
         </summary>
-        <form action={saveProviderAction} className="space-y-4 border-t border-slate-100 p-5">
+        <ActionForm action={saveProviderAction} successMessage="Proveedor creado." className="space-y-4 border-t border-slate-100 p-5">
           <ProviderParams config={{ hasKey: false }} />
           <p className="text-[11px] leading-5 text-slate-400">
             Al guardar, si el proveedor trae clave, se listan automáticamente sus modelos disponibles:
             si indicás una URL base, tanto el listado como las llamadas van a ese host. Después
             habilita los que vas a usar para agentes (texto) y para generación de imágenes.
           </p>
-          <Button type="submit">Guardar proveedor</Button>
-        </form>
+          <SubmitButton pendingLabel="Guardando…">Guardar proveedor</SubmitButton>
+        </ActionForm>
       </details>
 
       {configs.length === 0 ? (

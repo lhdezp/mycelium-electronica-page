@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { requirePermission, requireAdminRole } from "@/lib/auth-helpers";
 import { ADMIN_ONLY_PERMISSIONS } from "@/lib/permissions";
+import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 const PERMISSIONS = [
   "CATALOG_READ",
@@ -36,7 +37,7 @@ function hasAdminOnlyPermission(permissions: PermissionValue[]) {
   );
 }
 
-export async function createUserAction(formData: FormData) {
+export async function createUserAction(formData: FormData): Promise<ActionResult> {
   const admin = await requirePermission("USERS_MANAGE");
 
   const name = String(formData.get("name") ?? "").trim();
@@ -44,7 +45,9 @@ export async function createUserAction(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const role = String(formData.get("role") ?? "WORKER") as "ADMIN" | "WORKER";
 
-  if (name.length < 2 || username.length < 3 || password.length < 8) return;
+  if (name.length < 2) return fail("El nombre debe tener al menos 2 caracteres.");
+  if (username.length < 3) return fail("El usuario debe tener al menos 3 caracteres.");
+  if (password.length < 8) return fail("La contraseña debe tener al menos 8 caracteres.");
 
   const permissions = parsePermissions(formData);
   if (role === "ADMIN" || hasAdminOnlyPermission(permissions)) {
@@ -52,7 +55,7 @@ export async function createUserAction(formData: FormData) {
   }
 
   const exists = await db.user.findUnique({ where: { username } });
-  if (exists) return;
+  if (exists) return fail("Ya existe un usuario con ese nombre de usuario.");
 
   const passwordHash = await bcrypt.hash(password, 12);
 
@@ -89,16 +92,17 @@ export async function createUserAction(formData: FormData) {
   });
 
   revalidatePath("/admin/usuarios");
+  return ok("Usuario creado.");
 }
 
-export async function updateUserAction(formData: FormData) {
+export async function updateUserAction(formData: FormData): Promise<ActionResult> {
   const admin = await requirePermission("USERS_MANAGE");
 
   const id = String(formData.get("id") ?? "");
-  if (!id) return;
+  if (!id) return fail("Usuario inválido.");
 
   const target = await db.user.findUnique({ where: { id } });
-  if (!target) return;
+  if (!target) return fail("El usuario ya no existe.");
 
   const name = String(formData.get("name") ?? "").trim();
   const username = String(formData.get("username") ?? target.username)
@@ -108,8 +112,12 @@ export async function updateUserAction(formData: FormData) {
   const isActive = formData.get("isActive") === "on";
   const password = String(formData.get("password") ?? "");
 
-  if (name.length < 2 || username.length < 3) return;
-  if (id === admin.id && (!isActive || role !== "ADMIN")) return;
+  if (name.length < 2 || username.length < 3) {
+    return fail("Revisa el nombre y el nombre de usuario.");
+  }
+  if (id === admin.id && (!isActive || role !== "ADMIN")) {
+    return fail("No puedes quitarte el rol de administrador ni desactivar tu cuenta.");
+  }
 
   const permissions = parsePermissions(formData);
   if (
@@ -123,7 +131,7 @@ export async function updateUserAction(formData: FormData) {
 
   if (username !== target.username) {
     const taken = await db.user.findUnique({ where: { username } });
-    if (taken) return;
+    if (taken) return fail("Ese nombre de usuario ya está en uso.");
   }
 
   await db.user.update({
@@ -169,15 +177,17 @@ export async function updateUserAction(formData: FormData) {
   });
 
   revalidatePath("/admin/usuarios");
+  return ok("Usuario actualizado.");
 }
 
-export async function deleteUserAction(formData: FormData) {
+export async function deleteUserAction(formData: FormData): Promise<ActionResult> {
   const admin = await requirePermission("USERS_MANAGE");
   const id = String(formData.get("id") ?? "");
-  if (!id || id === admin.id) return;
+  if (!id) return fail("Usuario inválido.");
+  if (id === admin.id) return fail("No puedes desactivar tu propia cuenta.");
 
   const target = await db.user.findUnique({ where: { id }, select: { role: true } });
-  if (!target) return;
+  if (!target) return fail("El usuario ya no existe.");
   if (target.role === "ADMIN") requireAdminRole(admin);
 
   await db.user.update({ where: { id }, data: { isActive: false } });
@@ -192,4 +202,5 @@ export async function deleteUserAction(formData: FormData) {
   });
 
   revalidatePath("/admin/usuarios");
+  return ok("Usuario desactivado.");
 }

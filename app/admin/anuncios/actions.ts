@@ -8,6 +8,7 @@ import {
   isCloudinaryConfigured,
   uploadImageBuffer,
 } from "@/lib/cloudinary";
+import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 export type AnnouncementFormState = { error?: string; ok?: boolean };
 
@@ -82,16 +83,17 @@ export async function saveAnnouncementAction(
   }
 }
 
-export async function deleteAnnouncementAction(formData: FormData) {
+export async function deleteAnnouncementAction(formData: FormData): Promise<ActionResult> {
   await requirePermission("CATALOG_WRITE");
   const id = String(formData.get("id") ?? "");
-  if (!id) return;
+  if (!id) return fail("Anuncio inválido.");
 
   const announcement = await db.announcement.findUnique({ where: { id } });
-  if (!announcement) return;
+  if (!announcement) return fail("El anuncio ya no existe.");
 
   await db.announcement.delete({ where: { id } });
   if (announcement.publicId) await destroyImage(announcement.publicId);
 
   revalidateAnnouncements();
+  return ok("Anuncio eliminado.");
 }

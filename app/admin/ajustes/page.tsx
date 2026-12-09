@@ -1,10 +1,11 @@
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader } from "@/components/admin/shared";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { updateSettingsAction } from "@/app/admin/ajustes/actions";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,11 @@ export default async function SettingsPage() {
         description="Estos datos alimentan la página principal, el pie de página, los mensajes de WhatsApp y el asistente de IA."
       />
 
-      <form action={updateSettingsAction} className="space-y-5">
+      <ActionForm
+        action={updateSettingsAction}
+        successMessage="Ajustes guardados."
+        className="space-y-5"
+      >
         <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="text-sm font-extrabold text-brand-navy">Identidad</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -184,10 +189,10 @@ export default async function SettingsPage() {
           </label>
         </section>
 
-        <Button type="submit" size="lg">
+        <SubmitButton size="lg" pendingLabel="Guardando…">
           Guardar ajustes
-        </Button>
-      </form>
+        </SubmitButton>
+      </ActionForm>
     </div>
   );
 }

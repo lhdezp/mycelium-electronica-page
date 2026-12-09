@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requirePermission, canWriteLocation } from "@/lib/auth-helpers";
 import { createSale, voidSale } from "@/lib/sales";
 import { formatMoney } from "@/lib/money";
+import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 export type SaleFormState = { error?: string; ok?: string };
 
@@ -80,16 +81,19 @@ export async function createSaleAction(
   }
 }
 
-export async function voidSaleAction(formData: FormData) {
+export async function voidSaleAction(formData: FormData): Promise<ActionResult> {
   const user = await requirePermission("SALES_WRITE");
   const saleId = String(formData.get("saleId") ?? "");
-  if (!saleId) return;
+  if (!saleId) return fail("Venta inválida.");
 
   const sale = await db.sale.findUnique({ where: { id: saleId }, select: { locationId: true } });
-  if (!sale || !canWriteLocation(user, sale.locationId)) return;
+  if (!sale || !canWriteLocation(user, sale.locationId)) {
+    return fail("No puedes anular esta venta.");
+  }
 
   await voidSale(saleId, user.id);
   revalidatePath("/admin/ventas");
   revalidatePath("/admin/inventario");
   revalidatePath("/admin");
+  return ok("Venta anulada y stock devuelto.");
 }
