@@ -11,7 +11,7 @@ import { syncProviderCatalog } from "@/lib/ai/model-sync";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import type { AiProvider, AiModelCapability } from "@prisma/client";
 
-const PROVIDERS = ["OPENAI", "OPENROUTER", "GOOGLE"] as const;
+const PROVIDERS = ["OPENAI", "OPENROUTER", "GOOGLE", "AGNES"] as const;
 const CAPABILITIES = ["TEXT", "IMAGE"] as const;
 
 function readProvider(formData: FormData): AiProvider {

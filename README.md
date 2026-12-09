@@ -19,7 +19,7 @@ históricos.
 - **Prisma 6** + **Postgres** (Vercel Postgres)
 - **Auth.js v5** (credenciales + JWT) — login en `/login`
 - **Tailwind CSS 4** (`@tailwindcss/postcss`) + tokens de marca
-- **AI SDK** (`ai`) con proveedores OpenAI, OpenRouter y Google AI Studio; las entradas OpenAI admiten además una URL base propia para proveedores compatibles
+- **AI SDK** (`ai`) con proveedores OpenAI, OpenRouter, Google AI Studio y Agnes AI; las entradas OpenAI admiten además una URL base propia para proveedores compatibles
 - **Cloudinary** (subida de imágenes y generación promocional)
 - **exceljs** (exportación/importación de catálogo y ventas)
 - **Zustand** (carrito) + **Dexie** ( IndexedDB, capa offline)
@@ -127,6 +127,11 @@ proveedor en este orden:
 1. Configuración guardada en `/admin/ia` (clave cifrada con AES-256-GCM) si existe y
    está habilitada.
 2. Clave de entorno del proveedor.
+
+Agnes AI se configura como proveedor propio con su URL base fija
+(`https://apihub.agnes-ai.com/v1`). Usa Chat Completions para texto y
+`/v1/images/generations` para imágenes, incluyendo imagen guía; los modelos se
+listan automáticamente desde `/v1/models`.
 
 Si `aiEnabled` es `false` en `/admin/ajustes`, o no hay ningún proveedor usable, el
 widget muestra **"Servicio no disponible"** y `/api/chat` devuelve `503`. El estado lo

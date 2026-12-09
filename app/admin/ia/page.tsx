@@ -256,7 +256,7 @@ export default async function AiConfigPage() {
     <div className="space-y-6">
       <PageHeader
         title="Proveedores de IA"
-        description="Configura OpenAI, OpenRouter, Google AI Studio o cualquier API compatible con OpenAI (indicando su URL base). Cada proveedor puede tener varios modelos de texto y de imagen; las claves se guardan cifradas con AES-256-GCM y nunca se muestran completas."
+        description="Configura OpenAI, OpenRouter, Google AI Studio, Agnes AI o cualquier API compatible con OpenAI (indicando su URL base). Cada proveedor puede tener varios modelos de texto y de imagen; las claves se guardan cifradas con AES-256-GCM y nunca se muestran completas."
       />
 
       <details className="rounded-2xl border border-slate-200 bg-white">

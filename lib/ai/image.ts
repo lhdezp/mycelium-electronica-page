@@ -6,6 +6,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { AiProvider } from "@prisma/client";
 import { db } from "@/lib/db";
 import { readApiKey, resolveImageProvider, recordProviderError, recordProviderSuccess } from "@/lib/ai/provider";
+import { generateAgnesImage } from "@/lib/ai/agnes";
 
 export type GeneratedImage = { buffer: Buffer; mime: string };
 
@@ -23,6 +24,8 @@ function buildImageModel(provider: AiProvider, apiKey: string, modelId: string, 
       const client = createOpenRouter({ apiKey });
       return client.imageModel(modelId);
     }
+    case "AGNES":
+      throw new Error("Agnes AI usa su propio cliente de imágenes.");
   }
 }
 
@@ -53,16 +56,27 @@ export async function generatePromoImage(input: {
     throw new Error("El proveedor de imágenes no tiene una clave configurada.");
   }
 
-  const model = buildImageModel(resolved.provider, apiKey, resolved.modelId, config?.baseUrl);
-
-  const prompt = input.reference
-    ? {
-        text: input.prompt,
-        images: [new Uint8Array(input.reference.buffer)],
-      }
-    : input.prompt;
-
   try {
+    if (resolved.provider === "AGNES") {
+      const image = await generateAgnesImage({
+        apiKey,
+        modelId: resolved.modelId,
+        prompt: input.prompt,
+        reference: input.reference,
+      });
+      await recordProviderSuccess(resolved.configId);
+      return image;
+    }
+
+    const model = buildImageModel(resolved.provider, apiKey, resolved.modelId, config?.baseUrl);
+
+    const prompt = input.reference
+      ? {
+          text: input.prompt,
+          images: [new Uint8Array(input.reference.buffer)],
+        }
+      : input.prompt;
+
     const result = await generateImage({ model, prompt });
     await recordProviderSuccess(resolved.configId);
 

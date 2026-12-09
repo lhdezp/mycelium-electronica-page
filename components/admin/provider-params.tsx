@@ -43,6 +43,7 @@ export function ProviderParams({ config }: { config?: ProviderParamsValue }) {
               <option value="OPENAI">OpenAI o compatible</option>
               <option value="OPENROUTER">OpenRouter</option>
               <option value="GOOGLE">Google AI Studio</option>
+              <option value="AGNES">Agnes AI</option>
             </Select>
           </div>
         )}

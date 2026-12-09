@@ -130,7 +130,7 @@ export const userSchema = z.object({
 });
 
 export const aiProviderSchema = z.object({
-  provider: z.enum(["OPENAI", "OPENROUTER", "GOOGLE"]),
+  provider: z.enum(["OPENAI", "OPENROUTER", "GOOGLE", "AGNES"]),
   label: z.string().min(2).max(80),
   model: z.string().min(1).max(120),
   apiKey: z.string().optional().or(z.literal("")),

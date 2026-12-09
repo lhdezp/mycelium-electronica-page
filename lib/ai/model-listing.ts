@@ -1,6 +1,7 @@
 import "server-only";
 import type { AiProvider, AiModelCapability } from "@prisma/client";
 import { providerModelsEndpoint } from "@/lib/ai/base-url";
+import { AGNES_BASE_URL } from "@/lib/ai/agnes";
 
 export type ListedModel = {
   modelId: string;
@@ -116,6 +117,37 @@ async function listGoogle(apiKey: string, capability: AiModelCapability): Promis
   return { models };
 }
 
+async function listAgnes(
+  apiKey: string,
+  capability: AiModelCapability,
+): Promise<ListingResult> {
+  const data = (await getJson(`${AGNES_BASE_URL}/models`, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+  })) as {
+    data?: Array<{ id?: string; name?: string; pricing?: Record<string, unknown> }>;
+    models?: Array<{ id?: string; name?: string; pricing?: Record<string, unknown> }>;
+  };
+
+  const isImage = (id: string) => /image/i.test(id);
+  const isUnsupported = (id: string) => /video|audio|embed/i.test(id);
+
+  const entries = data.data ?? data.models ?? [];
+
+  const models = entries
+    .map((entry): ListedModel | null => {
+      const modelId = entry.id ?? entry.name;
+      if (!modelId) return null;
+      if (capability === "IMAGE" ? !isImage(modelId) : isImage(modelId) || isUnsupported(modelId)) {
+        return null;
+      }
+      return { modelId, label: entry.name ?? modelId, pricing: entry.pricing };
+    })
+    .filter((entry): entry is ListedModel => entry !== null)
+    .sort((a, b) => a.modelId.localeCompare(b.modelId));
+
+  return { models };
+}
+
 export async function listProviderModels(
   provider: AiProvider,
   apiKey: string,
@@ -127,6 +159,8 @@ export async function listProviderModels(
       ? await listOpenRouter(capability)
       : provider === "OPENAI"
         ? await listOpenAi(apiKey, capability, baseUrl)
-        : await listGoogle(apiKey, capability);
+        : provider === "AGNES"
+          ? await listAgnes(apiKey, capability)
+          : await listGoogle(apiKey, capability);
   return result.models;
 }

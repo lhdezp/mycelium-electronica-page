@@ -64,6 +64,7 @@ enum AiProvider {
   OPENAI
   OPENROUTER
   GOOGLE
+  AGNES
 }
 
 enum AiStatus {

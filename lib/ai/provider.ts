@@ -6,6 +6,7 @@ import type { LanguageModel } from "ai";
 import type { AiProvider, AiProviderConfig, AiModelCapability } from "@prisma/client";
 import { db } from "@/lib/db";
 import { decryptSecret } from "@/lib/ai/crypto";
+import { createAgnesChatModel } from "@/lib/ai/agnes";
 
 export type ResolvedProvider = {
   configId: string;
@@ -62,6 +63,9 @@ function buildModel(
     case "GOOGLE": {
       const client = createGoogleGenerativeAI({ apiKey });
       return client(modelId);
+    }
+    case "AGNES": {
+      return createAgnesChatModel(apiKey, modelId);
     }
   }
 }
