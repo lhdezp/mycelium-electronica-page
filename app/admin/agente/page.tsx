@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { AgentChat } from "@/app/admin/agente/agent-chat";
+import type { AgentProviderOption } from "@/lib/chat-types";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ThreadList } from "@/components/admin/thread-list";
@@ -33,7 +34,7 @@ export default async function AgentPage({
 
   const requestedThreadId = hilo && hilo !== "nueva" ? hilo : null;
 
-  const [threads, threadWithMessages, legacyProposals] = await Promise.all([
+  const [threads, threadWithMessages, legacyProposals, agentConfigs] = await Promise.all([
     db.agentThread.findMany({
       where: { userId: user.id },
       orderBy: { updatedAt: "desc" },
@@ -68,7 +69,34 @@ export default async function AgentPage({
       orderBy: { createdAt: "desc" },
       take: 10,
     }),
+    db.aiProviderConfig.findMany({
+      where: {
+        isEnabled: true,
+        apiKeyCipher: { not: null },
+        models: { some: { capability: "TEXT" } },
+      },
+      orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        label: true,
+        provider: true,
+        models: {
+          where: { capability: "TEXT" },
+          orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+          select: { modelId: true, isDefault: true },
+        },
+      },
+    }),
   ]);
+
+  const agentProviders: AgentProviderOption[] = agentConfigs.map((config) => ({
+    configId: config.id,
+    label: config.label,
+    provider: config.provider,
+    modelIds: config.models.map((model) => model.modelId),
+    defaultModelId:
+      config.models.find((model) => model.isDefault)?.modelId ?? config.models[0]?.modelId,
+  }));
 
   const activeThread = threadWithMessages
     ? {
@@ -98,6 +126,7 @@ export default async function AgentPage({
           key={activeThread?.summary.id ?? "nueva"}
           threadId={activeThread?.summary.id ?? null}
           initialMessages={activeThread?.messages ?? []}
+          agentProviders={agentProviders}
         />
       </div>
 

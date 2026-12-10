@@ -114,6 +114,45 @@ export type ResolvedImageProvider = {
   modelId: string;
 };
 
+export async function resolveAgentProvider(
+  configId?: string,
+  modelId?: string,
+): Promise<ResolvedProvider | null> {
+  const where = configId ? { id: configId, isEnabled: true } : { isEnabled: true };
+  const configs = await db.aiProviderConfig.findMany({
+    where,
+    orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+    include: {
+      models: {
+        where: { capability: "TEXT" },
+        orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+      },
+    },
+  });
+
+  for (const config of configs) {
+    if (config.lastStatus === "INVALID_KEY" || config.lastStatus === "DISABLED") continue;
+    const apiKey = readApiKey(config);
+    if (!apiKey) continue;
+    const chosen = modelId ? config.models.find((m) => m.modelId === modelId) : config.models[0];
+    if (!chosen) continue;
+
+    return {
+      configId: config.id,
+      provider: config.provider,
+      label: config.label,
+      model: buildModel(config.provider, apiKey, chosen.modelId, config.baseUrl),
+      modelId: chosen.modelId,
+      capability: "TEXT",
+      temperature: config.temperature,
+      maxOutputTokens: config.maxOutputTokens,
+      monthlyBudget: Number(config.monthlyBudget),
+    };
+  }
+
+  return null;
+}
+
 export async function resolveImageProvider(
   configId?: string,
   modelId?: string,

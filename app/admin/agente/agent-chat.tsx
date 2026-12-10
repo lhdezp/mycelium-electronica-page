@@ -21,6 +21,7 @@ import { describeProposal, normalizeProposalPayload } from "@/lib/agent/proposal
 import type {
   AgentChatMessage,
   AgentProposalView,
+  AgentProviderOption,
   AgentTurnResponse,
 } from "@/lib/chat-types";
 import { localMessageMeta } from "@/lib/chat-local";
@@ -161,9 +162,11 @@ function ProposalCard({
 export function AgentChat({
   threadId: initialThreadId,
   initialMessages,
+  agentProviders = [],
 }: {
   threadId: string | null;
   initialMessages: AgentChatMessage[];
+  agentProviders?: AgentProviderOption[];
 }) {
   const router = useRouter();
   const [threadId, setThreadId] = useState(initialThreadId);
@@ -171,6 +174,19 @@ export function AgentChat({
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
+  const [providerId, setProviderId] = useState(agentProviders[0]?.configId ?? "");
+  const [modelId, setModelId] = useState(agentProviders[0]?.defaultModelId ?? "");
+
+  const selectedProvider = agentProviders.find((p) => p.configId === providerId) ?? agentProviders[0];
+  const currentModel = selectedProvider?.modelIds.includes(modelId)
+    ? modelId
+    : selectedProvider?.defaultModelId ?? selectedProvider?.modelIds[0] ?? "";
+
+  function handleProviderChange(value: string) {
+    setProviderId(value);
+    const next = agentProviders.find((p) => p.configId === value);
+    setModelId(next?.defaultModelId ?? next?.modelIds[0] ?? "");
+  }
 
   async function send(raw?: string) {
     const text = (raw ?? input).trim();
@@ -191,7 +207,12 @@ export function AgentChat({
       const response = await fetch("/api/admin/agent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ threadId: threadId ?? undefined, message: text }),
+        body: JSON.stringify({
+          threadId: threadId ?? undefined,
+          message: text,
+          providerId: providerId || undefined,
+          modelId: currentModel || undefined,
+        }),
       });
       const data = (await response.json().catch(() => ({}))) as Partial<AgentTurnResponse> & {
         error?: string;
@@ -361,8 +382,49 @@ export function AgentChat({
         onChange={setInput}
         onSubmit={() => void send()}
         pending={pending}
+        disabled={agentProviders.length === 0}
         placeholder="Ej.: ¿qué productos tienen stock bajo?"
         submitLabel="Enviar pedido"
+        toolbar={
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {agentProviders.length > 0 ? (
+              <>
+                <select
+                  value={providerId}
+                  onChange={(event) => handleProviderChange(event.target.value)}
+                  aria-label="Proveedor de agente"
+                  className="h-9 min-w-0 max-w-[190px] flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600 outline-none focus:border-brand-blue sm:flex-none"
+                >
+                  {agentProviders.map((provider) => (
+                    <option key={provider.configId} value={provider.configId}>
+                      {provider.label} · {provider.provider}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={currentModel}
+                  onChange={(event) => setModelId(event.target.value)}
+                  aria-label="Modelo de texto"
+                  className="h-9 min-w-0 max-w-[190px] flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600 outline-none focus:border-brand-blue sm:flex-none"
+                >
+                  {selectedProvider?.modelIds.map((id) => (
+                    <option key={id} value={id}>
+                      {id}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : (
+              <p className="text-[11px] font-semibold text-amber-700">
+                Configura un modelo de texto en{" "}
+                <a href="/admin/ia" className="underline">
+                  Proveedores IA
+                </a>
+                .
+              </p>
+            )}
+          </div>
+        }
         hint={
           <span className="inline-flex items-center gap-1.5">
             <RotateCcw className="h-3 w-3" />

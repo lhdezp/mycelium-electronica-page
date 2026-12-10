@@ -34,6 +34,14 @@ export type AgentThreadSummary = {
   updatedAt: string;
 };
 
+export type AgentProviderOption = {
+  configId: string;
+  label: string;
+  provider: string;
+  modelIds: string[];
+  defaultModelId?: string;
+};
+
 export type AgentTurnResponse = {
   thread: AgentThreadSummary;
   message: AgentChatMessage;

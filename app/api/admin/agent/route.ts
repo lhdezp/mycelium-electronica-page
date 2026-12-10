@@ -20,7 +20,7 @@ import {
   toAgentThreadSummary,
 } from "@/lib/agent/chat";
 import { threadTitle } from "@/lib/chat-title";
-import { resolveProvider, recordProviderError, recordUsage } from "@/lib/ai/provider";
+import { resolveAgentProvider, recordProviderError, recordUsage } from "@/lib/ai/provider";
 import { checkRateLimit } from "@/lib/ai/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +29,8 @@ export const maxDuration = 60;
 const bodySchema = z.object({
   threadId: z.string().min(1).max(64).optional(),
   message: z.string().min(3).max(AGENT_MESSAGE_MAX_LENGTH),
+  providerId: z.string().min(1).optional(),
+  modelId: z.string().min(1).optional(),
 });
 
 export async function POST(request: Request) {
@@ -83,7 +85,7 @@ export async function POST(request: Request) {
       : Promise.resolve(null),
   ]);
 
-  const provider = await resolveProvider();
+  const provider = await resolveAgentProvider(payload.providerId, payload.modelId);
   if (!provider) {
     return Response.json(
       { error: "No hay proveedor de IA disponible. Configura uno en Proveedores IA." },
