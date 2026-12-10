@@ -107,8 +107,8 @@ export async function POST(request: Request) {
       system,
       messages,
       temperature: 0.2,
-      maxOutputTokens: Math.max(4000, activeProvider.maxOutputTokens),
-      ...(withTools ? { tools: agentTools, stopWhen: isStepCount(4) } : {}),
+      maxOutputTokens: Math.max(6000, activeProvider.maxOutputTokens),
+      ...(withTools ? { tools: agentTools, stopWhen: isStepCount(6) } : {}),
     });
 
   try {
