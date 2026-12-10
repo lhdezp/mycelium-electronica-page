@@ -190,7 +190,7 @@ export function ImageChat({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => router.push("/admin/imagenes?nueva=1")}
+              onClick={() => router.push("/admin/imagenes?hilo=nueva")}
             >
               Nueva conversación
             </Button>

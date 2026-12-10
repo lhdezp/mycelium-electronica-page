@@ -289,7 +289,7 @@ export function AgentChat({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => router.push("/admin/agente?nueva=1")}
+              onClick={() => router.push("/admin/agente?hilo=nueva")}
             >
               Nueva conversación
             </Button>
