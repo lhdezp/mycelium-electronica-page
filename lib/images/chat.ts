@@ -25,6 +25,9 @@ export function toImageChatMessage(
     content: message.content,
     createdAt: message.createdAt.toISOString(),
     asset: toImageAssetView(message.asset ?? null),
+    attachment: message.referenceUrl
+      ? { url: message.referenceUrl, name: "Imagen guía" }
+      : null,
   };
 }
 

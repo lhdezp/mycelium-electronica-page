@@ -31,6 +31,15 @@ export async function deleteThreadAction(formData: FormData): Promise<ActionResu
   const threadId = String(formData.get("id") ?? "");
   if (!threadId) return fail("Conversación inválida.");
 
+  // Reference uploads belong only to this thread, so destroy them on delete.
+  const messages = await db.imageMessage.findMany({
+    where: { threadId, thread: { userId: user.id }, referencePublicId: { not: null } },
+    select: { referencePublicId: true },
+  });
+  for (const message of messages) {
+    if (message.referencePublicId) await destroyImage(message.referencePublicId);
+  }
+
   // Generated assets are intentionally left untouched: they may be reused by the
   // catalog or social posts, and derived assets depend on them via sourceAssetId.
   const deleted = await db.imageThread.deleteMany({

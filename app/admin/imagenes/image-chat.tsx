@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ExternalLink,
   ImageIcon,
@@ -54,6 +54,17 @@ export function ImageChat({
   const [reference, setReference] = useState<File | null>(null);
   const [referenceKey, setReferenceKey] = useState(0);
   const [usePrevious, setUsePrevious] = useState(true);
+  const [referencePreview, setReferencePreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!reference) {
+      setReferencePreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(reference);
+    setReferencePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [reference, referenceKey]);
 
   const selectedProvider = useMemo(
     () => imageProviders.find((provider) => provider.configId === providerId) ?? imageProviders[0],
@@ -81,11 +92,13 @@ export function ImageChat({
     setInput("");
     setPending(true);
 
+    const objectUrl = reference ? URL.createObjectURL(reference) : null;
     const localUserMessage: ImageChatMessage = {
       ...localMessageMeta("local"),
       role: "USER",
       content: instruction,
       asset: null,
+      attachment: objectUrl ? { url: objectUrl, name: reference?.name } : null,
     };
     setMessages((current) => [...current, localUserMessage]);
 
@@ -110,7 +123,13 @@ export function ImageChat({
         throw new Error(data.error ?? "No pudimos generar la imagen.");
       }
 
-      setMessages((current) => [...current, data.message as ImageChatMessage]);
+      setMessages((current) => [
+        ...current.map((message) =>
+          message.id === localUserMessage.id ? (data.userMessage ?? message) : message,
+        ),
+        data.message as ImageChatMessage,
+      ]);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
       setPending(false);
       setReference(null);
       setReferenceKey((value) => value + 1);
@@ -133,6 +152,7 @@ export function ImageChat({
           role: "ASSISTANT",
           content: message,
           asset: null,
+          attachment: null,
           error: true,
         },
       ]);
@@ -243,6 +263,21 @@ export function ImageChat({
                 </div>
               ) : null}
               <div className="whitespace-pre-wrap">{message.content}</div>
+
+              {message.role === "USER" && message.attachment ? (
+                <a
+                  href={message.attachment.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-block"
+                >
+                  <img
+                    src={message.attachment.url}
+                    alt={message.attachment.name ?? "Imagen guía"}
+                    className="h-24 w-24 rounded-lg object-cover"
+                  />
+                </a>
+              ) : null}
 
               {asset ? (
                 <div className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -384,7 +419,14 @@ export function ImageChat({
         }
         attachments={
           reference ? (
-            <span className="inline-flex max-w-full items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+            <span className="inline-flex max-w-full items-center gap-2 rounded-lg bg-slate-100 px-2 py-1.5 text-[11px] font-semibold text-slate-600">
+              {referencePreview ? (
+                <img
+                  src={referencePreview}
+                  alt={reference.name}
+                  className="h-9 w-9 shrink-0 rounded object-cover"
+                />
+              ) : null}
               <span className="truncate">{reference.name}</span>
               <button
                 type="button"

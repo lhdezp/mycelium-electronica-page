@@ -576,12 +576,14 @@ model ImageThread {
 }
 
 model ImageMessage {
-  id        String           @id @default(cuid())
-  threadId  String
-  role      ChatMessageRole
-  content   String
-  assetId   String?          @unique
-  createdAt DateTime         @default(now())
+  id                 String           @id @default(cuid())
+  threadId           String
+  role               ChatMessageRole
+  content            String
+  assetId            String?          @unique
+  referenceUrl       String?
+  referencePublicId  String?
+  createdAt          DateTime         @default(now())
 
   thread ImageThread     @relation(fields: [threadId], references: [id], onDelete: Cascade)
   asset  GeneratedAsset? @relation(fields: [assetId], references: [id], onDelete: SetNull)

@@ -80,6 +80,7 @@ export async function POST(request: Request) {
   }
 
   let referenceImage: { buffer: Buffer; mime: string } | null = null;
+  let referenceUpload: { url: string; publicId: string } | null = null;
   if (reference instanceof File && reference.size > 0) {
     referenceImage = {
       buffer: Buffer.from(await reference.arrayBuffer()),
@@ -90,6 +91,10 @@ export async function POST(request: Request) {
   }
 
   try {
+    if (referenceImage) {
+      referenceUpload = await uploadImageBuffer(referenceImage.buffer, "mycelium/references");
+    }
+
     const generated = await generatePromoImage({
       prompt,
       reference: referenceImage,
@@ -97,6 +102,9 @@ export async function POST(request: Request) {
       modelId: imageModel,
     });
     const upload = await uploadImageBuffer(generated.buffer, "mycelium/promos");
+
+    const sourceImageUrl =
+      referenceUpload?.url ?? (usePrevious ? previousAsset?.resultUrl ?? null : null);
 
     const result = await db.$transaction(async (tx) => {
       const threadRecord =
@@ -106,7 +114,13 @@ export async function POST(request: Request) {
         }));
 
       const userMessage = await tx.imageMessage.create({
-        data: { threadId: threadRecord.id, role: "USER", content: instruction },
+        data: {
+          threadId: threadRecord.id,
+          role: "USER",
+          content: instruction,
+          referenceUrl: referenceUpload?.url ?? null,
+          referencePublicId: referenceUpload?.publicId ?? null,
+        },
       });
 
       const asset = await tx.generatedAsset.create({
@@ -115,7 +129,7 @@ export async function POST(request: Request) {
           prompt,
           resultUrl: upload.url,
           publicId: upload.publicId,
-          sourceImageUrl: referenceImage ? "upload:reference" : null,
+          sourceImageUrl,
           sourceAssetId: previousAsset?.id ?? null,
           createdById: user.id,
         },

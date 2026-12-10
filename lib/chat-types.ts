@@ -46,12 +46,18 @@ export type ImageAssetView = {
   prompt: string | null;
 };
 
+export type ImageAttachmentView = {
+  url: string;
+  name?: string;
+};
+
 export type ImageChatMessage = {
   id: string;
   role: "USER" | "ASSISTANT";
   content: string;
   createdAt: string;
   asset: ImageAssetView | null;
+  attachment: ImageAttachmentView | null;
   error?: boolean;
 };
 
