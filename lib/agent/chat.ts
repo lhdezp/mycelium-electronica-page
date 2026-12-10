@@ -40,7 +40,7 @@ function asResult(value: Prisma.JsonValue | null): {
   return Object.keys(result).length > 0 ? result : null;
 }
 
-export function toAgentProposalView(proposal: {
+export type AgentProposalRecord = {
   id: string;
   action: string;
   summary: string;
@@ -48,7 +48,9 @@ export function toAgentProposalView(proposal: {
   status: string;
   result: Prisma.JsonValue | null;
   createdAt: Date;
-}): AgentProposalView {
+};
+
+export function toAgentProposalView(proposal: AgentProposalRecord): AgentProposalView {
   const normalized = normalizeProposalPayload(proposal.payload);
   return {
     id: proposal.id,
@@ -68,7 +70,7 @@ export function toAgentProposalView(proposal: {
 }
 
 export function toAgentChatMessage(
-  message: AgentMessage & { proposal?: AgentProposal | null },
+  message: AgentMessage & { proposal?: AgentProposalRecord | null },
 ): AgentChatMessage {
   return {
     id: message.id,

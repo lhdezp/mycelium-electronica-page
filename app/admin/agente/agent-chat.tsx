@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AlertCircle, Check, ChevronDown, Layers, RotateCcw, Sparkles } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,17 +31,6 @@ const examples = [
   "Actualiza el WhatsApp del negocio a 5491123456789",
   "Fija el stock del cargador universal en 12 unidades en Sede Central",
 ];
-
-const actionLabels: Record<string, string> = {
-  CREATE_ITEM: "Crear ítem",
-  UPDATE_ITEM: "Editar ítem",
-  CREATE_CATEGORY: "Crear categoría",
-  UPDATE_CATEGORY: "Editar categoría",
-  CREATE_DISCOUNT: "Crear descuento",
-  UPDATE_DISCOUNT: "Editar descuento",
-  SET_STOCK: "Ajustar stock",
-  UPDATE_SETTINGS: "Actualizar ajustes",
-};
 
 const statusLabels: Record<AgentProposalView["status"], string> = {
   PENDING: "Pendiente",
@@ -117,7 +106,9 @@ function ProposalCard({
           <p className="font-bold">Ajustes reportados ({proposal.result.failures.length}):</p>
           <ul className="mt-1 list-disc pl-4 space-y-0.5">
             {proposal.result.failures.map((fail, i) => (
-              <li key={i}>{fail.message}</li>
+              <li key={i}>
+                <span className="font-semibold">#{fail.index + 1}</span> {fail.message}
+              </li>
             ))}
           </ul>
         </div>
@@ -128,21 +119,15 @@ function ProposalCard({
           {proposal.result.error}
         </p>
       ) : null}
-      {proposal.result?.failures && proposal.result.failures.length > 0 ? (
-        <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800">
-          <p className="font-bold">Ajustes o fallas en el lote:</p>
-          <ul className="mt-1 list-disc pl-4 space-y-0.5">
-            {proposal.result.failures.map((failure, index) => (
-              <li key={index}>{failure.message}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
 
       {pending ? (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button type="button" size="sm" onClick={onApply} disabled={busy}>
-            {busy ? "Aplicando…" : "Aplicar cambio"}
+            {busy
+              ? "Aplicando…"
+              : described.details.length > 1
+                ? `Aplicar ${described.details.length} cambios`
+                : "Aplicar cambio"}
           </Button>
           <Button
             type="button"

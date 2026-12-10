@@ -1,7 +1,4 @@
-import "server-only";
-import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { db } from "@/lib/db";
 
 export const agentActionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -125,6 +122,7 @@ export const agentProposalSchema = z
         "itemId" in operation.payload ? operation.payload.itemId : undefined,
         "categoryId" in operation.payload ? operation.payload.categoryId : undefined,
         "discountId" in operation.payload ? operation.payload.discountId : undefined,
+        "locationId" in operation.payload ? operation.payload.locationId : undefined,
         "name" in operation.payload ? operation.payload.name : undefined,
       ].join("|");
       if (seen.has(key)) {
@@ -160,29 +158,28 @@ function operationKey(operation: AgentOperation) {
     "itemId" in payload ? payload.itemId : undefined,
     "categoryId" in payload ? payload.categoryId : undefined,
     "discountId" in payload ? payload.discountId : undefined,
+    "locationId" in payload ? payload.locationId : undefined,
     "name" in payload ? payload.name : undefined,
   ]
     .filter((value) => value !== undefined)
     .join("|");
 }
 
-export function normalizeProposalPayload(raw: Prisma.JsonValue | null): AgentProposal {
+export function normalizeProposalPayload(raw: unknown): AgentProposal {
   const record = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const normalized: Record<string, unknown> = record as Record<string, unknown>;
   if (!Array.isArray(normalized.changes)) {
-    const legacy =
-      record.action !== undefined || record.payload !== undefined
-        ? normalized
-        : normalized;
     normalized.changes = [
       {
-        action: String(legacy.action ?? "UPDATE_SETTINGS"),
-        summary: String(legacy.summary ?? "Cambio sugerido por el agente"),
-        payload: legacy.payload ?? legacy,
+        action: String(normalized.action ?? "UPDATE_SETTINGS"),
+        summary: String(normalized.summary ?? "Cambio sugerido por el agente"),
+        payload: normalized.payload ?? normalized,
       },
     ];
     normalized.summary =
-      typeof legacy.summary === "string" ? legacy.summary : "Cambio sugerido por el agente";
+      typeof normalized.summary === "string"
+        ? normalized.summary
+        : "Cambio sugerido por el agente";
   }
 
   const changes = (normalized.changes as unknown[])
@@ -207,7 +204,7 @@ export function normalizeProposalPayload(raw: Prisma.JsonValue | null): AgentPro
 
   const seen = new Set<string>();
   const deduplicated = changes.filter((operation) => {
-    const key = operationKey(operation);
+    const key = operationKey(operation as AgentOperation);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -263,59 +260,4 @@ export function describeProposal(proposal: AgentProposal) {
         : `${details.length} cambios`,
     details,
   };
-}
-
-export async function buildAgentContext() {
-  const [items, categories, locations, discounts, settings] = await Promise.all([
-    db.catalogItem.findMany({
-      include: { category: true, inventory: true },
-      orderBy: { name: "asc" },
-      take: 120,
-    }),
-    db.category.findMany({ orderBy: { name: "asc" } }),
-    db.location.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
-    db.discountGroup.findMany({
-      include: { items: true },
-      orderBy: { priority: "desc" },
-      take: 40,
-    }),
-    db.businessSettings.findUnique({ where: { id: "singleton" } }),
-  ]);
-
-  const lines: string[] = [];
-
-  lines.push("CATEGORÍAS:");
-  for (const category of categories) {
-    lines.push(`- id=${category.id} · ${category.name} · activa=${category.isActive}`);
-  }
-
-  lines.push("", "ÍTEMS:");
-  for (const item of items) {
-    lines.push(
-      `- id=${item.id} · ${item.name} · ${item.kind} · SKU ${item.sku} · categoría ${item.category.name} · precio ${item.price} pesos · activo=${item.isActive} · destacado=${item.isFeatured}`,
-    );
-  }
-
-  lines.push("", "SEDES:");
-  for (const location of locations) {
-    lines.push(`- id=${location.id} · ${location.name}`);
-  }
-
-  lines.push("", "DESCUENTOS:");
-  for (const discount of discounts) {
-    lines.push(
-      `- id=${discount.id} · ${discount.name} · ${discount.type} ${discount.value} · activo=${discount.isActive} · ítems=${discount.items
-        .map((entry) => entry.itemId)
-        .join(",")}`,
-    );
-  }
-
-  lines.push("", "AJUSTES:");
-  if (settings) {
-    lines.push(
-      `- businessName=${settings.businessName} · tagline=${settings.tagline} · whatsapp=${settings.whatsapp ?? ""} · email=${settings.email ?? ""}`,
-    );
-  }
-
-  return lines.join("\n");
 }

@@ -60,7 +60,7 @@ export async function applyProposalAction(formData: FormData): Promise<ApplyProp
     await db.agentProposal.update({
       where: { id: proposalId },
       data: {
-        status: result.ok ? "APPLIED" : "REJECTED",
+        status: result.appliedOperations.length > 0 ? "APPLIED" : "REJECTED",
         result: {
           message: result.message,
           ...(failures.length > 0 ? { failures } : {}),
@@ -69,21 +69,21 @@ export async function applyProposalAction(formData: FormData): Promise<ApplyProp
       },
     });
 
-    if (failures.length === 0) {
-      for (const operation of parsed.changes) {
-        await db.auditLog.create({
-          data: {
-            userId: user.id,
-            action: `AGENT_${operation.action}`,
-            entity: "AgentProposal",
-            entityId: proposalId,
-            after: operation as unknown as Prisma.InputJsonValue,
-          },
-        });
-      }
+    for (const operation of result.appliedOperations) {
+      await db.auditLog.create({
+        data: {
+          userId: user.id,
+          action: `AGENT_${operation.action}`,
+          entity: "AgentProposal",
+          entityId: proposalId,
+          after: operation as unknown as Prisma.InputJsonValue,
+        },
+      });
     }
 
-    outcome = (result.ok ? ok(result.message) : fail(result.message)) as ApplyProposalOutcome;
+    outcome = (result.appliedOperations.length > 0
+      ? ok(result.message)
+      : fail(result.message)) as ApplyProposalOutcome;
     outcome.failures = failures;
   } catch (error) {
     await db.agentProposal.update({

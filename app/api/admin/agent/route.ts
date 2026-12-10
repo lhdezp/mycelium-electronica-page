@@ -3,7 +3,11 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser, can } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
-import { agentTurnSchema, buildAgentContext } from "@/lib/agent/proposals";
+import {
+  agentTurnSchema,
+  normalizeProposalPayload,
+} from "@/lib/agent/proposals";
+import { buildAgentContext } from "@/lib/agent/context";
 import {
   buildAgentMessages,
   AGENT_HISTORY_LIMIT,
@@ -89,7 +93,7 @@ export async function POST(request: Request) {
   const context = await buildAgentContext();
   const system = buildAgentSystemPrompt({
     context,
-    pending,
+    pending: pending ? normalizeProposalPayload(pending.payload) : null,
     now: new Date().toISOString(),
   });
 

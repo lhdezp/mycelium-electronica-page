@@ -4,11 +4,7 @@ import { db } from "@/lib/db";
 import { adjustStock, initializeItemLocations } from "@/lib/inventory";
 import { slugify } from "@/lib/utils";
 import { can, canWriteLocation, type CurrentUser } from "@/lib/auth-helpers";
-import {
-  agentProposalSchema,
-  normalizeProposalPayload,
-  type AgentProposal,
-} from "@/lib/agent/proposals";
+import { agentProposalSchema, type AgentProposal } from "@/lib/agent/proposals";
 import { resolveProvider, recordProviderError, recordUsage } from "@/lib/ai/provider";
 
 export type ApplyResult = { ok: true; message: string } | { ok: false; error: string };
@@ -21,6 +17,7 @@ export type ApplyProposalResult = {
   ok: boolean;
   message: string;
   failures: OperationOutcome[];
+  appliedOperations: AgentProposal["changes"];
 };
 
 function permissionFor(action: AgentProposal["changes"][number]["action"]) {
@@ -196,26 +193,10 @@ async function runOperation(
   }
 }
 
-export async function applyAgentProposal(
-  proposal: AgentProposal,
-  user: CurrentUser,
-  options: { rework?: (failed: OperationOutcome[]) => Promise<AgentProposal> } = {},
-): Promise<ApplyProposalResult> {
-  let operations = proposal.changes;
-
-  const permissions = new Set(operations.map((operation) => permissionFor(operation.action)));
-  for (const permission of permissions) {
-    if (!can(user, permission)) {
-      return {
-        ok: false,
-        message: "No tienes permiso para aplicar esta propuesta.",
-        failures: [],
-      };
-    }
-  }
-
-  const preChecks: OperationOutcome[] = [];
-  let preCheckFailed = false;
+async function preCheckOperations(
+  operations: AgentProposal["changes"],
+): Promise<OperationOutcome[]> {
+  const checks: OperationOutcome[] = [];
 
   for (let index = 0; index < operations.length; index++) {
     const operation = operations[index];
@@ -286,27 +267,60 @@ export async function applyAgentProposal(
       }
     }
 
-    if (problem) {
-      preChecks.push({ index, ok: false, message: problem });
-      preCheckFailed = true;
-    } else {
-      preChecks.push({ index, ok: true, message: "" });
+    checks.push(
+      problem ? { index, ok: false, message: problem } : { index, ok: true, message: "" },
+    );
+  }
+
+  return checks;
+}
+
+export async function applyAgentProposal(
+  proposal: AgentProposal,
+  user: CurrentUser,
+  options: { rework?: (failed: OperationOutcome[]) => Promise<AgentProposal> } = {},
+): Promise<ApplyProposalResult> {
+  const operations = proposal.changes;
+
+  const permissions = new Set(operations.map((operation) => permissionFor(operation.action)));
+  for (const permission of permissions) {
+    if (!can(user, permission)) {
+      return {
+        ok: false,
+        message: "No tienes permiso para aplicar esta propuesta.",
+        failures: [],
+        appliedOperations: [],
+      };
     }
   }
 
-  let reworkNote: string | null = null;
-  let reworked = false;
-  let finalOperations = operations;
+  const originalChecks = await preCheckOperations(operations);
 
-  if (preCheckFailed && options.rework) {
-    const failed = preChecks.filter((entry) => !entry.ok);
+  let reworkNote: string | null = null;
+  let finalOperations: AgentProposal["changes"] = operations;
+  let finalChecks: OperationOutcome[] = originalChecks;
+  let reworked = false;
+
+  const originalFailures = originalChecks.filter((entry) => !entry.ok);
+
+  if (originalFailures.length > 0 && options.rework) {
     try {
-      const next = await options.rework(failed);
+      const next = await options.rework(originalFailures);
       const parsed = agentProposalSchema.safeParse(next);
       if (parsed.success && parsed.data.changes.length > 0) {
-        finalOperations = parsed.data.changes;
-        reworked = true;
-        reworkNote = `Se revisaron ${failed.length} operación(es) y se generó una versión corregida.`;
+        const nextPermissions = new Set(
+          parsed.data.changes.map((operation) => permissionFor(operation.action)),
+        );
+        const allowed = [...nextPermissions].every((permission) => can(user, permission));
+        if (!allowed) {
+          reworkNote =
+            "El rework del lote incluía operaciones sin permiso; se aplicará lo que sea válido.";
+        } else {
+          finalOperations = parsed.data.changes;
+          finalChecks = await preCheckOperations(finalOperations);
+          reworked = true;
+          reworkNote = `Se revisaron ${originalFailures.length} operación(es) y se generó una versión corregida.`;
+        }
       } else {
         reworkNote = "El rework del lote no pudo validarse; se aplicará lo que sea válido.";
       }
@@ -316,11 +330,19 @@ export async function applyAgentProposal(
   }
 
   const outcomes: OperationOutcome[] = [];
-  for (let index = 0; index < finalOperations.length; index++) {
-    const operation = finalOperations[index];
+  const appliedOperations: AgentProposal["changes"] = [];
+
+  for (const [index, operation] of finalOperations.entries()) {
+    const check = finalChecks[index];
+    if (!check.ok) {
+      outcomes.push(check);
+      continue;
+    }
+
     try {
       const result = await runOperation(operation, user);
       outcomes.push({ index, ok: result.ok, message: result.message });
+      if (result.ok) appliedOperations.push(operation);
     } catch (error) {
       outcomes.push({
         index,
@@ -329,6 +351,8 @@ export async function applyAgentProposal(
       });
     }
   }
+
+  const totalOperations = finalOperations.length;
 
   const failures = outcomes.filter((entry) => !entry.ok);
   const applied = outcomes.filter((entry) => entry.ok);
@@ -340,22 +364,23 @@ export async function applyAgentProposal(
       ok: false,
       message: `No pudimos aplicar el lote.${detail}`,
       failures,
+      appliedOperations,
     };
   }
 
   let message: string;
   if (failures.length === 0) {
-    message =
-      reworked && reworkNote
-        ? `Aplicados ${applied.length} cambio(s) tras revisar el lote.`
-        : `Aplicados ${applied.length} cambio(s).`;
+    message = reworked
+      ? `Aplicados ${applied.length} cambio(s) tras revisar el lote.`
+      : `Aplicados ${applied.length} cambio(s).`;
   } else {
-    message = `Aplicados ${applied.length} de ${finalOperations.length} cambio(s): ${failures
+    const note = reworkNote ? `${reworkNote} ` : "";
+    message = `${note}Aplicados ${applied.length} de ${totalOperations} cambio(s): ${failures
       .map((entry) => entry.message)
       .join(" ")}`;
   }
 
-  return { ok: failures.length === 0, message: message.trim(), failures };
+  return { ok: failures.length === 0, message: message.trim(), failures, appliedOperations };
 }
 
 export async function reworkProposal(

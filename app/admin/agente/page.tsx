@@ -16,17 +16,6 @@ import { describeProposal, normalizeProposalPayload } from "@/lib/agent/proposal
 
 export const dynamic = "force-dynamic";
 
-const actionLabels: Record<string, string> = {
-  CREATE_ITEM: "Crear ítem",
-  UPDATE_ITEM: "Editar ítem",
-  CREATE_CATEGORY: "Crear categoría",
-  UPDATE_CATEGORY: "Editar categoría",
-  CREATE_DISCOUNT: "Crear descuento",
-  UPDATE_DISCOUNT: "Editar descuento",
-  SET_STOCK: "Ajustar stock",
-  UPDATE_SETTINGS: "Actualizar ajustes",
-};
-
 const shortDate = new Intl.DateTimeFormat("es-419", { dateStyle: "short" });
 
 export default async function AgentPage({
