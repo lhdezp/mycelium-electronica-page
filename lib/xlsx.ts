@@ -152,7 +152,7 @@ export async function catalogWorkbook() {
       sku: item.sku,
       name: item.name,
       kind: item.kind === "SERVICE" ? "SERVICIO" : "PRODUCTO",
-      category: item.category.name,
+      category: item.category?.name ?? "Sin categoría",
       price: moneyToNumber(item.price),
       cost: moneyToNumber(item.cost),
       duration: item.durationMinutes ?? "",

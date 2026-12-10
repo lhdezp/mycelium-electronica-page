@@ -129,7 +129,7 @@ export default async function CatalogAdminPage({
                           {item.isFeatured ? " · Destacado" : ""}
                         </p>
                       </td>
-                      <td className="px-4 py-3 text-slate-600">{item.category.name}</td>
+                      <td className="px-4 py-3 text-slate-600">{item.category?.name ?? "Sin categoría"}</td>
                       <td className="px-4 py-3 font-semibold text-brand-navy">
                         {formatMoney(item.price)}
                       </td>

@@ -42,7 +42,7 @@ export default async function EditItemPage({
           kind: item.kind,
           name: item.name,
           sku: item.sku,
-          categoryId: item.categoryId,
+          categoryId: item.categoryId ?? "",
           description: item.description,
           price: Number(item.price),
           cost: Number(item.cost),

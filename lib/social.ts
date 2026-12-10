@@ -30,7 +30,7 @@ export async function buildSocialPost(input: SocialPostInput) {
     name: item.name,
     price: Number(item.price),
     kind: item.kind,
-    category: item.category.name,
+    category: item.category?.name ?? "Sin categoría",
   }));
 
   const base = formatSocialPost({

@@ -36,7 +36,7 @@ export default async function SocialPage() {
           name: item.name,
           price: moneyToNumber(item.price),
           kind: item.kind,
-          category: item.category.name,
+          category: item.category?.name ?? "Sin categoría",
           imageUrl: item.images[0]?.url ?? null,
         }))}
         defaultHeader={`${businessName} | ${tagline}`}

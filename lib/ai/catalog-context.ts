@@ -55,9 +55,10 @@ export async function buildCatalogContext(
       .filter(Boolean)
       .join(" · ");
 
-    const list = byCategory.get(item.category.name) ?? [];
+    const categoryName = item.category?.name ?? "Sin categoría";
+    const list = byCategory.get(categoryName) ?? [];
     list.push(line);
-    byCategory.set(item.category.name, list);
+    byCategory.set(categoryName, list);
   }
 
   const text = Array.from(byCategory.entries())
