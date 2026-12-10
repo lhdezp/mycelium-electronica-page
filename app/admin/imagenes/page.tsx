@@ -6,7 +6,10 @@ import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { ActionForm } from "@/components/forms/action-form";
 import { ThreadList } from "@/components/admin/thread-list";
 import { ImageChat } from "@/app/admin/imagenes/image-chat";
-import { deleteGeneratedAssetAction } from "@/app/admin/imagenes/actions";
+import {
+  deleteGeneratedAssetAction,
+  deleteThreadAction as deleteImageThreadAction,
+} from "@/app/admin/imagenes/actions";
 import { toImageChatMessage, toImageThreadSummary } from "@/lib/images/chat";
 
 export const dynamic = "force-dynamic";
@@ -105,6 +108,8 @@ export default async function ImagesPage({
           threads={threads.map((thread) => toImageThreadSummary(thread))}
           activeId={activeThread?.summary.id ?? null}
           basePath="/admin/imagenes"
+          deleteAction={deleteImageThreadAction}
+          deleteConfirmMessage="¿Eliminar esta conversación? El historial se pierde; las imágenes generadas siguen disponibles en Generadas recientemente."
         />
 
         <ImageChat

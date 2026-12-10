@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { destroyImage } from "@/lib/cloudinary";
@@ -23,4 +24,22 @@ export async function deleteGeneratedAssetAction(formData: FormData): Promise<Ac
 
   revalidatePath("/admin/imagenes");
   return ok("Imagen eliminada.");
+}
+
+export async function deleteThreadAction(formData: FormData): Promise<ActionResult> {
+  const user = await requirePermission("IMAGES_GENERATE");
+  const threadId = String(formData.get("id") ?? "");
+  if (!threadId) return fail("Conversación inválida.");
+
+  // Generated assets are intentionally left untouched: they may be reused by the
+  // catalog or social posts, and derived assets depend on them via sourceAssetId.
+  const deleted = await db.imageThread.deleteMany({
+    where: { id: threadId, userId: user.id },
+  });
+  if (deleted.count === 0) return fail("La conversación ya no existe.");
+
+  revalidatePath("/admin/imagenes");
+
+  if (formData.get("wasActive") === "1") redirect("/admin/imagenes?hilo=nueva");
+  return ok("Conversación eliminada.");
 }

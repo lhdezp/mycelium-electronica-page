@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
@@ -143,4 +144,35 @@ export async function deleteProposalAction(formData: FormData): Promise<ActionRe
 
   revalidatePath("/admin/agente");
   return ok("Propuesta eliminada del historial.");
+}
+
+export async function deleteThreadAction(formData: FormData): Promise<ActionResult> {
+  const user = await requirePermission("AI_USE");
+  const threadId = String(formData.get("id") ?? "");
+  if (!threadId) return fail("Conversación inválida.");
+
+  const thread = await db.agentThread.findFirst({
+    where: { id: threadId, userId: user.id },
+    select: { id: true },
+  });
+  if (!thread) return fail("La conversación ya no existe.");
+
+  // Proposals hang off messages with onDelete: SetNull, so they would survive as
+  // orphans and resurface in the "Propuestas sin conversación" panel. Skip the
+  // ones being applied right now: their action still needs the row.
+  await db.$transaction([
+    db.agentProposal.deleteMany({
+      where: {
+        userId: user.id,
+        status: { not: "PROCESSING" },
+        message: { is: { threadId: thread.id } },
+      },
+    }),
+    db.agentThread.delete({ where: { id: thread.id } }),
+  ]);
+
+  revalidatePath("/admin/agente");
+
+  if (formData.get("wasActive") === "1") redirect("/admin/agente?hilo=nueva");
+  return ok("Conversación eliminada.");
 }

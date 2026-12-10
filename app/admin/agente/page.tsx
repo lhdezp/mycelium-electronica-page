@@ -6,7 +6,11 @@ import { AgentChat } from "@/app/admin/agente/agent-chat";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ThreadList } from "@/components/admin/thread-list";
-import { applyProposalAction, rejectProposalAction } from "@/app/admin/agente/actions";
+import {
+  applyProposalAction,
+  deleteThreadAction as deleteAgentThreadAction,
+  rejectProposalAction,
+} from "@/app/admin/agente/actions";
 import {
   toAgentChatMessage,
   toAgentProposalView,
@@ -86,6 +90,7 @@ export default async function AgentPage({
           threads={threads.map((thread) => toAgentThreadSummary(thread))}
           activeId={activeThread?.summary.id ?? null}
           basePath="/admin/agente"
+          deleteAction={deleteAgentThreadAction}
         />
 
         <AgentChat
