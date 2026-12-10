@@ -42,6 +42,23 @@ export default async function CatalogAdminPage({
     orderBy: [{ isActive: "desc" }, { name: "asc" }],
   });
 
+  // Deleting an item also deletes every sale that includes it, so the
+  // confirmation must state how many sales are about to disappear.
+  const saleLines = items.length
+    ? await db.saleItem.findMany({
+        where: { itemId: { in: items.map((item) => item.id) } },
+        select: { itemId: true, saleId: true },
+      })
+    : [];
+
+  const salesByItem = new Map<string, Set<string>>();
+  for (const line of saleLines) {
+    if (!line.itemId) continue;
+    const sales = salesByItem.get(line.itemId) ?? new Set<string>();
+    sales.add(line.saleId);
+    salesByItem.set(line.itemId, sales);
+  }
+
   const canWrite = can(user, "CATALOG_WRITE");
 
   return (
@@ -120,6 +137,7 @@ export default async function CatalogAdminPage({
               <tbody className="divide-y divide-slate-100">
                 {items.map((item) => {
                   const stock = item.inventory.reduce((sum, entry) => sum + entry.quantity, 0);
+                  const salesCount = salesByItem.get(item.id)?.size ?? 0;
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3">
@@ -161,7 +179,11 @@ export default async function CatalogAdminPage({
                             <ActionForm action={deleteItemAction} successMessage="Ítem eliminado.">
                               <input type="hidden" name="id" value={item.id} />
                               <ConfirmSubmit
-                                confirmMessage={`¿Eliminar "${item.name}"? Se conservan sus ventas y el historial de stock. Si tiene ventas o movimientos, el ítem se ocultará en lugar de borrarse.`}
+                                confirmMessage={`¿Eliminar "${item.name}"? ${
+                                  salesCount > 0
+                                    ? `También se borrarán ${salesCount} venta(s) completa(s), incluidas las líneas de otros productos. Desaparecen de los reportes y no se restaura el stock.`
+                                    : "También se borra su historial de stock. No se restaura el stock."
+                                } No se puede deshacer.`}
                                 pendingLabel="Eliminando…"
                                 variant="ghost"
                                 className="h-auto rounded-lg px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50"

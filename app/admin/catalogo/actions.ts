@@ -8,7 +8,7 @@ import { slugify } from "@/lib/utils";
 import { moneyToNumber, parseMoney, priceInputToCup } from "@/lib/money";
 import { isCloudinaryConfigured, uploadImageBuffer } from "@/lib/cloudinary";
 import { initializeItemLocations } from "@/lib/inventory";
-import { deleteCatalogItem } from "@/lib/deletion";
+import { hardDeleteCatalogItem } from "@/lib/deletion";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 const MAX_IMAGE_BYTES = 3.5 * 1024 * 1024;
@@ -168,12 +168,19 @@ export async function deleteItemAction(formData: FormData): Promise<ActionResult
   const id = String(formData.get("id") ?? "");
   if (!id) return fail("Ítem inválido.");
 
-  // Preserves sales and stock history; hard-deletes only when nothing depends on
-  // the item. Always writes an audit entry (operation + user).
-  await deleteCatalogItem(id, user.id);
+  // Hard delete: the item goes away together with every sale that includes it
+  // and its stock movements. The audit entry keeps the deleted snapshot.
+  const result = await hardDeleteCatalogItem(id, user.id);
+  if (result.outcome === "missing") return fail("El ítem ya no existe.");
 
   revalidatePath("/admin/catalogo");
   revalidatePath("/admin/categorias");
+  revalidatePath("/admin/ventas");
+  revalidatePath("/admin/actividad");
   revalidatePath("/");
-  return ok("Ítem eliminado.");
+  return ok(
+    result.salesDeleted > 0
+      ? `Ítem eliminado junto con ${result.salesDeleted} venta(s) asociada(s).`
+      : "Ítem eliminado.",
+  );
 }
