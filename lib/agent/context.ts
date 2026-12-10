@@ -27,8 +27,10 @@ export async function buildAgentContext() {
 
   lines.push("", "ÍTEMS:");
   for (const item of items) {
+    const stock = item.inventory.reduce((total, row) => total + row.quantity, 0);
+    const lowStock = item.inventory.some((row) => row.quantity <= row.minQuantity);
     lines.push(
-      `- id=${item.id} · ${item.name} · ${item.kind} · SKU ${item.sku} · categoría ${item.category?.name ?? "sin categoría"} · precio ${item.price} pesos · activo=${item.isActive} · destacado=${item.isFeatured}`,
+      `- id=${item.id} · ${item.name} · ${item.kind} · SKU ${item.sku} · categoría ${item.category?.name ?? "sin categoría"} · precio ${item.price} pesos · stock ${stock}${lowStock ? " (bajo)" : ""} · activo=${item.isActive} · destacado=${item.isFeatured}`,
     );
   }
 

@@ -1,4 +1,4 @@
-import { generateText, Output } from "ai";
+import { generateText, isStepCount, Output } from "ai";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser, can } from "@/lib/auth-helpers";
@@ -8,6 +8,7 @@ import {
   normalizeProposalPayload,
 } from "@/lib/agent/proposals";
 import { buildAgentContext } from "@/lib/agent/context";
+import { agentTools } from "@/lib/agent/tools";
 import {
   buildAgentMessages,
   AGENT_HISTORY_LIMIT,
@@ -96,24 +97,44 @@ export async function POST(request: Request) {
     pending: pending ? normalizeProposalPayload(pending.payload) : null,
     now: new Date().toISOString(),
   });
+  const messages = buildAgentMessages(history.reverse(), prompt);
+  const activeProvider = provider;
 
-  try {
-    const { output: turn, usage } = await generateText({
-      model: provider.model,
+  const requestTurn = (withTools: boolean) =>
+    generateText({
+      model: activeProvider.model,
       output: Output.object({ schema: agentTurnSchema }),
       system,
-      messages: buildAgentMessages(history.reverse(), prompt),
+      messages,
       temperature: 0.2,
-      maxOutputTokens: Math.max(3000, provider.maxOutputTokens),
+      maxOutputTokens: Math.max(4000, activeProvider.maxOutputTokens),
+      ...(withTools ? { tools: agentTools, stopWhen: isStepCount(4) } : {}),
     });
 
-    if (!turn) {
-      throw new Error("El agente no devolvió una propuesta válida.");
+  try {
+    let generated: Awaited<ReturnType<typeof requestTurn>>;
+    try {
+      generated = await requestTurn(true);
+    } catch (error) {
+      // Algunos proveedores compatibles con OpenAI no soportan tool calling.
+      // Reintentamos una vez sin herramientas para no romper el chat.
+      console.warn(
+        "[admin/agent] tool calling no disponible; reintentando sin herramientas",
+        error,
+      );
+      generated = await requestTurn(false);
     }
 
-    if (turn.proposal.changes.length === 0) {
-      throw new Error("El agente no devolvió cambios para aplicar.");
+    const { output: turn, usage } = generated;
+
+    if (!turn) {
+      throw new Error("El agente no devolvió una respuesta válida.");
     }
+
+    const proposal =
+      turn.proposal && turn.proposal.changes.length > 0
+        ? { summary: turn.proposal.summary, changes: turn.proposal.changes }
+        : null;
 
     await recordUsage({
       provider: provider.provider,
@@ -133,36 +154,43 @@ export async function POST(request: Request) {
         data: { threadId: threadRecord.id, role: "USER", content: prompt },
       });
 
-      // A revised request replaces the previous pending proposal instead of
-      // accumulating stale cards in the same conversation.
-      await tx.agentProposal.updateMany({
-        where: {
-          userId: user.id,
-          status: "PENDING",
-          message: { is: { threadId: threadRecord.id } },
-        },
-        data: { status: "SUPERSEDED", appliedAt: new Date() },
-      });
+      let proposalId: string | null = null;
 
-      const proposal = await tx.agentProposal.create({
-        data: {
-          userId: user.id,
-          action:
-            turn.proposal.changes.length === 1
-              ? (turn.proposal.changes[0].action as string)
-              : `MIXED×${turn.proposal.changes.length}`,
-          summary: turn.proposal.summary,
-          payload: turn.proposal as unknown as Prisma.InputJsonValue,
-          status: "PENDING",
-        },
-      });
+      if (proposal) {
+        // A revised request replaces the previous pending proposal instead of
+        // accumulating stale cards in the same conversation. A read-only turn
+        // keeps the pending proposal untouched.
+        await tx.agentProposal.updateMany({
+          where: {
+            userId: user.id,
+            status: "PENDING",
+            message: { is: { threadId: threadRecord.id } },
+          },
+          data: { status: "SUPERSEDED", appliedAt: new Date() },
+        });
+
+        const proposalRecord = await tx.agentProposal.create({
+          data: {
+            userId: user.id,
+            action:
+              proposal.changes.length === 1
+                ? (proposal.changes[0].action as string)
+                : `MIXED×${proposal.changes.length}`,
+            summary: proposal.summary,
+            payload: proposal as unknown as Prisma.InputJsonValue,
+            status: "PENDING",
+          },
+        });
+
+        proposalId = proposalRecord.id;
+      }
 
       const assistantMessage = await tx.agentMessage.create({
         data: {
           threadId: threadRecord.id,
           role: "ASSISTANT",
           content: turn.reply,
-          proposalId: proposal.id,
+          proposalId,
         },
         include: { proposal: true },
       });

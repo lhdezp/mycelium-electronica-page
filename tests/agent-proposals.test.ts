@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   agentProposalSchema,
+  agentTurnSchema,
   describeProposal,
   MAX_AGENT_OPERATIONS,
   normalizeProposalPayload,
@@ -54,24 +55,31 @@ describe("agent proposal batch schema", () => {
     expect(parsed.success).toBe(false);
   });
 
-  it("rejects duplicate operations on the same entity", () => {
+  it("accepts sequential operations on the same entity", () => {
     const parsed = agentProposalSchema.safeParse({
-      summary: "Operaciones duplicadas",
+      summary: "Actualizar nombre y descripción del mismo ítem",
       changes: [
         {
           action: "UPDATE_ITEM",
-          summary: "Subir precio",
-          payload: { itemId: "item-1", price: 1000 },
+          summary: "Cambiar nombre",
+          payload: { itemId: "item-1", name: "SSD NVMe 2 TB" },
         },
         {
           action: "UPDATE_ITEM",
-          summary: "Editar costo",
-          payload: { itemId: "item-1", cost: 500 },
+          summary: "Cambiar descripción",
+          payload: { itemId: "item-1", description: "Texto nuevo" },
         },
       ],
     });
 
-    expect(parsed.success).toBe(false);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.changes).toHaveLength(2);
+      expect(parsed.data.changes[1].payload).toEqual({
+        itemId: "item-1",
+        description: "Texto nuevo",
+      });
+    }
   });
 });
 
@@ -89,9 +97,31 @@ describe("normalizeProposalPayload", () => {
     expect(normalized.changes[0].payload).toEqual(legacy.payload);
   });
 
-  it("deduplicates redundant changes during normalization", () => {
+  it("deduplicates identical changes during normalization", () => {
     const raw = {
-      summary: "Cambios redundantes",
+      summary: "Cambios idénticos",
+      changes: [
+        {
+          action: "UPDATE_ITEM",
+          summary: "Precio a 100",
+          payload: { itemId: "item-1", price: 100 },
+        },
+        {
+          action: "UPDATE_ITEM",
+          summary: "Precio a 100 otra vez",
+          payload: { price: 100, itemId: "item-1" },
+        },
+      ],
+    };
+
+    const normalized = normalizeProposalPayload(raw);
+    expect(normalized.changes).toHaveLength(1);
+    expect((normalized.changes[0].payload as { price: number }).price).toBe(100);
+  });
+
+  it("keeps sequential updates on the same item in order", () => {
+    const raw = {
+      summary: "Precio final 200",
       changes: [
         {
           action: "UPDATE_ITEM",
@@ -107,8 +137,41 @@ describe("normalizeProposalPayload", () => {
     };
 
     const normalized = normalizeProposalPayload(raw);
-    expect(normalized.changes).toHaveLength(1);
+    expect(normalized.changes).toHaveLength(2);
     expect((normalized.changes[0].payload as { price: number }).price).toBe(100);
+    expect((normalized.changes[1].payload as { price: number }).price).toBe(200);
+  });
+});
+
+describe("agent turn schema", () => {
+  it("accepts a reply with no changes", () => {
+    const parsed = agentTurnSchema.safeParse({
+      reply: "Hay 12 productos activos y 3 con stock bajo.",
+      proposal: { summary: "", changes: [] },
+    });
+
+    expect(parsed.success).toBe(true);
+  });
+
+  it("accepts a reply with a proposal", () => {
+    const parsed = agentTurnSchema.safeParse({
+      reply: "Voy a subir el precio del SSD.",
+      proposal: {
+        summary: "Subir precio del SSD",
+        changes: [
+          {
+            action: "UPDATE_ITEM",
+            summary: "Precio a 135000",
+            payload: { itemId: "item-1", price: 135000 },
+          },
+        ],
+      },
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.proposal.changes).toHaveLength(1);
+    }
   });
 });
 

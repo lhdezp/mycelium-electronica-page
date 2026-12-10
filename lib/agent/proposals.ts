@@ -109,60 +109,42 @@ export type AgentOperation = AgentAction;
 
 export const MAX_AGENT_OPERATIONS = 10;
 
-export const agentProposalSchema = z
-  .object({
-    summary: z.string().min(3).max(400),
-    changes: z.array(agentActionSchema).min(1).max(MAX_AGENT_OPERATIONS),
-  })
-  .superRefine((value, context) => {
-    const seen = new Set<string>();
-    value.changes.forEach((operation, index) => {
-      const key = [
-        operation.action,
-        "itemId" in operation.payload ? operation.payload.itemId : undefined,
-        "categoryId" in operation.payload ? operation.payload.categoryId : undefined,
-        "discountId" in operation.payload ? operation.payload.discountId : undefined,
-        "locationId" in operation.payload ? operation.payload.locationId : undefined,
-        "name" in operation.payload ? operation.payload.name : undefined,
-      ].join("|");
-      if (seen.has(key)) {
-        context.addIssue({
-          code: "custom",
-          path: ["changes", index],
-          message: "Operaciones duplicadas en el lote.",
-        });
-      }
-      seen.add(key);
-    });
-  });
+export const agentProposalSchema = z.object({
+  summary: z.string().min(3).max(400),
+  changes: z.array(agentActionSchema).min(1).max(MAX_AGENT_OPERATIONS),
+});
 
 export type AgentProposal = z.infer<typeof agentProposalSchema>;
+
+// En un turno de chat el agente puede responder una consulta sin proponer
+// cambios. La ruta convierte una lista vacía en `proposal: null`.
+export const agentTurnProposalSchema = agentProposalSchema.extend({
+  summary: z.string().max(400),
+  changes: z.array(agentActionSchema).max(MAX_AGENT_OPERATIONS),
+});
 
 export const agentTurnSchema = z.object({
   reply: z
     .string()
     .min(1)
-    .max(1200)
+    .max(2000)
     .describe(
-      "Respuesta breve en español neutro para el chat: qué entendiste y qué propones. No incluyas JSON ni detalles técnicos.",
+      "Respuesta en español neutro para el chat. Si solo consultas o respondes una pregunta, aquí va la respuesta completa. Si propones cambios, resume qué entendiste y qué propones. No incluyas JSON ni detalles técnicos.",
     ),
-  proposal: agentProposalSchema,
+  proposal: agentTurnProposalSchema.describe(
+    "Bloque de cambios del turno. Si solo consultas o respondes una pregunta, devuelve changes vacío. Si propones cambios, inclúyelos aquí.",
+  ),
 });
 
 export type AgentTurn = z.infer<typeof agentTurnSchema>;
 
 function operationKey(operation: AgentOperation) {
-  const payload = operation.payload;
-  return [
-    operation.action,
-    "itemId" in payload ? payload.itemId : undefined,
-    "categoryId" in payload ? payload.categoryId : undefined,
-    "discountId" in payload ? payload.discountId : undefined,
-    "locationId" in payload ? payload.locationId : undefined,
-    "name" in payload ? payload.name : undefined,
-  ]
-    .filter((value) => value !== undefined)
+  const payload = Object.entries(operation.payload as Record<string, unknown>)
+    .filter(([, value]) => value !== undefined)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([key, value]) => `${key}:${JSON.stringify(value)}`)
     .join("|");
+  return `${operation.action}|${payload}`;
 }
 
 export function normalizeProposalPayload(raw: unknown): AgentProposal {
@@ -202,6 +184,8 @@ export function normalizeProposalPayload(raw: unknown): AgentProposal {
       };
     });
 
+  // Solo se descartan operaciones idénticas. Las operaciones secuenciales
+  // sobre la misma entidad se conservan y se aplican en orden.
   const seen = new Set<string>();
   const deduplicated = changes.filter((operation) => {
     const key = operationKey(operation as AgentOperation);

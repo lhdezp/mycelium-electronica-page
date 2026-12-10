@@ -82,7 +82,7 @@ export default async function AgentPage({
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="Agente administrativo"
-        description="Conversa para ajustar catálogo, categorías, descuentos, inventario y ajustes del negocio. Sin acceso a usuarios, ventas ni claves."
+        description="Conversa para consultar o ajustar catálogo, categorías, descuentos, inventario y ajustes del negocio. Sin acceso a usuarios, ventas ni claves."
       />
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">

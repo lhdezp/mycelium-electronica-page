@@ -25,6 +25,8 @@ import type {
 import { localMessageMeta } from "@/lib/chat-local";
 
 const examples = [
+  "¿Qué productos tienen stock bajo?",
+  "Muéstrame la descripción del SSD NVMe 1 TB",
   "Sube el precio del SSD NVMe 1 TB a $135.000",
   "Crea una categoría llamada Fuentes y muévela al final",
   "Aplica 10% de descuento a los servicios de diagnóstico",
@@ -280,7 +282,7 @@ export function AgentChat({
             <div className="min-w-0">
               <p className="truncate text-sm font-extrabold text-brand-navy">Agente administrativo</p>
               <p className="truncate text-[11px] text-slate-400">
-                Propone cambios; tú los confirmas.
+                Consulta datos o propone cambios; tú los confirmas.
               </p>
             </div>
           </div>
@@ -306,11 +308,11 @@ export function AgentChat({
             </span>
             <div>
               <p className="text-sm font-extrabold text-brand-navy">
-                Pídele un cambio al agente
+                Pregunta o pide un cambio
               </p>
               <p className="mt-1 text-xs leading-5 text-slate-500">
-                Describe el cambio y el agente armará una propuesta. Puedes pedir ajustes antes de
-                aplicarla.
+                Puedes consultar productos, stock y descripciones, o pedir cambios. Cuando
+                corresponda, el agente arma una propuesta que revisas antes de aplicar.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-1.5">
@@ -366,7 +368,7 @@ export function AgentChat({
         onChange={setInput}
         onSubmit={() => void send()}
         pending={pending}
-        placeholder="Ej: aplica 15% en vez de 10% y avísame…"
+        placeholder="Ej.: ¿qué productos tienen stock bajo?"
         submitLabel="Enviar pedido"
         hint={
           <span className="inline-flex items-center gap-1.5">
