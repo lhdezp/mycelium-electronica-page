@@ -41,6 +41,31 @@ export function ChatBubble({
   );
 }
 
+export function ChatEmptyState({
+  icon,
+  title,
+  description,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="mx-auto flex h-full w-full max-w-xl flex-col items-center justify-center gap-4 px-2 text-center sm:gap-5">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue sm:h-14 sm:w-14">
+        {icon}
+      </span>
+      <div>
+        <p className="text-base font-extrabold text-brand-navy sm:text-lg">{title}</p>
+        <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm sm:leading-6">{description}</p>
+      </div>
+      {children ? <div className="w-full">{children}</div> : null}
+    </div>
+  );
+}
+
 export function ChatThread({
   scrollKey,
   children,

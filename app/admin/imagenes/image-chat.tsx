@@ -15,7 +15,7 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ChatBubble, ChatComposer, ChatPanel, ChatThread } from "@/components/chat/chat-ui";
+import { ChatBubble, ChatComposer, ChatEmptyState, ChatPanel, ChatThread } from "@/components/chat/chat-ui";
 import { deleteGeneratedAssetAction } from "@/app/admin/imagenes/actions";
 import type { ImageChatMessage, ImageTurnResponse } from "@/lib/chat-types";
 import { localMessageMeta } from "@/lib/chat-local";
@@ -201,30 +201,25 @@ export function ImageChat({
       <ChatThread
         scrollKey={scrollKey}
         empty={
-          <div className="flex h-full flex-col items-center justify-center gap-3 px-2 text-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
-              <ImageIcon className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-extrabold text-brand-navy">Genera una imagen</p>
-              <p className="mt-1 text-xs leading-5 text-slate-500">
-                Describe la pieza. Después puedes pedir cambios y el agente reescribirá el prompt
-                usando la imagen anterior como guía.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-1.5">
+          <ChatEmptyState
+            icon={<ImageIcon className="h-5 w-5 sm:h-6 sm:w-6" />}
+            title="Genera una imagen"
+            description="Describe la pieza. Después puedes pedir cambios y el agente reescribirá el prompt usando la imagen anterior como guía."
+          >
+            <div className="grid gap-2 sm:grid-cols-2">
               {presets.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setInput(preset)}
-                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-brand-blue hover:text-brand-blue"
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-[11px] font-semibold leading-5 text-slate-600 transition hover:border-brand-blue hover:text-brand-blue sm:text-xs"
+                  title={preset}
                 >
-                  {preset.slice(0, 44)}…
+                  {preset}
                 </button>
               ))}
             </div>
-          </div>
+          </ChatEmptyState>
         }
       >
         {messages.map((message) => {

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader } from "@/components/admin/shared";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { cn } from "@/lib/utils";
 import { ActionForm } from "@/components/forms/action-form";
 import { ThreadList } from "@/components/admin/thread-list";
 import { ImageChat } from "@/app/admin/imagenes/image-chat";
@@ -103,7 +104,7 @@ export default async function ImagesPage({
         description="Conversa para generar y ajustar piezas visuales. Puedes partir de una imagen guía; todo se guarda en Cloudinary."
       />
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+      <div className={cn("grid min-w-0 gap-4 lg:items-start", threads.length > 0 && "lg:grid-cols-[240px_minmax(0,1fr)]")}>
         <ThreadList
           threads={threads.map((thread) => toImageThreadSummary(thread))}
           activeId={activeThread?.summary.id ?? null}

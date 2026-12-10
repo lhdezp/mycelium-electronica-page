@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import {
   ChatBubble,
   ChatComposer,
+  ChatEmptyState,
   ChatPanel,
   ChatThread,
 } from "@/components/chat/chat-ui";
@@ -302,32 +303,24 @@ export function AgentChat({
       <ChatThread
         scrollKey={scrollKey}
         empty={
-          <div className="flex h-full flex-col items-center justify-center gap-3 px-2 text-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
-              <Sparkles className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-extrabold text-brand-navy">
-                Pregunta o pide un cambio
-              </p>
-              <p className="mt-1 text-xs leading-5 text-slate-500">
-                Puedes consultar productos, stock y descripciones, o pedir cambios. Cuando
-                corresponda, el agente arma una propuesta que revisas antes de aplicar.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-1.5">
+          <ChatEmptyState
+            icon={<Sparkles className="h-5 w-5 sm:h-6 sm:w-6" />}
+            title="Pregunta o pide un cambio"
+            description="Puedes consultar productos, stock y descripciones, o pedir cambios. Cuando corresponda, el agente arma una propuesta que revisas antes de aplicar."
+          >
+            <div className="grid gap-2 sm:grid-cols-2">
               {examples.map((example) => (
                 <button
                   key={example}
                   type="button"
                   onClick={() => void send(example)}
-                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-brand-blue hover:text-brand-blue"
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-[11px] font-semibold leading-5 text-slate-600 transition hover:border-brand-blue hover:text-brand-blue sm:text-xs"
                 >
                   {example}
                 </button>
               ))}
             </div>
-          </div>
+          </ChatEmptyState>
         }
       >
         {messages.map((message) => {

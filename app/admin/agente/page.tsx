@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { PageHeader } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { AgentChat } from "@/app/admin/agente/agent-chat";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -85,7 +86,7 @@ export default async function AgentPage({
         description="Conversa para consultar o ajustar catálogo, categorías, descuentos, inventario y ajustes del negocio. Sin acceso a usuarios, ventas ni claves."
       />
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+      <div className={cn("grid min-w-0 gap-4 lg:items-start", threads.length > 0 && "lg:grid-cols-[240px_minmax(0,1fr)]")}>
         <ThreadList
           threads={threads.map((thread) => toAgentThreadSummary(thread))}
           activeId={activeThread?.summary.id ?? null}
