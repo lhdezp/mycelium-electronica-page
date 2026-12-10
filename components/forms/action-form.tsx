@@ -16,6 +16,17 @@ type ActionFormProps = Omit<React.FormHTMLAttributes<HTMLFormElement>, "action">
 };
 
 /**
+ * The browser kept JS from a previous build, so the action ID it sends no
+ * longer exists on the server. Only a full reload can recover from that.
+ */
+const STALE_ACTION_PATTERN =
+  /Failed to find Server Action|was not found on the server|Server Reference ID did not match the expected format/i;
+
+function isStaleActionError(error: unknown) {
+  return error instanceof Error && STALE_ACTION_PATTERN.test(error.message);
+}
+
+/**
  * Form wrapper for server actions that reports progress and outcome:
  * disables the submit while pending and shows a toast with the real result.
  */
@@ -41,6 +52,15 @@ export function ActionForm({
           String((error as { digest?: unknown }).digest).startsWith("NEXT_")
         ) {
           throw error;
+        }
+        if (isStaleActionError(error)) {
+          toast.error("La página quedó desactualizada. Recargala para continuar.", {
+            id: "stale-server-action",
+            duration: 10000,
+            action: { label: "Recargar", onClick: () => window.location.reload() },
+          });
+          // The reload prompt already covers the outcome; skip the generic toast.
+          return null;
         }
         return {
           ok: false,

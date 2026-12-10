@@ -142,8 +142,11 @@ devuelve `GET /api/chat/status`.
 - `app/manifest.ts` expone `/manifest.webmanifest`.
 - `public/sw.js` precachea `/`, `/carrito`, `/offline` y el logo; usa
   *network-first* para páginas, *stale-while-revalidate* para imágenes de Cloudinary y
-  un fallback de catálogo cacheado para `/api/catalog`.
-- `components/pwa/pwa-register.tsx` registra el SW en páginas públicas.
+  un fallback de catálogo cacheado para `/api/catalog`. Las navegaciones de `/admin`
+  van siempre a la red y los assets de build (`/_next/static`) no se cachean: servir
+  chunks viejos rompe los Server Actions ("Failed to find Server Action").
+- `components/pwa/pwa-register.tsx` registra el SW solo en producción. En desarrollo
+  desregistra cualquier worker previo y limpia las cachés `mycelium-*`.
 
 ### Catálogo offline
 

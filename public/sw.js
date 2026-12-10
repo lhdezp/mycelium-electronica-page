@@ -1,4 +1,4 @@
-const CACHE_VERSION = "mycelium-v6";
+const CACHE_VERSION = "mycelium-v7";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -119,17 +119,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Only images and fonts. Build assets under /_next/static (JS, CSS) are left
+  // to the browser: caching them here keeps old chunks alive after a deploy,
+  // and those chunks reference Server Action IDs from the previous build.
   if (
-    url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/_next/image") ||
-    /\.(?:svg|png|jpg|jpeg|webp|avif|woff2?|css|js)$/.test(url.pathname)
+    /\.(?:svg|png|jpe?g|webp|avif|gif|ico|woff2?)$/.test(url.pathname)
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
-          const copy = response.clone();
-          caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+          }
           return response;
         });
       }),
