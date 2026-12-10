@@ -200,11 +200,11 @@ model CatalogItem {
   isActive         Boolean   @default(true)
   isFeatured       Boolean   @default(false)
   version          Int       @default(1)
-  categoryId       String
+  categoryId       String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  category       Category           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category       Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   images         ItemImage[]
   locations      LocationItem[]
   inventory      Inventory[]

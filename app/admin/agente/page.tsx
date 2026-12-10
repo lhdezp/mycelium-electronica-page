@@ -12,6 +12,7 @@ import {
   toAgentProposalView,
   toAgentThreadSummary,
 } from "@/lib/agent/chat";
+import { describeProposal, normalizeProposalPayload } from "@/lib/agent/proposals";
 
 export const dynamic = "force-dynamic";
 
@@ -117,6 +118,9 @@ export default async function AgentPage({
           <ul className="mt-3 divide-y divide-slate-100">
             {legacyProposals.map((proposal) => {
               const view = toAgentProposalView(proposal);
+              const described = describeProposal(
+                normalizeProposalPayload(proposal.payload as Record<string, unknown>),
+              );
               return (
                 <li
                   key={proposal.id}
@@ -124,7 +128,7 @@ export default async function AgentPage({
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="navy">{actionLabels[proposal.action] ?? proposal.action}</Badge>
+                      <Badge tone="navy">{described.label}</Badge>
                       <span className="text-[11px] text-slate-400">
                         {shortDate.format(proposal.createdAt)}
                       </span>

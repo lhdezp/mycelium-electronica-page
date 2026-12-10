@@ -4,11 +4,31 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
-import { agentActionSchema } from "@/lib/agent/proposals";
-import { applyAgentAction } from "@/lib/agent/apply";
+import {
+  normalizeProposalPayload,
+  type AgentProposal,
+} from "@/lib/agent/proposals";
+import {
+  applyAgentProposal,
+  reworkProposal,
+  type OperationOutcome,
+} from "@/lib/agent/apply";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 
-export async function applyProposalAction(formData: FormData): Promise<ActionResult> {
+type FailureReport = { index: number; message: string };
+
+export type ApplyProposalOutcome = ActionResult & { failures?: FailureReport[] };
+
+function proposalFromPayload(raw: Prisma.JsonValue | null): AgentProposal {
+  const normalized = normalizeProposalPayload(raw);
+  const changes = normalized.changes.slice(0, 10);
+  return {
+    summary: normalized.summary,
+    changes,
+  };
+}
+
+export async function applyProposalAction(formData: FormData): Promise<ApplyProposalOutcome> {
   const user = await requirePermission("AI_USE");
   const proposalId = String(formData.get("proposalId") ?? "");
   if (!proposalId) return fail("Propuesta inválida.");
@@ -18,62 +38,60 @@ export async function applyProposalAction(formData: FormData): Promise<ActionRes
     return fail("La propuesta ya no está disponible.");
   }
 
-  // Claim the proposal atomically. A second concurrent click gets count 0 and
-  // cannot apply the same change twice.
   const claimed = await db.agentProposal.updateMany({
     where: { id: proposalId, userId: user.id, status: "PENDING" },
     data: { status: "PROCESSING" },
   });
   if (claimed.count === 0) return fail("La propuesta ya fue procesada.");
 
-  let outcome: ActionResult;
+  let outcome: ActionResult & { failures?: FailureReport[] };
+
   try {
-    const parsed = agentActionSchema.safeParse(proposal.payload);
-    if (!parsed.success) {
-      await db.agentProposal.update({
-        where: { id: proposalId },
-        data: {
-          status: "REJECTED",
-          result: { error: "La propuesta guardada no es válida." },
-          appliedAt: new Date(),
-        },
-      });
-      outcome = fail("La propuesta guardada no es válida.");
-    } else {
-      const result = await applyAgentAction(parsed.data, user);
+    const parsed = proposalFromPayload(proposal.payload);
+    const result = await applyAgentProposal(parsed, user, {
+      rework: (failed: OperationOutcome[]) => reworkProposal(parsed, failed),
+    });
 
-      await db.agentProposal.update({
-        where: { id: proposalId },
-        data: {
-          status: result.ok ? "APPLIED" : "REJECTED",
-          result: result.ok ? { message: result.message } : { error: result.error },
-          appliedAt: new Date(),
-        },
-      });
+    const failures: FailureReport[] = result.failures.map((entry) => ({
+      index: entry.index,
+      message: entry.message,
+    }));
 
-      if (result.ok) {
+    await db.agentProposal.update({
+      where: { id: proposalId },
+      data: {
+        status: result.ok ? "APPLIED" : "REJECTED",
+        result: {
+          message: result.message,
+          ...(failures.length > 0 ? { failures } : {}),
+        },
+        appliedAt: new Date(),
+      },
+    });
+
+    if (failures.length === 0) {
+      for (const operation of parsed.changes) {
         await db.auditLog.create({
           data: {
             userId: user.id,
-            action: `AGENT_${parsed.data.action}`,
+            action: `AGENT_${operation.action}`,
             entity: "AgentProposal",
             entityId: proposalId,
-            after: parsed.data as unknown as Prisma.InputJsonValue,
+            after: operation as unknown as Prisma.InputJsonValue,
           },
         });
-        outcome = ok(result.message);
-      } else {
-        outcome = fail(result.error);
       }
     }
+
+    outcome = (result.ok ? ok(result.message) : fail(result.message)) as ApplyProposalOutcome;
+    outcome.failures = failures;
   } catch (error) {
     await db.agentProposal.update({
       where: { id: proposalId },
       data: {
         status: "REJECTED",
         result: {
-          error:
-            error instanceof Error ? error.message : "No pudimos aplicar la propuesta.",
+          error: error instanceof Error ? error.message : "No pudimos aplicar la propuesta.",
         },
         appliedAt: new Date(),
       },
@@ -82,7 +100,8 @@ export async function applyProposalAction(formData: FormData): Promise<ActionRes
       error instanceof Error && error.message
         ? error.message
         : "No pudimos aplicar la propuesta.",
-    );
+    ) as ApplyProposalOutcome;
+    outcome.failures = [];
   }
 
   revalidatePath("/admin/agente");
@@ -114,8 +133,6 @@ export async function deleteProposalAction(formData: FormData): Promise<ActionRe
   const proposalId = String(formData.get("proposalId") ?? "");
   if (!proposalId) return fail("Propuesta inválida.");
 
-  // Only remove settled proposals from the history. Pending or in-flight
-  // proposals must go through reject/apply so an agent change cannot be lost.
   await db.agentProposal.deleteMany({
     where: {
       id: proposalId,

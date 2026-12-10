@@ -11,7 +11,11 @@ export type AgentProposalView = {
   summary: string;
   payload: Record<string, unknown>;
   status: AgentProposalStatus;
-  result: { message?: string; error?: string } | null;
+  result: {
+    message?: string;
+    error?: string;
+    failures?: Array<{ index: number; message: string }>;
+  } | null;
   createdAt: string;
 };
 

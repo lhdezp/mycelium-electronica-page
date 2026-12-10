@@ -3,11 +3,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser, can } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
-import {
-  agentActionSchema,
-  agentTurnSchema,
-  buildAgentContext,
-} from "@/lib/agent/proposals";
+import { agentTurnSchema, buildAgentContext } from "@/lib/agent/proposals";
 import {
   buildAgentMessages,
   AGENT_HISTORY_LIMIT,
@@ -104,16 +100,15 @@ export async function POST(request: Request) {
       system,
       messages: buildAgentMessages(history.reverse(), prompt),
       temperature: 0.2,
-      maxOutputTokens: Math.max(1200, provider.maxOutputTokens),
+      maxOutputTokens: Math.max(3000, provider.maxOutputTokens),
     });
 
     if (!turn) {
       throw new Error("El agente no devolvió una propuesta válida.");
     }
 
-    const parsed = agentActionSchema.safeParse(turn.proposal);
-    if (!parsed.success) {
-      throw new Error("El agente devolvió una acción inválida.");
+    if (turn.proposal.changes.length === 0) {
+      throw new Error("El agente no devolvió cambios para aplicar.");
     }
 
     await recordUsage({
@@ -122,8 +117,6 @@ export async function POST(request: Request) {
       inputTokens: usage.inputTokens,
       outputTokens: usage.outputTokens,
     });
-
-    const action = parsed.data;
 
     const result = await db.$transaction(async (tx) => {
       const threadRecord =
@@ -150,9 +143,12 @@ export async function POST(request: Request) {
       const proposal = await tx.agentProposal.create({
         data: {
           userId: user.id,
-          action: action.action,
-          summary: action.summary,
-          payload: action as unknown as Prisma.InputJsonValue,
+          action:
+            turn.proposal.changes.length === 1
+              ? (turn.proposal.changes[0].action as string)
+              : `MIXED×${turn.proposal.changes.length}`,
+          summary: turn.proposal.summary,
+          payload: turn.proposal as unknown as Prisma.InputJsonValue,
           status: "PENDING",
         },
       });

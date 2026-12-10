@@ -1,4 +1,5 @@
 import "server-only";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 
@@ -107,6 +108,37 @@ export const agentActionSchema = z.discriminatedUnion("action", [
 ]);
 
 export type AgentAction = z.infer<typeof agentActionSchema>;
+export type AgentOperation = AgentAction;
+
+export const MAX_AGENT_OPERATIONS = 10;
+
+export const agentProposalSchema = z
+  .object({
+    summary: z.string().min(3).max(400),
+    changes: z.array(agentActionSchema).min(1).max(MAX_AGENT_OPERATIONS),
+  })
+  .superRefine((value, context) => {
+    const seen = new Set<string>();
+    value.changes.forEach((operation, index) => {
+      const key = [
+        operation.action,
+        "itemId" in operation.payload ? operation.payload.itemId : undefined,
+        "categoryId" in operation.payload ? operation.payload.categoryId : undefined,
+        "discountId" in operation.payload ? operation.payload.discountId : undefined,
+        "name" in operation.payload ? operation.payload.name : undefined,
+      ].join("|");
+      if (seen.has(key)) {
+        context.addIssue({
+          code: "custom",
+          path: ["changes", index],
+          message: "Operaciones duplicadas en el lote.",
+        });
+      }
+      seen.add(key);
+    });
+  });
+
+export type AgentProposal = z.infer<typeof agentProposalSchema>;
 
 export const agentTurnSchema = z.object({
   reply: z
@@ -116,10 +148,122 @@ export const agentTurnSchema = z.object({
     .describe(
       "Respuesta breve en español neutro para el chat: qué entendiste y qué propones. No incluyas JSON ni detalles técnicos.",
     ),
-  proposal: agentActionSchema,
+  proposal: agentProposalSchema,
 });
 
 export type AgentTurn = z.infer<typeof agentTurnSchema>;
+
+function operationKey(operation: AgentOperation) {
+  const payload = operation.payload;
+  return [
+    operation.action,
+    "itemId" in payload ? payload.itemId : undefined,
+    "categoryId" in payload ? payload.categoryId : undefined,
+    "discountId" in payload ? payload.discountId : undefined,
+    "name" in payload ? payload.name : undefined,
+  ]
+    .filter((value) => value !== undefined)
+    .join("|");
+}
+
+export function normalizeProposalPayload(raw: Prisma.JsonValue | null): AgentProposal {
+  const record = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const normalized: Record<string, unknown> = record as Record<string, unknown>;
+  if (!Array.isArray(normalized.changes)) {
+    const legacy =
+      record.action !== undefined || record.payload !== undefined
+        ? normalized
+        : normalized;
+    normalized.changes = [
+      {
+        action: String(legacy.action ?? "UPDATE_SETTINGS"),
+        summary: String(legacy.summary ?? "Cambio sugerido por el agente"),
+        payload: legacy.payload ?? legacy,
+      },
+    ];
+    normalized.summary =
+      typeof legacy.summary === "string" ? legacy.summary : "Cambio sugerido por el agente";
+  }
+
+  const changes = (normalized.changes as unknown[])
+    .filter((entry): entry is AgentOperation =>
+      typeof entry === "object" && entry !== null && "action" in entry,
+    )
+    .map((operation) => {
+      const action = String(operation.action);
+      const payload = (typeof operation.payload === "object" && operation.payload !== null
+        ? operation.payload
+        : {}) as AgentOperation["payload"];
+      const summary =
+        typeof operation.summary === "string"
+          ? operation.summary
+          : "Cambio sugerido por el agente";
+      return {
+        action: action as AgentOperation["action"],
+        summary,
+        payload,
+      };
+    });
+
+  const seen = new Set<string>();
+  const deduplicated = changes.filter((operation) => {
+    const key = operationKey(operation);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  if (deduplicated.length === 0) {
+    return {
+      summary: String(normalized.summary ?? "Cambio sugerido por el agente"),
+      changes: [
+        {
+          action: "UPDATE_SETTINGS",
+          summary: "Cambio sugerido por el agente",
+          payload: {},
+        },
+      ],
+    };
+  }
+
+  return agentProposalSchema.parse({
+    summary: String(normalized.summary ?? "Cambio sugerido por el agente"),
+    changes: deduplicated.slice(0, MAX_AGENT_OPERATIONS),
+  });
+}
+
+export function describeProposal(proposal: AgentProposal) {
+  const labels: Record<string, string> = {
+    CREATE_ITEM: "Crear ítem",
+    UPDATE_ITEM: "Editar ítem",
+    CREATE_CATEGORY: "Crear categoría",
+    UPDATE_CATEGORY: "Editar categoría",
+    CREATE_DISCOUNT: "Crear descuento",
+    UPDATE_DISCOUNT: "Editar descuento",
+    SET_STOCK: "Ajustar stock",
+    UPDATE_SETTINGS: "Actualizar ajustes",
+  };
+
+  const details = proposal.changes.map((operation) => {
+    const payload = operation.payload as Record<string, unknown>;
+    const target =
+      payload.name ?? payload.itemId ?? payload.categoryId ?? payload.discountId ?? "";
+    return {
+      action: operation.action,
+      label: labels[operation.action] ?? operation.action,
+      target: typeof target === "string" ? target : "",
+      summary: operation.summary,
+    };
+  });
+
+  return {
+    label:
+      details.length === 1
+        ? details[0].label
+        : `${details.length} cambios`,
+    details,
+  };
+}
 
 export async function buildAgentContext() {
   const [items, categories, locations, discounts, settings] = await Promise.all([

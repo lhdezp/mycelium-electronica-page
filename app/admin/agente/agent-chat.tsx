@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AlertCircle, Check, ChevronDown, RotateCcw, Sparkles } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, Layers, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import {
   applyProposalAction,
   rejectProposalAction,
 } from "@/app/admin/agente/actions";
+import { describeProposal, normalizeProposalPayload } from "@/lib/agent/proposals";
 import type {
   AgentChatMessage,
   AgentProposalView,
@@ -78,11 +79,13 @@ function ProposalCard({
   onReject: () => void;
 }) {
   const pending = proposal.status === "PENDING";
+  const normalized = normalizeProposalPayload(proposal.payload as Record<string, unknown>);
+  const described = describeProposal(normalized);
 
   return (
     <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone="navy">{actionLabels[proposal.action] ?? proposal.action}</Badge>
+        <Badge tone="navy">{described.label}</Badge>
         <Badge tone={statusTones[proposal.status]}>{statusLabels[proposal.status]}</Badge>
         <span className="text-[11px] text-slate-400">
           {dateFormatter.format(new Date(proposal.createdAt))}
@@ -91,17 +94,49 @@ function ProposalCard({
 
       <p className="mt-2 break-words text-sm font-bold text-brand-navy">{proposal.summary}</p>
 
+      {described.details.length > 0 ? (
+        <ul className="mt-2 space-y-1 rounded-lg border border-amber-200/60 bg-white/70 p-2 text-xs text-slate-700">
+          {described.details.map((detail, index) => (
+            <li key={index} className="flex flex-wrap items-baseline gap-1.5">
+              <span className="font-bold text-brand-navy">{detail.label}</span>
+              {detail.target ? <span className="font-semibold text-slate-800">· {detail.target}</span> : null}
+              <span className="text-slate-500">— {detail.summary}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       {proposal.result?.message ? (
         <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
           <Check className="h-3.5 w-3.5" />
           {proposal.result.message}
         </p>
       ) : null}
+      {proposal.result?.failures && proposal.result.failures.length > 0 ? (
+        <div className="mt-2 rounded-lg border border-amber-300 bg-amber-100/60 p-2 text-xs text-amber-900">
+          <p className="font-bold">Ajustes reportados ({proposal.result.failures.length}):</p>
+          <ul className="mt-1 list-disc pl-4 space-y-0.5">
+            {proposal.result.failures.map((fail, i) => (
+              <li key={i}>{fail.message}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {proposal.result?.error ? (
         <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-red-700">
           <AlertCircle className="h-3.5 w-3.5" />
           {proposal.result.error}
         </p>
+      ) : null}
+      {proposal.result?.failures && proposal.result.failures.length > 0 ? (
+        <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800">
+          <p className="font-bold">Ajustes o fallas en el lote:</p>
+          <ul className="mt-1 list-disc pl-4 space-y-0.5">
+            {proposal.result.failures.map((failure, index) => (
+              <li key={index}>{failure.message}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       {pending ? (
