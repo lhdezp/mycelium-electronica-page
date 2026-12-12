@@ -21,7 +21,7 @@ export default async function AnnouncementsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Anuncios de la página principal"
-        description="Imagen + título + detalle que rotan en el carrusel de la página principal. El marco es fijo para evitar desbordes."
+        description="Las imágenes rotan en el carrusel de la página principal sin texto encima. Al hacer click, cada anuncio abre su propia página con el título, el detalle y un botón de WhatsApp."
       />
 
       <details className="rounded-2xl border border-slate-200 bg-white">

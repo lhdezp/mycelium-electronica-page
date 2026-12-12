@@ -17,6 +17,7 @@ const MAX_IMAGE_BYTES = 3.5 * 1024 * 1024;
 function revalidateAnnouncements() {
   revalidatePath("/admin/anuncios");
   revalidatePath("/");
+  revalidatePath("/anuncios/[id]", "page");
 }
 
 export async function saveAnnouncementAction(

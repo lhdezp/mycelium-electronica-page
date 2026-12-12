@@ -182,7 +182,6 @@ export default async function HomePage() {
           announcements={announcements.map((announcement) => ({
             id: announcement.id,
             title: announcement.title,
-            details: announcement.details,
             imageUrl: announcement.imageUrl,
           }))}
         />

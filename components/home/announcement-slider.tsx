@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -8,7 +9,6 @@ import { cn } from "@/lib/utils";
 export type AnnouncementView = {
   id: string;
   title: string;
-  details: string | null;
   imageUrl: string;
 };
 
@@ -43,36 +43,36 @@ export function AnnouncementSlider({ announcements }: { announcements: Announcem
       >
         {/* Fixed 16:7 frame: images are cropped with object-cover, never stretch. */}
         <div className="relative aspect-[16/7] w-full">
-          {announcements.map((announcement, position) => (
-            <div
-              key={announcement.id}
-              className={cn(
-                "absolute inset-0 transition-opacity duration-700",
-                position === safeIndex ? "opacity-100" : "pointer-events-none opacity-0",
-              )}
-              aria-hidden={position !== safeIndex}
-            >
-              <Image
-                src={announcement.imageUrl}
-                alt={announcement.title}
-                fill
-                sizes="(max-width: 768px) 100vw, 1200px"
-                className="object-cover"
-                priority={position === 0}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-brand-navy/90 via-brand-navy/30 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
-                <h3 className="max-w-2xl text-balance text-xl font-extrabold text-white sm:text-3xl">
-                  {announcement.title}
-                </h3>
-                {announcement.details ? (
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">
-                    {announcement.details}
-                  </p>
-                ) : null}
+          {announcements.map((announcement, position) => {
+            const active = position === safeIndex;
+
+            return (
+              <div
+                key={announcement.id}
+                className={cn(
+                  "absolute inset-0 transition-opacity duration-700",
+                  active ? "opacity-100" : "pointer-events-none opacity-0",
+                )}
+                aria-hidden={!active}
+                inert={!active}
+              >
+                <Link
+                  href={`/anuncios/${announcement.id}`}
+                  className="group relative block h-full w-full overflow-hidden rounded-3xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-green/70"
+                  aria-label={`Ver anuncio: ${announcement.title}`}
+                >
+                  <Image
+                    src={announcement.imageUrl}
+                    alt={announcement.title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 1200px"
+                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    priority={position === 0}
+                  />
+                </Link>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {total > 1 ? (

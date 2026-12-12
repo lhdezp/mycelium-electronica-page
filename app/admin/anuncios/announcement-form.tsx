@@ -58,7 +58,7 @@ export function AnnouncementForm({ announcement }: { announcement?: Announcement
             name="details"
             rows={2}
             defaultValue={announcement?.details ?? ""}
-            placeholder="Texto breve que acompaña la imagen."
+            placeholder="Datos del anuncio que se ven en su página de detalle."
           />
         </div>
         <div>
