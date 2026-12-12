@@ -186,6 +186,20 @@ model Category {
   @@index([isActive, sortOrder])
 }
 
+model Supplier {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items CatalogItem[]
+
+  @@index([isActive, name])
+}
+
 model CatalogItem {
   id               String    @id @default(cuid())
   kind             ItemKind
@@ -201,10 +215,12 @@ model CatalogItem {
   isFeatured       Boolean   @default(false)
   version          Int       @default(1)
   categoryId       String?
+  supplierId       String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
   category       Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  supplier       Supplier?           @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   images         ItemImage[]
   locations      LocationItem[]
   inventory      Inventory[]
@@ -214,6 +230,7 @@ model CatalogItem {
 
   @@index([kind, isActive])
   @@index([categoryId])
+  @@index([supplierId])
   @@index([isFeatured])
 }
 

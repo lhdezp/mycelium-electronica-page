@@ -7,11 +7,17 @@ export const dynamic = "force-dynamic";
 
 export default async function NewItemPage() {
   await requirePermission("CATALOG_WRITE");
-  const categories = await db.category.findMany({
-    where: { isActive: true },
-    orderBy: { sortOrder: "asc" },
-    select: { id: true, name: true },
-  });
+  const [categories, suppliers] = await Promise.all([
+    db.category.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, name: true },
+    }),
+    db.supplier.findMany({
+      orderBy: [{ isActive: "desc" }, { name: "asc" }],
+      select: { id: true, name: true, isActive: true },
+    }),
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -19,7 +25,7 @@ export default async function NewItemPage() {
         title="Nuevo ítem"
         description="Agrega un producto o servicio al catálogo público."
       />
-      <ItemForm categories={categories} />
+      <ItemForm categories={categories} suppliers={suppliers} />
     </div>
   );
 }

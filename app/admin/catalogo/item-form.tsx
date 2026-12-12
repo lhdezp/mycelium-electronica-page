@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { ArrowLeft, Loader2, Save } from "lucide-react";
 import { saveItemAction, type ItemFormState } from "@/app/admin/catalogo/actions";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ type ItemData = {
   name: string;
   sku: string;
   categoryId: string;
+  supplierId: string | null;
   description: string | null;
   price: number;
   cost: number;
@@ -31,14 +32,17 @@ const initialState: ItemFormState = {};
 
 export function ItemForm({
   categories,
+  suppliers,
   item,
   readOnly = false,
 }: {
   categories: { id: string; name: string }[];
+  suppliers: { id: string; name: string; isActive: boolean }[];
   item?: ItemData;
   readOnly?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(saveItemAction, initialState);
+  const [kind, setKind] = useState<"PRODUCT" | "SERVICE">(item?.kind ?? "PRODUCT");
 
   return (
     <form action={readOnly ? undefined : formAction} className="space-y-6">
@@ -60,7 +64,12 @@ export function ItemForm({
           </div>
           <div>
             <Label htmlFor="kind">Tipo</Label>
-            <Select id="kind" name="kind" defaultValue={item?.kind ?? "PRODUCT"}>
+            <Select
+              id="kind"
+              name="kind"
+              value={kind}
+              onChange={(event) => setKind(event.target.value as "PRODUCT" | "SERVICE")}
+            >
               <option value="PRODUCT">Producto</option>
               <option value="SERVICE">Servicio</option>
             </Select>
@@ -86,6 +95,24 @@ export function ItemForm({
               ))}
             </Select>
           </div>
+          {kind === "PRODUCT" ? (
+            <div>
+              <Label htmlFor="supplierId">Proveedor</Label>
+              <Select id="supplierId" name="supplierId" defaultValue={item?.supplierId ?? ""}>
+                <option value="">Sin proveedor</option>
+                {suppliers.map((supplier) => (
+                  <option
+                    key={supplier.id}
+                    value={supplier.id}
+                    disabled={!supplier.isActive && supplier.id !== item?.supplierId}
+                  >
+                    {supplier.name}
+                    {supplier.isActive ? "" : " (oculto)"}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          ) : null}
           <div className="sm:col-span-2">
             <Label>Imagen del ítem</Label>
             <ImageUploadField defaultValue={item?.imageUrl} />

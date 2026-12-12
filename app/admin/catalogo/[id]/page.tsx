@@ -14,7 +14,7 @@ export default async function EditItemPage({
   const user = await requirePermission("CATALOG_READ");
   const { id } = await params;
 
-  const [item, categories] = await Promise.all([
+  const [item, categories, suppliers] = await Promise.all([
     db.catalogItem.findUnique({
       where: { id },
       include: { images: { orderBy: { sortOrder: "asc" }, take: 1 } },
@@ -23,6 +23,10 @@ export default async function EditItemPage({
       where: { isActive: true },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true },
+    }),
+    db.supplier.findMany({
+      orderBy: [{ isActive: "desc" }, { name: "asc" }],
+      select: { id: true, name: true, isActive: true },
     }),
   ]);
 
@@ -37,12 +41,14 @@ export default async function EditItemPage({
       <ItemForm
         readOnly={!can(user, "CATALOG_WRITE")}
         categories={categories}
+        suppliers={suppliers}
         item={{
           id: item.id,
           kind: item.kind,
           name: item.name,
           sku: item.sku,
           categoryId: item.categoryId ?? "",
+          supplierId: item.supplierId,
           description: item.description,
           price: Number(item.price),
           cost: Number(item.cost),

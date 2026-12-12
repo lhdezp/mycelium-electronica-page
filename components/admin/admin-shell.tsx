@@ -24,6 +24,7 @@ import {
   ShoppingCart,
   Sparkles,
   Tags,
+  Truck,
   Users,
   X,
 } from "lucide-react";
@@ -48,6 +49,7 @@ const groups: { label: string; items: NavItem[] }[] = [
       { href: "/admin", label: "Resumen", icon: LayoutDashboard, exact: true },
       { href: "/admin/catalogo", label: "Catálogo", icon: Package, permission: "CATALOG_READ" },
       { href: "/admin/categorias", label: "Categorías", icon: Tags, permission: "CATALOG_READ" },
+      { href: "/admin/proveedores", label: "Proveedores", icon: Truck, permission: "CATALOG_READ" },
       { href: "/admin/descuentos", label: "Descuentos", icon: Percent, permission: "CATALOG_READ" },
       { href: "/admin/anuncios", label: "Anuncios", icon: Megaphone, permission: "CATALOG_WRITE" },
     ],

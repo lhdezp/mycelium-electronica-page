@@ -33,6 +33,7 @@ export async function saveItemAction(
     const kind = String(formData.get("kind") ?? "PRODUCT") as "PRODUCT" | "SERVICE";
     const sku = String(formData.get("sku") ?? "").trim().toUpperCase();
     const categoryId = String(formData.get("categoryId") ?? "").trim();
+    const supplierIdInput = String(formData.get("supplierId") ?? "").trim();
     const description = String(formData.get("description") ?? "").trim() || null;
     const priceCurrency = String(formData.get("priceCurrency") ?? "CUP") === "USD" ? "USD" : "CUP";
     const settings = await db.businessSettings.findUnique({
@@ -58,6 +59,17 @@ export async function saveItemAction(
 
     const category = await db.category.findUnique({ where: { id: categoryId } });
     if (!category) return { error: "La categoría seleccionada no existe." };
+
+    // Suppliers only apply to products; a service always stores null so the
+    // relation never keeps a stale supplier after switching kind.
+    const supplierId = kind === "PRODUCT" ? supplierIdInput || null : null;
+    if (supplierId) {
+      const supplier = await db.supplier.findUnique({
+        where: { id: supplierId },
+        select: { id: true },
+      });
+      if (!supplier) return { error: "El proveedor seleccionado no existe." };
+    }
 
     const duplicateSku = await db.catalogItem.findFirst({
       where: { sku, ...(id ? { NOT: { id } } : {}) },
@@ -99,6 +111,7 @@ export async function saveItemAction(
       slug,
       sku,
       categoryId,
+      supplierId,
       description,
       price,
       cost,
