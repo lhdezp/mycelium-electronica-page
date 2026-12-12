@@ -48,6 +48,7 @@ export function ItemForm({
     <form action={readOnly ? undefined : formAction} className="space-y-6">
       <fieldset disabled={readOnly} className="space-y-6 disabled:opacity-80">
         {item ? <input type="hidden" name="id" value={item.id} /> : null}
+        <input type="hidden" name="durationMinutes" value={item?.durationMinutes ?? ""} />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="text-sm font-extrabold text-brand-navy">Datos principales</h2>
@@ -163,17 +164,6 @@ export function ItemForm({
               inputMode="decimal"
               defaultValue={item ? Number(item.cost).toFixed(2) : "0.00"}
               placeholder="850"
-            />
-          </div>
-          <div>
-            <Label htmlFor="durationMinutes">Duración (min)</Label>
-            <Input
-              id="durationMinutes"
-              name="durationMinutes"
-              type="number"
-              min={0}
-              defaultValue={item?.durationMinutes ?? ""}
-              placeholder="Solo servicios"
             />
           </div>
           <div>

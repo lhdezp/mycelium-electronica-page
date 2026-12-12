@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   ArrowLeft,
-  Clock,
   Minus,
   Package,
   Plus,
@@ -101,12 +100,6 @@ export function ItemDetail({ item }: { item: CatalogItemView }) {
           ) : null}
 
           <div className="mt-6 flex flex-wrap gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-xs font-semibold text-slate-600">
-            {item.durationMinutes ? (
-              <span className="inline-flex items-center gap-2">
-                <Clock className="h-4 w-4 text-brand-blue" />
-                Duración estimada: {item.durationMinutes} min
-              </span>
-            ) : null}
             {item.warrantyDays ? (
               <span className="inline-flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-brand-circuit" />

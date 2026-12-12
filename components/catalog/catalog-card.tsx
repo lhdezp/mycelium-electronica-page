@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Clock, Package, ShieldCheck, Wrench } from "lucide-react";
+import { Package, ShieldCheck, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import type { CatalogItemView } from "@/types/catalog";
 import { Price } from "@/components/currency/price";
@@ -71,12 +71,6 @@ export function CatalogCard({ item }: { item: CatalogItemView }) {
         ) : null}
 
         <div className="mt-3 flex flex-wrap gap-3 text-[11px] font-semibold text-slate-500">
-          {item.durationMinutes ? (
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5 text-brand-blue" />
-              {item.durationMinutes} min
-            </span>
-          ) : null}
           {item.warrantyDays ? (
             <span className="inline-flex items-center gap-1">
               <ShieldCheck className="h-3.5 w-3.5 text-brand-circuit" />
