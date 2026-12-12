@@ -153,7 +153,7 @@ export default async function InventoryPage({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {overview.rows.map((row) => {
-                    const low = row.lowLocations > 0 || row.total <= row.minTotal;
+                    const low = row.total <= row.minTotal;
                     return (
                       <tr key={row.id} className="align-top hover:bg-slate-50/60">
                         <td className="px-4 py-3">
@@ -186,7 +186,7 @@ export default async function InventoryPage({
                           </div>
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-500">
-                          {row.lowLocations > 0 ? `${row.lowLocations} sede(s) bajo mínimo` : "OK"}
+                          {low ? "Stock total bajo mínimo" : "OK"}
                         </td>
                       </tr>
                     );

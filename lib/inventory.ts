@@ -175,7 +175,7 @@ export async function getGlobalInventoryOverview(locationIds?: string[] | null) 
     locations,
     rows,
     totalUnits: rows.reduce((sum, row) => sum + row.total, 0),
-    lowCount: rows.filter((row) => row.lowLocations > 0 || row.total <= row.minTotal).length,
+    lowCount: rows.filter((row) => row.total <= row.minTotal).length,
   };
 }
 

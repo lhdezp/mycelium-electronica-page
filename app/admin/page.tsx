@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowRight, Bot, Package, ShoppingCart, TrendingUp } fro
 import { db } from "@/lib/db";
 import { requireUser, can } from "@/lib/auth-helpers";
 import { getSettings } from "@/lib/settings";
+import { getGlobalInventoryOverview } from "@/lib/inventory";
 import { startOfMonthInTimeZone } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { PageHeader, StatCard } from "@/components/admin/shared";
@@ -21,8 +22,10 @@ export default async function AdminDashboardPage() {
 
   const canSales = can(user, "SALES_READ");
   const canInventory = can(user, "INVENTORY_READ");
+  const accessibleLocationIds =
+    user.role === "ADMIN" ? null : user.locations.map((entry) => entry.id);
 
-  const [itemCount, activeItems, salesMonth, salesRecent, lowStock, pendingProposals, totalUnits] =
+  const [itemCount, activeItems, salesMonth, salesRecent, inventoryOverview, pendingProposals] =
     await Promise.all([
       db.catalogItem.count(),
       db.catalogItem.count({ where: { isActive: true } }),
@@ -42,20 +45,18 @@ export default async function AdminDashboardPage() {
           })
         : Promise.resolve([]),
       canInventory
-        ? db.inventory.findMany({
-            where: { quantity: { lte: db.inventory.fields.minQuantity }, ...locationScope },
-            include: { item: true, location: true },
-            take: 8,
-            orderBy: { quantity: "asc" },
-          })
-        : Promise.resolve([]),
+        ? getGlobalInventoryOverview(accessibleLocationIds)
+        : Promise.resolve(null),
       can(user, "AI_USE")
         ? db.agentProposal.count({ where: { userId: user.id, status: "PENDING" } })
         : Promise.resolve(0),
-      canInventory
-        ? db.inventory.aggregate({ where: { location: { isActive: true } }, _sum: { quantity: true } })
-        : Promise.resolve(null),
     ]);
+
+  const lowStock = (inventoryOverview?.rows ?? [])
+    .filter((row) => row.total <= row.minTotal)
+    .sort((a, b) => a.total - b.total)
+    .slice(0, 8);
+  const totalUnits = inventoryOverview?.totalUnits ?? 0;
 
   return (
     <div className="space-y-8">
@@ -118,8 +119,8 @@ export default async function AdminDashboardPage() {
         />
         <StatCard
           label="Unidades totales"
-          value={String(totalUnits?._sum.quantity ?? 0)}
-          hint="Stock general (sedes activas)"
+          value={String(totalUnits)}
+          hint="Stock general (productos, sedes con acceso)"
           tone="navy"
         />
       </div>
@@ -186,11 +187,11 @@ export default async function AdminDashboardPage() {
               {lowStock.map((entry) => (
                 <li key={entry.id} className="flex items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-brand-navy">{entry.item.name}</p>
-                    <p className="text-[11px] text-slate-400">{entry.location.name}</p>
+                    <p className="truncate text-sm font-bold text-brand-navy">{entry.name}</p>
+                    <p className="text-[11px] text-slate-400">SKU {entry.sku}</p>
                   </div>
-                  <Badge tone={entry.quantity === 0 ? "red" : "amber"} className="shrink-0">
-                    {entry.quantity} / min {entry.minQuantity}
+                  <Badge tone={entry.total === 0 ? "red" : "amber"} className="shrink-0">
+                    {entry.total} / min {entry.minTotal}
                   </Badge>
                 </li>
               ))}
