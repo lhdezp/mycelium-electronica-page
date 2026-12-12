@@ -18,6 +18,8 @@ export type ChromeSettings = {
   instagramUrl: string | null;
   address: string | null;
   hours: string | null;
+  /** Logo shown in the header; may be an SVG (render with `unoptimized`). */
+  logoUrl: string;
   aiEnabled: boolean;
   currency: string;
   exchangeRateCupPerUsd: number;

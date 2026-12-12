@@ -32,10 +32,11 @@ export default async function LoginPage({
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
           <div className="flex items-center gap-3">
             <Image
-              src="/logo.svg"
+              src={settings.logoUrl}
               alt={settings.businessName}
               width={56}
               height={56}
+              unoptimized
               className="h-12 w-12"
               priority
             />
@@ -71,10 +72,11 @@ export default async function LoginPage({
 
           <div className="mt-8 flex items-center gap-3 lg:hidden">
             <Image
-              src="/logo.svg"
+              src={settings.logoUrl}
               alt={settings.businessName}
               width={44}
               height={44}
+              unoptimized
               className="h-11 w-11"
             />
             <span className="text-base font-extrabold text-brand-navy">

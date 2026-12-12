@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { updateSettingsAction } from "@/app/admin/ajustes/actions";
+import { LogoUploadField } from "@/app/admin/ajustes/logo-upload-field";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,46 @@ export default async function SettingsPage() {
             <div className="sm:col-span-2">
               <Label htmlFor="about">Sobre el negocio</Label>
               <Textarea id="about" name="about" rows={4} defaultValue={settings?.about ?? ""} />
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-sm font-extrabold text-brand-navy">Logo</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Dos archivos con usos distintos. El SVG manda en la web; el PNG cubre los
+            lugares donde el SVG no funciona (favicon, iconos de la app y vistas previas al
+            compartir).
+          </p>
+          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+            <div>
+              <Label>Logo de la web (SVG)</Label>
+              <LogoUploadField
+                key={settings?.logoUrl ?? "logo-empty"}
+                urlName="logoUrl"
+                fileName="logoFile"
+                defaultValue={settings?.logoUrl}
+                accept=".svg,image/svg+xml,image/png,image/webp"
+                allowedTypes={["image/svg+xml", "image/png", "image/webp"]}
+              />
+              <p className="mt-2 text-[11px] text-slate-400">
+                Header, portada, login y panel. Si no hay SVG, se usa el PNG.
+              </p>
+            </div>
+            <div>
+              <Label>Logo para iconos y redes (PNG)</Label>
+              <LogoUploadField
+                key={settings?.logoPngUrl ?? "logo-png-empty"}
+                urlName="logoPngUrl"
+                fileName="logoPngFile"
+                defaultValue={settings?.logoPngUrl}
+                accept="image/png,image/webp"
+                allowedTypes={["image/png", "image/webp"]}
+              />
+              <p className="mt-2 text-[11px] text-slate-400">
+                Favicon, Apple touch, iconos PWA y Open Graph. Sin este archivo se mantienen
+                los iconos actuales.
+              </p>
             </div>
           </div>
         </section>

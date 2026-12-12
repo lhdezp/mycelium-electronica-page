@@ -144,10 +144,11 @@ export default async function HomePage() {
             <div className="relative rounded-[2rem] border border-white/15 bg-white/5 p-8 backdrop-blur">
               <div className="flex items-center justify-between">
                 <Image
-                  src="/logo.svg"
+                  src={settings.logoUrl}
                   alt={settings.businessName}
                   width={64}
                   height={64}
+                  unoptimized
                   className="h-14 w-14"
                   priority
                 />

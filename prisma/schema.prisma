@@ -403,6 +403,12 @@ model BusinessSettings {
   showUsdPrices Boolean @default(true)
   timezone     String   @default("America/Argentina/Buenos_Aires")
   aiEnabled    Boolean  @default(false)
+  // Brand logos: the vector one is used on the site, the raster one feeds the
+  // surfaces that reject SVG (favicon, Apple touch icon, PWA icons, OG/Twitter).
+  logoUrl       String?
+  logoPublicId  String?
+  logoPngUrl    String?
+  logoPngPublicId String?
   updatedAt    DateTime @updatedAt
 }
 

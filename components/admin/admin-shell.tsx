@@ -86,6 +86,7 @@ const groups: { label: string; items: NavItem[] }[] = [
 export function AdminShell({
   children,
   user,
+  logoUrl = "/logo.svg",
 }: {
   children: React.ReactNode;
   user: {
@@ -94,6 +95,7 @@ export function AdminShell({
     role: "ADMIN" | "WORKER";
     permissions: string[];
   };
+  logoUrl?: string;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -162,7 +164,7 @@ export function AdminShell({
     <div className="min-h-screen bg-[#f4f7fa]">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-brand-navy lg:flex">
         <div className="flex h-20 items-center gap-3 border-b border-white/10 px-5">
-          <Image src="/logo.svg" alt="Mycelium" width={40} height={40} className="h-10 w-10" />
+          <Image src={logoUrl} alt="Mycelium" width={40} height={40} unoptimized className="h-10 w-10" />
           <div className="min-w-0">
             <p className="truncate text-sm font-extrabold text-white">Mycelium</p>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-green">

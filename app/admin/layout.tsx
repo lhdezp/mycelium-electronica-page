@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth-helpers";
+import { getSettings } from "@/lib/settings";
 import { AdminShell } from "@/components/admin/admin-shell";
 
 export const dynamic = "force-dynamic";
@@ -10,10 +11,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
+  const [user, settings] = await Promise.all([requireUser(), getSettings()]);
 
   return (
     <AdminShell
+      logoUrl={settings.logoUrl}
       user={{
         name: user.name,
         username: user.username,
