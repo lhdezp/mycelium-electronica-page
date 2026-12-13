@@ -3,6 +3,7 @@ import { getCurrentUser, can, canReadLocation } from "@/lib/auth-helpers";
 import { getSettings } from "@/lib/settings";
 import { endOfDayInTimeZone, startOfDayInTimeZone } from "@/lib/dates";
 import { salesWorkbook } from "@/lib/xlsx";
+import { slugify } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -48,12 +49,13 @@ export async function GET(request: Request) {
   });
 
   const rangeLabel = `${from ?? "inicio"} a ${to ?? "hoy"}`;
-  const buffer = await salesWorkbook(sales, rangeLabel);
+  const buffer = await salesWorkbook(sales, rangeLabel, settings.businessName);
+  const fileBase = `ventas-${slugify(settings.businessName)}`;
 
   return new Response(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="ventas-mycelium-${new Date()
+      "Content-Disposition": `attachment; filename="${fileBase}-${new Date()
         .toISOString()
         .slice(0, 10)}.xlsx"`,
       "Cache-Control": "no-store",

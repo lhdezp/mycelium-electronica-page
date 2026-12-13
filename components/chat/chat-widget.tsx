@@ -7,9 +7,9 @@ import type { ChromeSettings } from "@/components/layout/site-chrome";
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 const quickPrompts = [
-  "¿Qué servicios ofrecen?",
-  "¿Cuánto cuesta un diagnóstico?",
-  "¿Tienen stock de SSD?",
+  "¿Qué productos y servicios ofrecen?",
+  "¿Tienen disponibilidad?",
+  "¿Cómo hago un pedido?",
 ];
 
 export function ChatWidget({ settings }: { settings: ChromeSettings }) {
@@ -18,8 +18,7 @@ export function ChatWidget({ settings }: { settings: ChromeSettings }) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
-      content:
-        "Hola, soy el asistente de Mycelium Electrónica. Puedo ayudarte con productos, servicios, precios y disponibilidad.",
+      content: `Hola, soy el asistente de ${settings.businessName}. Puedo ayudarte con productos, servicios, precios y disponibilidad.`,
     },
   ]);
   const [input, setInput] = useState("");
@@ -105,7 +104,7 @@ export function ChatWidget({ settings }: { settings: ChromeSettings }) {
                 <Sparkles className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-sm font-extrabold">Asistente Mycelium</p>
+                <p className="text-sm font-extrabold">Asistente {settings.shortName}</p>
                 <p className="text-[11px] text-slate-300">
                   {status === "ready" ? "En línea" : status === "checking" ? "Conectando..." : "No disponible"}
                 </p>

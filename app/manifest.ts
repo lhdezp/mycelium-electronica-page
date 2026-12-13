@@ -7,7 +7,8 @@ import { brandIconUrl, brandMaskableUrl } from "@/lib/brand";
 export const dynamic = "force-dynamic";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const { logoPngUrl } = await getSettings();
+  const settings = await getSettings();
+  const { logoPngUrl } = settings;
 
   // SVG is not valid for manifest icons, so a custom logo always goes through
   // the PNG transform. Without a raster upload we keep the shipped icons.
@@ -60,10 +61,11 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
       ];
 
   return {
-    name: "Mycelium Electrónica",
-    short_name: "Mycelium",
+    name: settings.businessName,
+    short_name: settings.shortName,
     description:
-      "Catálogo de productos y servicios, pedidos por WhatsApp y gestión del taller.",
+      settings.businessDescription ??
+      `${settings.businessName}: catálogo de productos y servicios con pedidos por WhatsApp.`,
     start_url: "/",
     display: "standalone",
     background_color: "#FFFFFF",

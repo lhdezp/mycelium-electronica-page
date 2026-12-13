@@ -24,6 +24,7 @@ const REFERENCE_TIMEOUT_MS = 15_000;
 export async function refineImagePrompt(input: {
   previousPrompt: string;
   instruction: string;
+  businessName?: string;
 }): Promise<{ prompt: string; refined: boolean }> {
   const fallback = fallbackImagePrompt(input.previousPrompt, input.instruction);
   const provider = await resolveProvider().catch(() => null);
@@ -33,7 +34,7 @@ export async function refineImagePrompt(input: {
     const result = await generateText({
       model: provider.model,
       system: [
-        "Eres director de arte de Mycelium Electrónica.",
+        `Eres director de arte de ${input.businessName ?? "el negocio"}.`,
         "Recibes el prompt de una imagen generada y un ajuste pedido por el equipo.",
         "Devuelve SOLO el prompt completo y autosuficiente para volver a generar la imagen, integrando el ajuste.",
         "Mantén el idioma original, el estilo y todos los elementos que no se pidió cambiar.",

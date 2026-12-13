@@ -62,7 +62,7 @@ export default async function AdminDashboardPage() {
     <div className="space-y-8">
       <PageHeader
         title={`Hola, ${user.name.split(" ")[0]}`}
-        description="Este es el estado del taller hoy: catálogo, ventas del mes, stock crítico y propuestas pendientes del agente."
+        description="Este es el estado del negocio hoy: catálogo, ventas del mes, stock crítico y propuestas pendientes del agente."
         actions={
           <>
             {can(user, "SALES_WRITE") ? (

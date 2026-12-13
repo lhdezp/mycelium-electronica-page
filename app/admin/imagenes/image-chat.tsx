@@ -30,7 +30,7 @@ export type ImageProviderOption = {
 
 const presets = [
   "Fondo azul profundo con grid de circuito sutil, producto centrado, iluminación de estudio, estilo publicitario premium",
-  "Escena de taller tecnológico limpio, laptop abierta, herramientas ordenadas, luz cálida, composición minimalista",
+  "Escena de estudio limpia, producto centrado sobre superficie neutra, luz cálida, composición minimalista",
   "Composición geométrica con los colores de la marca, tipografía grande para oferta, estética moderna",
 ];
 

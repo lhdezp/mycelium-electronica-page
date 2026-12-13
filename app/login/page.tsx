@@ -50,7 +50,7 @@ export default async function LoginPage({
               Catálogo, ventas e inventario en un solo lugar.
             </h1>
             <p className="mt-4 max-w-sm text-sm leading-7 text-slate-300">
-              Acceso restringido al equipo del taller. Cada usuario ve y modifica solo lo que tiene
+              Acceso restringido al equipo del negocio. Cada usuario ve y modifica solo lo que tiene
               permitido.
             </p>
           </div>

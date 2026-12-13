@@ -22,6 +22,7 @@ import {
 import { threadTitle } from "@/lib/chat-title";
 import { resolveAgentProvider, recordProviderError, recordUsage } from "@/lib/ai/provider";
 import { checkRateLimit } from "@/lib/ai/rate-limit";
+import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -94,10 +95,12 @@ export async function POST(request: Request) {
   }
 
   const context = await buildAgentContext();
+  const settings = await getSettings();
   const system = buildAgentSystemPrompt({
     context,
     pending: pending ? normalizeProposalPayload(pending.payload) : null,
     now: new Date().toISOString(),
+    businessName: settings.businessName,
   });
   const messages = buildAgentMessages(history.reverse(), prompt);
   const activeProvider = provider;

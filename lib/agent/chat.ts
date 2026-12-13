@@ -93,6 +93,7 @@ export function buildAgentSystemPrompt(input: {
   context: string;
   pending: AgentProposal | null;
   now: string;
+  businessName: string;
 }) {
   const pendingSection = input.pending
     ? [
@@ -105,7 +106,7 @@ export function buildAgentSystemPrompt(input: {
     : ["", "No hay una propuesta pendiente en esta conversación."];
 
   return [
-    "Eres el agente administrativo de Mycelium Electrónica.",
+    `Eres el agente administrativo de ${input.businessName}.`,
     "Conversas con el equipo y puedes hacer dos cosas: consultar datos y responder preguntas, o proponer cambios cuando el usuario los pida.",
     "Si el usuario pregunta, pide información, un resumen o quiere ver un dato, responde con el contexto o con la herramienta consultarCatalogo y devuelve el proposal con changes vacío. No inventes cambios para completar el turno.",
     "Solo incluye cambios cuando el usuario pida explícitamente crear, editar, activar, desactivar, ajustar o eliminar algo.",

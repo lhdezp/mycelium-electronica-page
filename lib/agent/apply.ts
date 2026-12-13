@@ -6,6 +6,7 @@ import { slugify } from "@/lib/utils";
 import { can, canWriteLocation, type CurrentUser } from "@/lib/auth-helpers";
 import { agentProposalSchema, type AgentProposal } from "@/lib/agent/proposals";
 import { resolveProvider, recordProviderError, recordUsage } from "@/lib/ai/provider";
+import { getSettings } from "@/lib/settings";
 
 export type ApplyResult = { ok: true; message: string } | { ok: false; error: string };
 
@@ -397,8 +398,11 @@ export async function reworkProposal(
     (operation, index) => !failedIndexes.includes(index),
   );
 
+  const settings = await getSettings().catch(() => null);
+  const businessName = settings?.businessName ?? "el negocio";
+
   const system = [
-    "Eres el agente administrativo de Mycelium Electrónica.",
+    `Eres el agente administrativo de ${businessName}.`,
     "Recibes un lote de operaciones y una lista de las que fallaron, con el motivo.",
     "Devuelve un lote corregido: las operaciones que fallaron deben reescribirse usando solo IDs existentes del contexto o descartarse si no es posible.",
     "Si no puedes corregir una operación, omítela del lote.",

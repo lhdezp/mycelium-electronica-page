@@ -31,7 +31,7 @@ export function SiteHeader({ settings }: { settings: ChromeSettings }) {
         <Link href="/" className="flex min-w-0 items-center gap-3" aria-label="Inicio">
           <Image
             src={settings.logoUrl}
-            alt="Mycelium Electrónica"
+            alt={settings.businessName}
             width={52}
             height={52}
             unoptimized

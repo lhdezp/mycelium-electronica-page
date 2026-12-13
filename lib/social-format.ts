@@ -15,6 +15,8 @@ export type SocialFormatInput = {
   header?: string;
   footer?: string;
   extraHashtags?: string[];
+  /** Brand hashtag without the "#". Omitted or empty adds none. */
+  brandHashtag?: string;
   currency?: string;
   cupPerUsd?: number;
   showUsd?: boolean;
@@ -40,9 +42,10 @@ function bold(text: string, network: SocialNetwork) {
 
 export function buildSocialHashtags(input: SocialFormatInput) {
   const categoryTags = input.items.map((item) => categoryHashtag(item.category));
+  const brand = input.brandHashtag?.trim().replace(/^#/, "");
   const tags = Array.from(
     new Set([
-      "#MyceliumElectronica",
+      brand ? `#${brand}` : "",
       ...categoryTags,
       ...(input.extraHashtags ?? []),
     ]),

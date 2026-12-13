@@ -326,12 +326,12 @@ export function CheckoutClient({
               />
             </div>
             <div>
-              <Label htmlFor="notes">Notas para el taller</Label>
+              <Label htmlFor="notes">Notas para el pedido</Label>
               <Textarea
                 id="notes"
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
-                placeholder="Modelo del equipo, falla, horario de contacto..."
+                placeholder="Detalles, preferencias, horario de contacto..."
                 rows={3}
               />
             </div>
@@ -362,7 +362,7 @@ export function CheckoutClient({
           <p className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-slate-500">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-circuit" />
             El pedido se confirma por WhatsApp. La disponibilidad y el precio final se validan con
-            el taller.
+            el negocio.
           </p>
         </aside>
       </div>

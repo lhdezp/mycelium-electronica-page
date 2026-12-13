@@ -39,41 +39,43 @@ export async function generateMetadata(): Promise<Metadata> {
     ? brandSocialUrl(settings.logoPngUrl)
     : "/og-image.png";
 
+  const title = `${settings.businessName} | ${settings.tagline}`;
+  const description =
+    settings.businessDescription ??
+    `${settings.businessName}: catálogo de productos y servicios, pedidos por WhatsApp.`;
+
   return {
     metadataBase: new URL(siteUrl),
     title: {
-      default: "Mycelium Electrónica | Tecnología que resuelve",
-      template: "%s | Mycelium Electrónica",
+      default: title,
+      template: `%s | ${settings.businessName}`,
     },
-    description:
-      "Taller de electrónica y catálogo de productos y servicios. Diagnóstico preciso, soluciones reales.",
+    description,
     manifest: "/manifest.webmanifest",
     icons: {
       icon: [{ url: iconUrl, type: iconType }],
       apple: [{ url: appleIcon, sizes: "180x180", type: "image/png" }],
     },
     openGraph: {
-      title: "Mycelium Electrónica | Tecnología que resuelve",
-      description:
-        "Reparación, mantenimiento y componentes. Diagnóstico preciso, soluciones reales.",
+      title,
+      description,
       type: "website",
       locale: "es_419",
       url: "/",
-      siteName: "Mycelium Electrónica",
+      siteName: settings.businessName,
       images: [
         {
           url: socialImage,
           width: 1200,
           height: 630,
-          alt: "Mycelium Electrónica",
+          alt: settings.businessName,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: "Mycelium Electrónica | Tecnología que resuelve",
-      description:
-        "Reparación, mantenimiento y componentes. Diagnóstico preciso, soluciones reales.",
+      title,
+      description,
       images: [socialImage],
     },
   };
@@ -94,6 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteChrome
           settings={{
             businessName: settings.businessName,
+            shortName: settings.shortName,
             tagline: settings.tagline,
             whatsapp: settings.whatsapp,
             email: settings.email,

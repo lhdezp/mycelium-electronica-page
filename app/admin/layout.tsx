@@ -5,10 +5,16 @@ import { AdminShell } from "@/components/admin/admin-shell";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: { default: "Administración", template: "%s | Panel Mycelium" },
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSettings();
+  return {
+    title: {
+      default: "Administración",
+      template: `%s | ${settings.shortName}`,
+    },
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const [user, settings] = await Promise.all([requireUser(), getSettings()]);
@@ -16,6 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <AdminShell
       logoUrl={settings.logoUrl}
+      shortName={settings.shortName}
       user={{
         name: user.name,
         username: user.username,

@@ -10,8 +10,8 @@ import { formatPriceFromCup } from "@/lib/money";
 import { createZip, downloadBlob, type ZipFile } from "@/lib/zip";
 import {
   SOCIAL_NETWORKS,
-  SOCIAL_PRESETS,
   type SocialNetwork,
+  type SocialPreset,
 } from "@/lib/social-presets";
 import { slugify } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -40,20 +40,26 @@ function imageExtension(contentType: string) {
 
 export function SocialComposer({
   items,
+  presets,
   defaultHeader,
   defaultFooter,
   defaultHashtags,
   currency,
   cupPerUsd,
   showUsd,
+  brandHashtag,
+  downloadBase,
 }: {
   items: SocialItem[];
+  presets: SocialPreset[];
   defaultHeader: string;
   defaultFooter: string;
   defaultHashtags: string;
   currency: string;
   cupPerUsd: number;
   showUsd: boolean;
+  brandHashtag: string;
+  downloadBase: string;
 }) {
   const [state, formAction, pending] = useActionState(generateSocialAction, initialState);
   const [network, setNetwork] = useState<SocialNetwork>("FACEBOOK");
@@ -78,11 +84,12 @@ export function SocialComposer({
         header,
         footer,
         extraHashtags: hashtags.split(/\s+/).filter(Boolean),
+        brandHashtag,
         currency,
         cupPerUsd,
         showUsd,
       }),
-    [selectedItems, network, header, footer, hashtags, currency, cupPerUsd, showUsd],
+    [selectedItems, network, header, footer, hashtags, brandHashtag, currency, cupPerUsd, showUsd],
   );
 
   const text = state.text ?? preview;
@@ -98,7 +105,7 @@ export function SocialComposer({
 
   function applyPreset(id: string) {
     setPresetId(id);
-    const preset = SOCIAL_PRESETS.find((entry) => entry.id === id);
+    const preset = presets.find((entry) => entry.id === id);
     if (!preset) return;
     setHeader(preset.header);
     setFooter(preset.footer);
@@ -139,7 +146,7 @@ export function SocialComposer({
         }
       }
 
-      downloadBlob(createZip(files), `mycelium-${network.toLowerCase()}.zip`);
+      downloadBlob(createZip(files), `${downloadBase}-${network.toLowerCase()}.zip`);
     } finally {
       setZipping(false);
     }
@@ -172,7 +179,7 @@ export function SocialComposer({
               onChange={(event) => applyPreset(event.target.value)}
             >
               <option value="custom">Personalizado</option>
-              {SOCIAL_PRESETS.map((preset) => (
+              {presets.map((preset) => (
                 <option key={preset.id} value={preset.id}>
                   {preset.name}
                 </option>
@@ -241,7 +248,7 @@ export function SocialComposer({
               setPresetId("custom");
               setHeader(event.target.value);
             }}
-            placeholder="Mycelium Electrónica | Tecnología que resuelve"
+            placeholder={defaultHeader}
           />
         </div>
         <div>

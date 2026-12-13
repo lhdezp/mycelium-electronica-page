@@ -11,6 +11,8 @@ import { CurrencyProvider } from "@/components/currency/currency-provider";
 
 export type ChromeSettings = {
   businessName: string;
+  /** Short display name for compact surfaces (chat, PWA). */
+  shortName: string;
   tagline: string;
   whatsapp: string;
   email: string;

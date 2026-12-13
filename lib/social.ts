@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { resolveProvider } from "@/lib/ai/provider";
 import { formatSocialPost, type SocialFormatItem } from "@/lib/social-format";
 import type { SocialNetwork } from "@/lib/social-presets";
+import { getSettings } from "@/lib/settings";
 
 export type SocialPostInput = {
   itemIds: string[];
@@ -23,7 +24,7 @@ export async function buildSocialPost(input: SocialPostInput) {
       where: { id: { in: input.itemIds }, isActive: true },
       include: { category: true },
     }),
-    db.businessSettings.findUnique({ where: { id: "singleton" } }),
+    getSettings(),
   ]);
 
   const formattedItems: SocialFormatItem[] = items.map((item) => ({
@@ -37,17 +38,15 @@ export async function buildSocialPost(input: SocialPostInput) {
     items: formattedItems,
     network: input.network,
     header:
-      input.header?.trim() ||
-      `${settings?.businessName ?? "Mycelium Electrónica"} | ${
-        settings?.tagline ?? "Tecnología que resuelve."
-      }`,
+      input.header?.trim() || `${settings.businessName} | ${settings.tagline}`,
     footer:
       input.footer?.trim() ||
-      `Consulta disponibilidad por WhatsApp: ${settings?.whatsapp ?? ""}`,
+      `Consulta disponibilidad por WhatsApp: ${settings.whatsapp}`,
     extraHashtags: input.extraHashtags,
-    currency: input.currency ?? settings?.currency ?? "CUP",
-    cupPerUsd: input.cupPerUsd ?? settings?.exchangeRateCupPerUsd ?? 1,
-    showUsd: input.showUsd ?? settings?.showUsdPrices ?? true,
+    brandHashtag: settings.defaultHashtag,
+    currency: input.currency ?? settings.currency,
+    cupPerUsd: input.cupPerUsd ?? settings.exchangeRateCupPerUsd,
+    showUsd: input.showUsd ?? settings.showUsdPrices,
   });
 
   if (!input.aiPolish) return base;
@@ -55,11 +54,16 @@ export async function buildSocialPost(input: SocialPostInput) {
   const provider = await resolveProvider().catch(() => null);
   if (!provider) return base;
 
+  const businessName = settings.businessName;
+  const descriptor = settings.businessDescription
+    ? `, ${settings.businessDescription}`
+    : "";
+
   try {
     const { text } = await generateText({
       model: provider.model,
       system: [
-        "Eres el responsable de redes sociales de Mycelium Electrónica, taller de electrónica.",
+        `Eres el responsable de redes sociales de ${businessName}${descriptor}.`,
         "Reescribe la publicación para redes manteniendo EXACTAMENTE los precios, nombres de productos y datos de contacto.",
         "Respeta el formato de la red social indicada por el usuario (negritas, saltos de línea).",
         "Tono cercano, profesional, sin exageraciones ni promesas falsas. Máximo 900 caracteres.",

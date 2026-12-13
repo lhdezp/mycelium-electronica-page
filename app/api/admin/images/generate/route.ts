@@ -8,6 +8,7 @@ import {
 } from "@/lib/ai/image";
 import { checkRateLimit } from "@/lib/ai/rate-limit";
 import { threadTitle } from "@/lib/chat-title";
+import { getSettings } from "@/lib/settings";
 import {
   toImageChatMessage,
   toImageThreadSummary,
@@ -74,7 +75,12 @@ export async function POST(request: Request) {
   let prompt = instruction;
   let refined = false;
   if (previousPrompt) {
-    const result = await refineImagePrompt({ previousPrompt, instruction });
+    const settings = await getSettings();
+    const result = await refineImagePrompt({
+      previousPrompt,
+      instruction,
+      businessName: settings.businessName,
+    });
     prompt = result.prompt;
     refined = result.refined;
   }

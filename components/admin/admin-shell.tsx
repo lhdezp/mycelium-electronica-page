@@ -87,6 +87,7 @@ export function AdminShell({
   children,
   user,
   logoUrl = "/logo.svg",
+  shortName = "Administración",
 }: {
   children: React.ReactNode;
   user: {
@@ -96,6 +97,7 @@ export function AdminShell({
     permissions: string[];
   };
   logoUrl?: string;
+  shortName?: string;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -164,9 +166,9 @@ export function AdminShell({
     <div className="min-h-screen bg-[#f4f7fa]">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-brand-navy lg:flex">
         <div className="flex h-20 items-center gap-3 border-b border-white/10 px-5">
-          <Image src={logoUrl} alt="Mycelium" width={40} height={40} unoptimized className="h-10 w-10" />
+          <Image src={logoUrl} alt={shortName} width={40} height={40} unoptimized className="h-10 w-10" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-extrabold text-white">Mycelium</p>
+            <p className="truncate text-sm font-extrabold text-white">{shortName}</p>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-green">
               Administración
             </p>
@@ -198,7 +200,7 @@ export function AdminShell({
           />
           <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-brand-navy">
             <div className="flex h-20 items-center justify-between border-b border-white/10 px-5">
-              <span className="text-sm font-extrabold text-white">Mycelium</span>
+              <span className="text-sm font-extrabold text-white">{shortName}</span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}

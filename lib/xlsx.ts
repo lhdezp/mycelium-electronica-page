@@ -20,9 +20,13 @@ function styleHeader(row: ReportRow) {
   row.height = 22;
 }
 
-export async function salesWorkbook(sales: SaleWithRelations[], rangeLabel: string) {
+export async function salesWorkbook(
+  sales: SaleWithRelations[],
+  rangeLabel: string,
+  creator?: string,
+) {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Mycelium Electrónica";
+  workbook.creator = creator || "Catálogo web";
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet("Ventas");
@@ -120,14 +124,14 @@ export async function salesWorkbook(sales: SaleWithRelations[], rangeLabel: stri
   return Buffer.from(buffer);
 }
 
-export async function catalogWorkbook() {
+export async function catalogWorkbook(creator?: string) {
   const items = await db.catalogItem.findMany({
     include: { category: true, inventory: true, images: { orderBy: { sortOrder: "asc" }, take: 1 } },
     orderBy: [{ kind: "asc" }, { name: "asc" }],
   });
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Mycelium Electrónica";
+  workbook.creator = creator || "Catálogo web";
   const sheet = workbook.addWorksheet("Catálogo");
 
   sheet.columns = [

@@ -25,7 +25,9 @@ export function buildWhatsAppMessage(input: {
   const currency = input.currency ?? "CUP";
   const cupPerUsd = input.cupPerUsd && input.cupPerUsd > 0 ? input.cupPerUsd : 1;
   const money = (amount: number) => formatPriceFromCup(amount, currency, cupPerUsd);
-  const header = `Hola ${input.businessName ?? "Mycelium Electrónica"}, quiero confirmar este pedido:`;
+  const header = input.businessName
+    ? `Hola ${input.businessName}, quiero confirmar este pedido:`
+    : "Hola, quiero confirmar este pedido:";
   const rows = input.lines.slice(0, 30).map((line) => {
     const lineTotal = line.unitPrice * line.quantity;
     return `• ${line.quantity} x ${line.name} — ${money(lineTotal)}`;

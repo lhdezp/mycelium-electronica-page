@@ -31,7 +31,7 @@ const trustPoints = [
   {
     icon: ShieldCheck,
     title: "Garantía real",
-    text: "Cada reparación y cada componente sale con garantía y respaldo del taller.",
+    text: "Cada venta sale con garantía y respaldo del negocio.",
   },
   {
     icon: Clock,
@@ -90,7 +90,7 @@ export default async function HomePage() {
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-brand-green/40 bg-brand-green/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-brand-green">
               <Sparkles className="h-3.5 w-3.5" />
-              Taller de electrónica
+              {settings.businessDescription ?? "Productos y servicios"}
             </span>
             <h1 className="text-balance mt-5 max-w-2xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
               {settings.heroTitle}
@@ -152,27 +152,24 @@ export default async function HomePage() {
                   className="h-14 w-14"
                   priority
                 />
-                <Badge tone="green">Servicio técnico</Badge>
+                <Badge tone="green">{settings.shortName}</Badge>
               </div>
               <p className="mt-6 text-sm font-bold uppercase tracking-[0.2em] text-brand-green">
                 {settings.tagline}
               </p>
               <p className="mt-3 text-2xl font-extrabold leading-snug">
-                Reparamos, mejoramos y equipamos tu tecnología.
+                {settings.businessDescription ?? settings.heroSubtitle}
               </p>
-              <ul className="mt-6 space-y-3 text-sm text-slate-300">
-                {[
-                  "Diagnóstico de PC y laptops",
-                  "Reparación de placas y microsoldadura",
-                  "Componentes y accesorios con garantía",
-                  "Mantenimiento preventivo programado",
-                ].map((entry) => (
-                  <li key={entry} className="flex items-start gap-2.5">
-                    <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
-                    {entry}
-                  </li>
-                ))}
-              </ul>
+              {settings.heroBulletins.length > 0 ? (
+                <ul className="mt-6 space-y-3 text-sm text-slate-300">
+                  {settings.heroBulletins.map((entry) => (
+                    <li key={entry} className="flex items-start gap-2.5">
+                      <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
+                      {entry}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
           </div>
         </div>
@@ -208,10 +205,10 @@ export default async function HomePage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-blue">
-              Servicios del taller
+              Servicios
             </p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-brand-navy sm:text-4xl">
-              Lo que hacemos por tu equipo
+              Lo que ofrecemos
             </h2>
           </div>
           <Link
@@ -291,11 +288,12 @@ export default async function HomePage() {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-blue">Nosotros</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-brand-navy sm:text-4xl">
-              Electrónica con criterio técnico y trato directo
+              Sobre {settings.businessName}
             </h2>
             <p className="mt-4 text-sm leading-7 text-slate-600">
               {settings.about ??
-                "Somos un taller de electrónica especializado en reparación, mantenimiento y venta de componentes. Trabajamos con diagnóstico claro, presupuesto sin sorpresas y garantía real."}
+                settings.businessDescription ??
+                `${settings.businessName} te acompaña con atención directa, información clara y respuesta rápida.`}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a
@@ -305,7 +303,7 @@ export default async function HomePage() {
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-navy px-5 text-sm font-bold text-white transition hover:bg-brand-blue"
               >
                 <MessageCircle className="h-4 w-4" />
-                Hablemos de tu equipo
+                Escríbenos por WhatsApp
               </a>
               <Link
                 href="/login"

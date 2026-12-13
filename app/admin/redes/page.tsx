@@ -1,6 +1,9 @@
 import { db } from "@/lib/db";
 import { moneyToNumber } from "@/lib/money";
 import { requirePermission } from "@/lib/auth-helpers";
+import { getSettings } from "@/lib/settings";
+import { slugify } from "@/lib/utils";
+import { buildSocialPresets } from "@/lib/social-presets";
 import { PageHeader } from "@/components/admin/shared";
 import { SocialComposer } from "@/app/admin/redes/social-composer";
 
@@ -16,12 +19,15 @@ export default async function SocialPage() {
       orderBy: [{ isFeatured: "desc" }, { name: "asc" }],
       take: 120,
     }),
-    db.businessSettings.findUnique({ where: { id: "singleton" } }),
+    getSettings(),
   ]);
 
-  const businessName = settings?.businessName ?? "Mycelium Electrónica";
-  const tagline = settings?.tagline ?? "Tecnología que resuelve.";
-  const whatsapp = settings?.whatsapp ?? "";
+  const presets = buildSocialPresets({
+    businessName: settings.businessName,
+    shortName: settings.shortName,
+    tagline: settings.tagline,
+    defaultHashtag: settings.defaultHashtag,
+  });
 
   return (
     <div className="space-y-6">
@@ -39,12 +45,15 @@ export default async function SocialPage() {
           category: item.category?.name ?? "Sin categoría",
           imageUrl: item.images[0]?.url ?? null,
         }))}
-        defaultHeader={`${businessName} | ${tagline}`}
-        defaultFooter={`Consulta disponibilidad por WhatsApp: ${whatsapp}`}
-        defaultHashtags="#MyceliumElectronica"
-        currency={settings?.currency ?? "CUP"}
-        cupPerUsd={settings?.exchangeRateCupPerUsd ?? 1}
-        showUsd={settings?.showUsdPrices ?? true}
+        presets={presets}
+        defaultHeader={`${settings.businessName} | ${settings.tagline}`}
+        defaultFooter={`Consulta disponibilidad por WhatsApp: ${settings.whatsapp}`}
+        defaultHashtags=""
+        brandHashtag={settings.defaultHashtag}
+        downloadBase={slugify(settings.businessName)}
+        currency={settings.currency}
+        cupPerUsd={settings.exchangeRateCupPerUsd}
+        showUsd={settings.showUsdPrices}
       />
     </div>
   );
