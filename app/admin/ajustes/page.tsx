@@ -65,6 +65,55 @@ export default async function SettingsPage() {
               <Label htmlFor="about">Sobre el negocio</Label>
               <Textarea id="about" name="about" rows={4} defaultValue={settings?.about ?? ""} />
             </div>
+            <div>
+              <Label htmlFor="shortName">Nombre corto</Label>
+              <Input
+                id="shortName"
+                name="shortName"
+                defaultValue={settings?.shortName ?? ""}
+                placeholder="Se deriva del nombre si lo dejás vacío"
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                Lo usan el icono de la app y el panel de administración.
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="businessDescription">De qué se ocupa el negocio</Label>
+              <Input
+                id="businessDescription"
+                name="businessDescription"
+                defaultValue={settings?.businessDescription ?? ""}
+                placeholder="Ej: venta de productos y atención al cliente"
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                Una línea. La usan los asistentes de IA para hablar del negocio.
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="defaultHashtag">Hashtag principal</Label>
+              <Input
+                id="defaultHashtag"
+                name="defaultHashtag"
+                defaultValue={settings?.defaultHashtag ?? ""}
+                placeholder="Se deriva del nombre si lo dejás vacío"
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                Se agrega a las publicaciones de redes. Sin el signo “#”.
+              </p>
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="heroBulletins">Puntos destacados</Label>
+              <Textarea
+                id="heroBulletins"
+                name="heroBulletins"
+                rows={4}
+                defaultValue={settings?.heroBulletins ?? ""}
+                placeholder={"Línea por punto, hasta 4"}
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                Se muestran en la portada. Vacío = el bloque no aparece.
+              </p>
+            </div>
           </div>
         </section>
 

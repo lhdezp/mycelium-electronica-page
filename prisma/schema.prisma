@@ -409,6 +409,13 @@ model BusinessSettings {
   logoPublicId  String?
   logoPngUrl    String?
   logoPngPublicId String?
+  // Identity for other installs of the same app: short display name, a one-line
+  // description of what the business does, its brand hashtag and the hero
+  // bullet list (newline separated). All optional, with derived fallbacks.
+  shortName           String?
+  businessDescription String?
+  defaultHashtag      String?
+  heroBulletins       String?
   updatedAt    DateTime @updatedAt
 }
 
