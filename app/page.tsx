@@ -3,12 +3,10 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
-  Clock,
   Cpu,
   HardDrive,
   Laptop,
   MessageCircle,
-  ShieldCheck,
   Sparkles,
   Wrench,
 } from "lucide-react";
@@ -21,47 +19,6 @@ import { AnnouncementSlider } from "@/components/home/announcement-slider";
 import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
-
-const trustPoints = [
-  {
-    icon: BadgeCheck,
-    title: "Diagnóstico claro",
-    text: "Revisamos tu equipo y te explicamos qué tiene antes de intervenir. Sin sorpresas.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Garantía real",
-    text: "Cada venta sale con garantía y respaldo del negocio.",
-  },
-  {
-    icon: Clock,
-    title: "Tiempos concretos",
-    text: "Te damos un plazo estimado y te avisamos cuando el equipo está listo.",
-  },
-  {
-    icon: Cpu,
-    title: "Nivel componente",
-    text: "Microsoldadura, reparación de placas y recuperación de equipos que otros descartan.",
-  },
-];
-
-const steps = [
-  {
-    number: "01",
-    title: "Cuéntanos qué te sucede",
-    text: "Elige el servicio en el catálogo o escríbenos por WhatsApp y armamos el pedido.",
-  },
-  {
-    number: "02",
-    title: "Diagnóstico y presupuesto",
-    text: "Revisamos el equipo, identificamos la falla y te enviamos el presupuesto final.",
-  },
-  {
-    number: "03",
-    title: "Reparación y entrega",
-    text: "Ejecutamos el trabajo, probamos el equipo y coordinamos la entrega con garantía.",
-  },
-];
 
 const categoriesIcons = [Wrench, Laptop, HardDrive, Cpu, Sparkles];
 
@@ -185,22 +142,6 @@ export default async function HomePage() {
         />
       ) : null}
 
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-          {trustPoints.map((point) => (
-            <div key={point.title} className="flex gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-blue/10 text-brand-blue">
-                <point.icon className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-sm font-extrabold text-brand-navy">{point.title}</p>
-                <p className="mt-1 text-xs leading-5 text-slate-500">{point.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <section id="servicios" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -284,47 +225,33 @@ export default async function HomePage() {
       </section>
 
       <section id="nosotros" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-blue">Nosotros</p>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-brand-navy sm:text-4xl">
-              Sobre {settings.businessName}
-            </h2>
-            <p className="mt-4 text-sm leading-7 text-slate-600">
-              {settings.about ??
-                settings.businessDescription ??
-                `${settings.businessName} te acompaña con atención directa, información clara y respuesta rápida.`}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-navy px-5 text-sm font-bold text-white transition hover:bg-brand-blue"
-              >
-                <MessageCircle className="h-4 w-4" />
-                Escríbenos por WhatsApp
-              </a>
-              <Link
-                href="/login"
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-bold text-brand-navy transition hover:border-brand-blue hover:text-brand-blue"
-              >
-                Acceso administración
-              </Link>
-            </div>
+        <div className="max-w-3xl">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-blue">Nosotros</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-brand-navy sm:text-4xl">
+            Sobre {settings.businessName}
+          </h2>
+          <p className="mt-4 text-sm leading-7 text-slate-600">
+            {settings.about ??
+              settings.businessDescription ??
+              `${settings.businessName} te acompaña con atención directa, información clara y respuesta rápida.`}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-navy px-5 text-sm font-bold text-white transition hover:bg-brand-blue"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Escríbenos por WhatsApp
+            </a>
+            <Link
+              href="/login"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 px-5 text-sm font-bold text-brand-navy transition hover:border-brand-blue hover:text-brand-blue"
+            >
+              Acceso administración
+            </Link>
           </div>
-
-          <ol className="grid gap-4 sm:grid-cols-3">
-            {steps.map((step) => (
-              <li key={step.number} className="rounded-2xl border border-slate-200 bg-white p-5">
-                <span className="text-xs font-extrabold tracking-[0.2em] text-brand-circuit">
-                  {step.number}
-                </span>
-                <p className="mt-2 text-sm font-extrabold text-brand-navy">{step.title}</p>
-                <p className="mt-2 text-xs leading-5 text-slate-500">{step.text}</p>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 
