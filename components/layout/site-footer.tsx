@@ -125,7 +125,18 @@ export function SiteFooter({ settings }: { settings: ChromeSettings }) {
       </div>
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>© {new Date().getFullYear()} {settings.businessName}. Todos los derechos reservados.</p>
+          <p>
+            © {new Date().getFullYear()}{" "}
+            <a
+              href="https://github.com/lhdezp"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-brand-green"
+            >
+              lhdezp
+            </a>
+            . Todos los derechos reservados.
+          </p>
           <Link href="/login" className="hover:text-brand-green">
             Acceso administración
           </Link>
