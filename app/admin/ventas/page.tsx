@@ -9,6 +9,7 @@ import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { voidSaleAction } from "@/app/admin/ventas/actions";
+import { InvoiceDownloadButton } from "@/components/admin/invoice-download-button";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -279,25 +280,28 @@ export default async function SalesPage({
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {sale.status === "COMPLETED" &&
-                      canWrite &&
-                      (user.role === "ADMIN" ||
-                        user.locations.some(
-                          (access) => access.id === sale.locationId && access.canWrite,
-                        )) ? (
-                        <ActionForm action={voidSaleAction} successMessage="Venta anulada y stock devuelto.">
-                          <input type="hidden" name="saleId" value={sale.id} />
-                          <ConfirmSubmit
-                            confirmMessage={`¿Anular la venta ${sale.code}? Se devolverá el stock al inventario.`}
-                            pendingLabel="Anulando…"
-                            size="sm"
-                            variant="ghost"
-                            className={cn("text-red-600 hover:bg-red-50")}
-                          >
-                            Anular
-                          </ConfirmSubmit>
-                        </ActionForm>
-                      ) : null}
+                      <div className="flex items-center justify-end gap-2">
+                        <InvoiceDownloadButton saleId={sale.id} saleName={sale.code} size="sm" />
+                        {sale.status === "COMPLETED" &&
+                        canWrite &&
+                        (user.role === "ADMIN" ||
+                          user.locations.some(
+                            (access) => access.id === sale.locationId && access.canWrite,
+                          )) ? (
+                          <ActionForm action={voidSaleAction} successMessage="Venta anulada y stock devuelto.">
+                            <input type="hidden" name="saleId" value={sale.id} />
+                            <ConfirmSubmit
+                              confirmMessage={`¿Anular la venta ${sale.code}? Se devolverá el stock al inventario.`}
+                              pendingLabel="Anulando…"
+                              size="sm"
+                              variant="ghost"
+                              className={cn("text-red-600 hover:bg-red-50")}
+                            >
+                              Anular
+                            </ConfirmSubmit>
+                          </ActionForm>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}

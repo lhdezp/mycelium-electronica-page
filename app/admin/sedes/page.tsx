@@ -135,9 +135,17 @@ export default async function LocationsPage({
                     {location._count.userAccess} usuarios
                   </p>
                 </div>
-                <Badge tone={location.isActive ? "green" : "slate"} className="shrink-0">
-                  {location.isActive ? "Activa" : "Inactiva"}
-                </Badge>
+                <div className="flex flex-col gap-2 shrink-0">
+                  <Badge tone={location.isActive ? "green" : "slate"}>
+                    {location.isActive ? "Activa" : "Inactiva"}
+                  </Badge>
+                  <a
+                    href={`/admin/sedes/${location.id}/analytics`}
+                    className="inline-flex h-7 items-center rounded-lg border border-blue-200 bg-blue-50 px-2 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                  >
+                    Ver análisis
+                  </a>
+                </div>
               </div>
 
               <ActionForm
