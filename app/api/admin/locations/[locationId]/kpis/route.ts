@@ -23,7 +23,13 @@ export async function GET(
 
     const kpis = await getLocationKpis(locationId)
 
-    return NextResponse.json(kpis)
+    return NextResponse.json({
+      salesToday: kpis.salesToday.toNumber(),
+      salesThisMonth: kpis.salesThisMonth.toNumber(),
+      averageTicket: kpis.averageTicket.toNumber(),
+      profitThisMonth: kpis.profitThisMonth.toNumber(),
+      profitMarginThisMonth: kpis.profitMarginThisMonth,
+    })
   } catch (error) {
     console.error('Error fetching location KPIs:', error)
     return NextResponse.json(

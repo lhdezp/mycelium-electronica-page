@@ -72,7 +72,7 @@ export default function LocationAnalyticsPage() {
             }
             categories.set(
               item.categoryName || 'Sin categoría',
-              categories.get(item.categoryName || 'Sin categoría') + item.saleValue
+              categories.get(item.categoryName || 'Sin categoría') + Number(item.saleValue)
             )
           })
 
@@ -91,7 +91,7 @@ export default function LocationAnalyticsPage() {
               .map((item: InventoryItem) => ({
                 name: item.itemName.substring(0, 15),
                 ventas: item.monthlySalesQty,
-                ganancia: parseFloat(item.gainPerUnit.toFixed(2)),
+                ganancia: parseFloat(Number(item.gainPerUnit).toFixed(2)),
               }))
           )
         }
@@ -235,7 +235,7 @@ export default function LocationAnalyticsPage() {
                     <td className="px-4 py-3 font-medium text-gray-900">{item.itemName}</td>
                     <td className="px-4 py-3 text-right text-gray-600">{item.currentStock}</td>
                     <td className="px-4 py-3 text-right font-semibold text-green-600">
-                      ₱{item.gainPerUnit.toFixed(2)}
+                      ₱{Number(item.gainPerUnit).toFixed(2)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <span

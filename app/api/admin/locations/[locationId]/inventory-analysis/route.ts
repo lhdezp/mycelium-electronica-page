@@ -26,7 +26,16 @@ export async function GET(
 
     const analysis = await getInventoryAnalysis(locationId, daysBack)
 
-    return NextResponse.json(analysis)
+    return NextResponse.json(
+      analysis.map((item) => ({
+        ...item,
+        costPerUnit: item.costPerUnit.toNumber(),
+        salePrice: item.salePrice.toNumber(),
+        gainPerUnit: item.gainPerUnit.toNumber(),
+        warehouseValue: item.warehouseValue.toNumber(),
+        saleValue: item.saleValue.toNumber(),
+      }))
+    )
   } catch (error) {
     console.error('Error fetching inventory analysis:', error)
     return NextResponse.json(
