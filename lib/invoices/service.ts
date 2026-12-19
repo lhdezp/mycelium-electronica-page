@@ -1,7 +1,7 @@
 import { db } from '@/lib/db'
 import { Decimal } from '@prisma/client/runtime/library'
 
-interface InvoiceData {
+export interface InvoiceData {
   invoiceNumber: string
   saleCode: string
   date: Date
