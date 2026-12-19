@@ -1,8 +1,8 @@
-import { prisma } from '@/lib/prisma'
+import { db } from '@/lib/db'
 import { Permission } from '@prisma/client'
 
 export async function hasPermission(userId: string, permission: Permission): Promise<boolean> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: userId },
     include: { permissions: true },
   })
@@ -16,7 +16,7 @@ export async function hasPermission(userId: string, permission: Permission): Pro
 }
 
 export async function hasLocationAccess(userId: string, locationId: string, write: boolean = false): Promise<boolean> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: userId },
     include: { locationAccess: true },
   })

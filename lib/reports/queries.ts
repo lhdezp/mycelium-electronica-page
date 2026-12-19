@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma'
+import { db } from '@/lib/db'
 import { Decimal } from '@prisma/client/runtime/library'
 import { startOfDay, endOfDay } from 'date-fns'
 
@@ -26,7 +26,7 @@ export async function getSalesReport(filters: SalesReportFilters): Promise<Sales
   const startDate = startOfDay(filters.startDate)
   const endDate = endOfDay(filters.endDate)
 
-  const saleItems = await prisma.saleItem.findMany({
+  const saleItems = await db.saleItem.findMany({
     where: {
       sale: {
         createdAt: {
@@ -107,7 +107,7 @@ export async function getLocationKpis(locationId: string): Promise<LocationSales
   const monthEnd = endOfDay(now)
 
   // Ventas de hoy
-  const todaySales = await prisma.sale.aggregate({
+  const todaySales = await db.sale.aggregate({
     where: {
       locationId,
       createdAt: { gte: todayStart, lte: todayEnd },
@@ -118,7 +118,7 @@ export async function getLocationKpis(locationId: string): Promise<LocationSales
   })
 
   // Ventas del mes
-  const monthSales = await prisma.sale.aggregate({
+  const monthSales = await db.sale.aggregate({
     where: {
       locationId,
       createdAt: { gte: monthStart, lte: monthEnd },
@@ -178,7 +178,7 @@ export async function getInventoryAnalysis(
   const now = new Date()
   const pastDate = new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000)
 
-  const inventory = await prisma.inventory.findMany({
+  const inventory = await db.inventory.findMany({
     where: { locationId },
     include: {
       item: {
@@ -193,7 +193,7 @@ export async function getInventoryAnalysis(
     if (!inv.item) continue
 
     // Calcular ventas del último mes
-    const monthlySales = await prisma.saleItem.aggregate({
+    const monthlySales = await db.saleItem.aggregate({
       where: {
         itemId: inv.itemId,
         sale: {
@@ -272,7 +272,7 @@ export async function compareItemAcrossLocations(
   itemId: string,
   daysBack: number = 30
 ): Promise<LocationComparison | null> {
-  const item = await prisma.catalogItem.findUnique({
+  const item = await db.catalogItem.findUnique({
     where: { id: itemId },
   })
 
@@ -281,14 +281,14 @@ export async function compareItemAcrossLocations(
   const now = new Date()
   const pastDate = new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000)
 
-  const inventory = await prisma.inventory.findMany({
+  const inventory = await db.inventory.findMany({
     where: { itemId },
     include: { location: true },
   })
 
   const locations = await Promise.all(
     inventory.map(async (inv) => {
-      const sales = await prisma.saleItem.aggregate({
+      const sales = await db.saleItem.aggregate({
         where: {
           itemId,
           sale: {

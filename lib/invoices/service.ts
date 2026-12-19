@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma'
+import { db } from '@/lib/db'
 import { Decimal } from '@prisma/client/runtime/library'
 
 interface InvoiceData {
@@ -39,7 +39,7 @@ export async function generateInvoiceNumber(): Promise<string> {
   const endOfDay = new Date(now)
   endOfDay.setHours(23, 59, 59, 999)
 
-  const count = await prisma.invoice.count({
+  const count = await db.invoice.count({
     where: {
       generatedAt: {
         gte: startOfDay,
@@ -54,7 +54,7 @@ export async function generateInvoiceNumber(): Promise<string> {
 
 export async function createInvoice(saleId: string): Promise<string> {
   // Verificar que no exista factura para esta venta
-  const existing = await prisma.invoice.findUnique({
+  const existing = await db.invoice.findUnique({
     where: { saleId },
   })
 
@@ -64,7 +64,7 @@ export async function createInvoice(saleId: string): Promise<string> {
 
   const invoiceNumber = await generateInvoiceNumber()
 
-  const invoice = await prisma.invoice.create({
+  const invoice = await db.invoice.create({
     data: {
       saleId,
       invoiceNumber,
@@ -75,7 +75,7 @@ export async function createInvoice(saleId: string): Promise<string> {
 }
 
 export async function getInvoiceData(saleId: string): Promise<InvoiceData | null> {
-  const sale = await prisma.sale.findUnique({
+  const sale = await db.sale.findUnique({
     where: { id: saleId },
     include: {
       location: true,
@@ -85,11 +85,11 @@ export async function getInvoiceData(saleId: string): Promise<InvoiceData | null
 
   if (!sale) return null
 
-  const invoice = await prisma.invoice.findUnique({
+  const invoice = await db.invoice.findUnique({
     where: { saleId },
   })
 
-  const settings = await prisma.businessSettings.findUnique({
+  const settings = await db.businessSettings.findUnique({
     where: { id: 'singleton' },
   })
 

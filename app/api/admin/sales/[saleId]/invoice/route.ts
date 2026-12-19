@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { generateInvoicePDF } from '@/lib/invoices/pdf-generator'
-import { prisma } from '@/lib/prisma'
+import { db } from '@/lib/db'
 
 export async function GET(
   req: NextRequest,
@@ -15,7 +15,7 @@ export async function GET(
     }
 
     // Verificar que el usuario pueda acceder a esta venta
-    const sale = await prisma.sale.findUnique({
+    const sale = await db.sale.findUnique({
       where: { id: params.saleId },
     })
 
@@ -26,7 +26,7 @@ export async function GET(
     // Generar PDF
     const pdfBuffer = await generateInvoicePDF(params.saleId)
 
-    return new NextResponse(pdfBuffer, {
+    return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="factura-${sale.code}.pdf"`,

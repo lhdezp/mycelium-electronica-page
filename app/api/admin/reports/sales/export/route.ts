@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
 
     const fileName = `reporte-ventas-${new Date().toISOString().split('T')[0]}.xlsx`
 
-    return new NextResponse(excelBuffer, {
+    return new NextResponse(new Uint8Array(excelBuffer), {
       headers: {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'Content-Disposition': `attachment; filename="${fileName}"`,
