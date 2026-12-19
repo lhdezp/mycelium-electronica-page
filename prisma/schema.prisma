@@ -227,6 +227,7 @@ model CatalogItem {
   saleItems      SaleItem[]
   stockMovements StockMovement[]
   discountGroups DiscountGroupItem[]
+  priceHistory   PriceHistory[]
 
   @@index([kind, isActive])
   @@index([categoryId])
@@ -327,6 +328,7 @@ model Sale {
   user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
   items          SaleItem[]
   stockMovements StockMovement[]
+  invoice        Invoice?
 
   @@index([locationId, createdAt])
   @@index([userId, createdAt])
@@ -403,15 +405,10 @@ model BusinessSettings {
   showUsdPrices Boolean @default(true)
   timezone     String   @default("America/Argentina/Buenos_Aires")
   aiEnabled    Boolean  @default(false)
-  // Brand logos: the vector one is used on the site, the raster one feeds the
-  // surfaces that reject SVG (favicon, Apple touch icon, PWA icons, OG/Twitter).
   logoUrl       String?
   logoPublicId  String?
   logoPngUrl    String?
   logoPngPublicId String?
-  // Identity for other installs of the same app: short display name, a one-line
-  // description of what the business does, its brand hashtag and the hero
-  // bullet list (newline separated). All optional, with derived fallbacks.
   shortName           String?
   businessDescription String?
   defaultHashtag      String?
@@ -423,8 +420,6 @@ model AiProviderConfig {
   id                String     @id @default(cuid())
   provider          AiProvider
   label             String
-  // Solo para proveedores compatibles con la API de OpenAI: cuando está
-  // presente, el cliente apunta acá en lugar de https://api.openai.com/v1.
   baseUrl           String?
   apiKeyCipher      String?
   apiKeyIv          String?
@@ -463,10 +458,6 @@ model AiModel {
   @@index([configId, capability, isDefault])
 }
 
-// Catálogo de modelos que el proveedor ofrece. Se sincroniza desde la API al
-// registrar o actualizar un proveedor. `AiModel` sigue siendo "lo que usas".
-// Se indexa por configuración y no por proveedor: dos configuraciones de la
-// misma familia (OpenAI oficial + un compatible) tienen listados distintos.
 model AiModelCatalog {
   id         String            @id @default(cuid())
   configId   String
@@ -633,6 +624,33 @@ model SyncReceipt {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+model PriceHistory {
+  id        String   @id @default(cuid())
+  itemId    String
+  priceOld  Decimal  @db.Decimal(12, 2)
+  priceNew  Decimal  @db.Decimal(12, 2)
+  costOld   Decimal  @db.Decimal(12, 2)
+  costNew   Decimal  @db.Decimal(12, 2)
+  changedAt DateTime @default(now())
+
+  item CatalogItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, changedAt])
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  saleId        String   @unique
+  invoiceNumber String   @unique
+  generatedAt   DateTime @default(now())
+  pdfPath       String?
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+  @@index([invoiceNumber])
 }
 
 model RateLimit {
