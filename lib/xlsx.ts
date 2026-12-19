@@ -1,10 +1,15 @@
 import "server-only";
 import ExcelJS from "exceljs";
-import type { Sale, SaleItem, Location, User } from "@prisma/client";
+import type { Sale, SaleItem, Location, User, StockMovement, CatalogItem, Inventory, Category } from "@prisma/client";
 import { db } from "@/lib/db";
 import { cupToUsd, moneyToNumber } from "@/lib/money";
 
 type SaleWithRelations = Sale & { location: Location; user: User; items: SaleItem[] };
+type MovementWithRelations = StockMovement & {
+  item: { id: string; name: string; sku: string };
+  location: { id: string; name: string };
+  user: { id: string; name: string };
+};
 
 const BRAND_NAVY = "FF0C2235";
 
@@ -297,4 +302,281 @@ export async function importCatalogWorkbook(buffer: ArrayBuffer): Promise<Import
   }
 
   return summary;
+}
+
+/**
+ * Inventory export workbook with stock levels by location.
+ */
+export async function inventoryWorkbook(
+  locationIds?: string[] | null,
+  creator?: string,
+) {
+  const [locations, products] = await Promise.all([
+    db.location.findMany({
+      where: locationIds
+        ? { isActive: true, id: { in: locationIds } }
+        : { isActive: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+    db.catalogItem.findMany({
+      where: { kind: "PRODUCT", isActive: true },
+      include: {
+        category: { select: { id: true, name: true } },
+        inventory: {
+          where: locationIds
+            ? { locationId: { in: locationIds } }
+            : { location: { isActive: true } },
+          include: { location: { select: { id: true, name: true } } },
+        },
+      },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = creator || "Catálogo web";
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet("Inventario");
+
+  const columns = [
+    { header: "SKU", key: "sku", width: 18 },
+    { header: "Producto", key: "name", width: 34 },
+    { header: "Categoría", key: "category", width: 20 },
+    { header: "Precio", key: "price", width: 14 },
+    { header: "Costo", key: "cost", width: 14 },
+    { header: "Stock total", key: "totalStock", width: 14 },
+    { header: "Mínimo total", key: "totalMin", width: 14 },
+    { header: "Estado", key: "status", width: 12 },
+  ];
+
+  // Add location columns dynamically
+  for (const loc of locations) {
+    columns.push({ header: loc.name, key: `loc_${loc.id}`, width: 14 });
+  }
+
+  sheet.columns = columns;
+  styleHeader(sheet.getRow(1));
+
+  for (const item of products) {
+    const totalStock = item.inventory.reduce((sum, inv) => sum + inv.quantity, 0);
+    const totalMin = item.inventory.reduce((sum, inv) => sum + inv.minQuantity, 0);
+    const isLow = totalStock <= totalMin;
+
+    const rowData: Record<string, ExcelJS.CellValue> = {
+      sku: item.sku,
+      name: item.name,
+      category: item.category?.name ?? "Sin categoría",
+      price: moneyToNumber(item.price),
+      cost: moneyToNumber(item.cost),
+      totalStock,
+      totalMin,
+      status: isLow ? "BAJO" : "OK",
+    };
+
+    for (const loc of locations) {
+      const inv = item.inventory.find((i) => i.locationId === loc.id);
+      rowData[`loc_${loc.id}`] = inv?.quantity ?? 0;
+    }
+
+    const row = sheet.addRow(rowData);
+    row.getCell("price").numFmt = '"$"#,##0.00';
+    row.getCell("cost").numFmt = '"$"#,##0.00';
+    if (isLow) {
+      row.getCell("status").fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFFF9800" },
+      };
+    }
+  }
+
+  sheet.autoFilter = { from: "A1", to: `${String.fromCharCode(64 + columns.length)}1` };
+
+  // Summary sheet
+  const summary = workbook.addWorksheet("Resumen");
+  summary.addRow(["Reporte de Inventario"]).font = { bold: true, size: 16, color: { argb: BRAND_NAVY } };
+  summary.addRow(["Generado", new Date().toLocaleDateString("es-419")]);
+  summary.addRow([]);
+
+  const header = summary.addRow(["Sede", "Productos", "Unidades", "Bajo mínimo"]);
+  styleHeader(header);
+
+  for (const loc of locations) {
+    const locItems = products.filter((p) => p.inventory.some((i) => i.locationId === loc.id));
+    const locUnits = locItems.reduce(
+      (sum, p) => sum + (p.inventory.find((i) => i.locationId === loc.id)?.quantity ?? 0),
+      0,
+    );
+    const lowCount = locItems.filter((p) => {
+      const inv = p.inventory.find((i) => i.locationId === loc.id);
+      return inv && inv.quantity <= inv.minQuantity;
+    }).length;
+
+    summary.addRow([loc.name, locItems.length, locUnits, lowCount]);
+  }
+
+  summary.columns = [{ width: 24 }, { width: 12 }, { width: 12 }, { width: 14 }];
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
+}
+
+/**
+ * Stock movement history export.
+ */
+export async function movementsWorkbook(
+  movements: MovementWithRelations[],
+  rangeLabel: string,
+  creator?: string,
+) {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = creator || "Catálogo web";
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet("Movimientos");
+
+  sheet.columns = [
+    { header: "Fecha", key: "date", width: 20 },
+    { header: "Tipo", key: "type", width: 14 },
+    { header: "Sede", key: "location", width: 20 },
+    { header: "Producto", key: "product", width: 30 },
+    { header: "SKU", key: "sku", width: 18 },
+    { header: "Cantidad", key: "quantity", width: 12 },
+    { header: "Usuario", key: "user", width: 22 },
+    { header: "Motivo", key: "reason", width: 40 },
+    { header: "Referencia", key: "reference", width: 20 },
+  ];
+  styleHeader(sheet.getRow(1));
+
+  const typeLabels: Record<string, string> = {
+    PURCHASE: "Compra",
+    SALE: "Venta",
+    ADJUSTMENT: "Ajuste",
+    TRANSFER: "Transferencia",
+    RETURN: "Devolución",
+  };
+
+  for (const mov of movements) {
+    sheet.addRow({
+      date: new Intl.DateTimeFormat("es-419", {
+        dateStyle: "short",
+        timeStyle: "short",
+      }).format(mov.createdAt),
+      type: typeLabels[mov.type] ?? mov.type,
+      location: mov.location.name,
+      product: mov.item.name,
+      sku: mov.item.sku,
+      quantity: mov.quantity,
+      user: mov.user.name,
+      reason: mov.reason ?? "",
+      reference: mov.reference ?? "",
+    });
+  }
+
+  sheet.autoFilter = { from: "A1", to: "I1" };
+
+  // Summary by type
+  const summary = workbook.addWorksheet("Resumen");
+  summary.addRow(["Reporte de Movimientos"]).font = { bold: true, size: 16, color: { argb: BRAND_NAVY } };
+  summary.addRow(["Período", rangeLabel]);
+  summary.addRow([]);
+
+  const header = summary.addRow(["Tipo", "Operaciones", "Unidades movidas"]);
+  styleHeader(header);
+
+  const byType = new Map<string, { count: number; units: number }>();
+  for (const mov of movements) {
+    const entry = byType.get(mov.type) ?? { count: 0, units: 0 };
+    entry.count += 1;
+    entry.units += Math.abs(mov.quantity);
+    byType.set(mov.type, entry);
+  }
+
+  for (const [type, data] of byType) {
+    summary.addRow([typeLabels[type] ?? type, data.count, data.units]);
+  }
+
+  summary.columns = [{ width: 20 }, { width: 14 }, { width: 18 }];
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
+}
+
+/**
+ * Product sales ranking export (full list, no limit).
+ */
+export async function productSalesWorkbook(
+  items: Array<{
+    id: string | null;
+    name: string;
+    sku: string;
+    kind: string;
+    categoryId: string | null;
+    categoryName: string | null;
+    quantity: number;
+    total: number;
+    salesCount: number;
+  }>,
+  rangeLabel: string,
+  creator?: string,
+) {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = creator || "Catálogo web";
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet("Productos vendidos");
+
+  sheet.columns = [
+    { header: "Ranking", key: "rank", width: 10 },
+    { header: "SKU", key: "sku", width: 18 },
+    { header: "Producto", key: "name", width: 34 },
+    { header: "Tipo", key: "kind", width: 12 },
+    { header: "Categoría", key: "category", width: 20 },
+    { header: "Unidades", key: "quantity", width: 12 },
+    { header: "Facturado", key: "total", width: 16 },
+    { header: "Operaciones", key: "salesCount", width: 14 },
+    { header: "Precio unitario prom.", key: "avgPrice", width: 18 },
+  ];
+  styleHeader(sheet.getRow(1));
+
+  items.forEach((item, index) => {
+    const row = sheet.addRow({
+      rank: index + 1,
+      sku: item.sku,
+      name: item.name,
+      kind: item.kind === "SERVICE" ? "SERVICIO" : "PRODUCTO",
+      category: item.categoryName ?? "Sin categoría",
+      quantity: item.quantity,
+      total: item.total,
+      salesCount: item.salesCount,
+      avgPrice: item.quantity > 0 ? item.total / item.quantity : 0,
+    });
+    row.getCell("total").numFmt = '"$"#,##0.00';
+    row.getCell("avgPrice").numFmt = '"$"#,##0.00';
+  });
+
+  sheet.autoFilter = { from: "A1", to: "I1" };
+
+  // Summary
+  const summary = workbook.addWorksheet("Resumen");
+  summary.addRow(["Ranking de Productos"]).font = { bold: true, size: 16, color: { argb: BRAND_NAVY } };
+  summary.addRow(["Período", rangeLabel]);
+  summary.addRow([]);
+
+  const totalUnits = items.reduce((sum, i) => sum + i.quantity, 0);
+  const totalRevenue = items.reduce((sum, i) => sum + i.total, 0);
+  const productCount = items.filter((i) => i.kind === "PRODUCT").length;
+  const serviceCount = items.filter((i) => i.kind === "SERVICE").length;
+
+  summary.addRow(["Total productos", productCount]);
+  summary.addRow(["Total servicios", serviceCount]);
+  summary.addRow(["Unidades vendidas", totalUnits]);
+  summary.addRow(["Facturación total", totalRevenue]).getCell(2).numFmt = '"$"#,##0.00';
+
+  summary.columns = [{ width: 20 }, { width: 16 }];
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
 }
