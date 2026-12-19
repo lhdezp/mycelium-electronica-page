@@ -5,9 +5,10 @@ import { db } from '@/lib/db'
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { saleId: string } }
+  { params }: { params: Promise<{ saleId: string }> }
 ) {
   try {
+    const { saleId } = await params
     const session = await auth()
     
     if (!session?.user) {
@@ -16,7 +17,7 @@ export async function GET(
 
     // Verificar que el usuario pueda acceder a esta venta
     const sale = await db.sale.findUnique({
-      where: { id: params.saleId },
+      where: { id: saleId },
     })
 
     if (!sale) {
@@ -24,7 +25,7 @@ export async function GET(
     }
 
     // Generar PDF
-    const pdfBuffer = await generateInvoicePDF(params.saleId)
+    const pdfBuffer = await generateInvoicePDF(saleId)
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {

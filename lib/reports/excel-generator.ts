@@ -35,9 +35,9 @@ export async function generateSalesReportExcel(options: ExcelReportOptions): Pro
     '% de ganancia',
   ])
 
-  headerRow.font = { bold: true, color: { rgb: 'FFFFFF' } }
-  headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { rgb: '0387D1' } }
-  headerRow.alignment = { horizontal: 'center', vertical: 'center' }
+  headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+  headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0387D1' } }
+  headerRow.alignment = { horizontal: 'center', vertical: 'middle' }
 
   // Datos
   for (const item of report) {
@@ -97,7 +97,7 @@ export async function generateSalesReportExcel(options: ExcelReportOptions): Pro
     for (let j = 1; j <= 8; j++) {
       const cell = totalRow.getCell(j)
       cell.font = { bold: true }
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { rgb: 'E8F5E9' } }
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F5E9' } }
       if (j >= 5 && j <= 7) {
         cell.numFmt = '#,##0.00'
       }

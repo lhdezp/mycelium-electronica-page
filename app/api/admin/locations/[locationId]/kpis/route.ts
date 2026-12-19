@@ -5,9 +5,10 @@ import { hasLocationAccess } from '@/lib/auth/permissions'
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { locationId: string } }
+  { params }: { params: Promise<{ locationId: string }> }
 ) {
   try {
+    const { locationId } = await params
     const session = await auth()
     
     if (!session?.user) {
@@ -15,12 +16,12 @@ export async function GET(
     }
 
     // Verificar acceso a la sede
-    const hasAccess = await hasLocationAccess(session.user.id, params.locationId)
+    const hasAccess = await hasLocationAccess(session.user.id, locationId)
     if (!hasAccess) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const kpis = await getLocationKpis(params.locationId)
+    const kpis = await getLocationKpis(locationId)
 
     return NextResponse.json(kpis)
   } catch (error) {
