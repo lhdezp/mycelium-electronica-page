@@ -19,7 +19,7 @@ type SaleItem = {
   stock: number;
 };
 
-type Line = { itemId: string; quantity: number };
+type Line = { itemId: string; quantity: number; intake: boolean };
 type PricingStatus = "idle" | "loading" | "ready" | "error";
 
 const initialState: SaleFormState = {};
@@ -142,8 +142,14 @@ export function SaleForm({
           line.itemId === itemId ? { ...line, quantity: line.quantity + 1 } : line,
         );
       }
-      return [...current, { itemId, quantity: 1 }];
+      return [...current, { itemId, quantity: 1, intake: false }];
     });
+  }
+
+  function toggleIntake(itemId: string, intake: boolean) {
+    setLines((current) =>
+      current.map((line) => (line.itemId === itemId ? { ...line, intake } : line)),
+    );
   }
 
   function updateQuantity(itemId: string, quantity: number) {
@@ -220,6 +226,20 @@ export function SaleForm({
                           ? ` · stock ${stockMap[item.id] ?? 0}`
                           : ""}
                       </p>
+                      {item.kind === "SERVICE" ? (
+                        <label
+                          className="mt-1 inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-slate-600"
+                          title="El equipo ingresa a la sede y la prestación queda pendiente hasta finalizarla"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={line.intake}
+                            onChange={(event) => toggleIntake(line.itemId, event.target.checked)}
+                            className="h-3.5 w-3.5 rounded border-slate-300 text-brand-blue"
+                          />
+                          Servicio de ingreso
+                        </label>
+                      ) : null}
                     </div>
                     <div className="flex shrink-0 items-center rounded-lg border border-slate-200">
                       <button

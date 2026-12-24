@@ -48,6 +48,18 @@ type BootstrapData = {
     endsAt: string | null;
     itemIds: string[];
   }[];
+  serviceOrders: {
+    id: string;
+    locationId: string;
+    itemName: string;
+    sku: string;
+    quantity: number;
+    customerName: string | null;
+    customerPhone: string | null;
+    saleCode: string;
+    createdByName: string;
+    createdAt: string;
+  }[];
 };
 
 export async function cacheBootstrap() {
@@ -59,16 +71,23 @@ export async function cacheBootstrap() {
   const db = offlineDb();
   await db.transaction(
     "rw",
-    [db.locations, db.catalog, db.inventory, db.prices, db.discounts, db.meta],
+    [db.locations, db.catalog, db.inventory, db.prices, db.discounts, db.serviceOrders, db.meta],
     async () => {
       await db.locations.clear();
       await db.catalog.clear();
       await db.inventory.clear();
       await db.prices.clear();
       await db.discounts.clear();
+      await db.serviceOrders.clear();
 
       await db.locations.bulkPut(data.locations);
       await db.catalog.bulkPut(data.items);
+      await db.serviceOrders.bulkPut(
+        (data.serviceOrders ?? []).map((entry) => ({
+          ...entry,
+          createdAt: new Date(entry.createdAt).getTime(),
+        })),
+      );
       await db.inventory.bulkPut(
         data.inventory.map((entry) => ({
           key: `${entry.locationId}:${entry.itemId}`,

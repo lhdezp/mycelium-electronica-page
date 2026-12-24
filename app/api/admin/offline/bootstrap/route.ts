@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { canAny, getCurrentUser } from "@/lib/auth-helpers";
+import { can, canAny, getCurrentUser } from "@/lib/auth-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +25,10 @@ export async function GET() {
   );
 
   const locationIds = writable.map((location) => location.id);
+  const canSell = can(user, "SALES_WRITE");
   const now = new Date();
 
-  const [items, inventory, prices, discounts] = await Promise.all([
+  const [items, inventory, prices, discounts, serviceOrders] = await Promise.all([
     db.catalogItem.findMany({
       where: { isActive: true },
       include: { category: true },
@@ -47,6 +48,17 @@ export async function GET() {
       include: { items: { select: { itemId: true } } },
       orderBy: { priority: "desc" },
     }),
+    canSell
+      ? db.serviceOrder.findMany({
+          where: { locationId: { in: locationIds }, status: "PENDING" },
+          include: {
+            item: { select: { name: true, sku: true } },
+            sale: { select: { code: true } },
+            createdBy: { select: { name: true } },
+          },
+          orderBy: { createdAt: "asc" },
+        })
+      : Promise.resolve([]),
   ]);
 
   return Response.json({
@@ -88,6 +100,18 @@ export async function GET() {
       startsAt: group.startsAt ? group.startsAt.toISOString() : null,
       endsAt: group.endsAt ? group.endsAt.toISOString() : null,
       itemIds: group.items.map((entry) => entry.itemId),
+    })),
+    serviceOrders: serviceOrders.map((order) => ({
+      id: order.id,
+      locationId: order.locationId,
+      itemName: order.item?.name ?? "Servicio",
+      sku: order.item?.sku ?? "",
+      quantity: order.quantity,
+      customerName: order.customerName,
+      customerPhone: order.customerPhone,
+      saleCode: order.sale.code,
+      createdByName: order.createdBy.name,
+      createdAt: order.createdAt.toISOString(),
     })),
   });
 }

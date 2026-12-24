@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { priceCart, type CartRequestLine } from "@/lib/cart-pricing";
 import { moneyToNumber } from "@/lib/money";
 
+export type SaleRequestLine = CartRequestLine & { intake?: boolean };
+
 export type SaleInput = {
   locationId: string;
   userId: string;
@@ -13,7 +15,7 @@ export type SaleInput = {
   paymentMethod?: "CASH" | "TRANSFER" | "CARD" | "OTHER";
   notes?: string | null;
   clientOperationId?: string | null;
-  items: CartRequestLine[];
+  items: SaleRequestLine[];
 };
 
 export type SaleResult =
@@ -35,6 +37,14 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
   // Price against the selected location so stock checks match what will be decremented.
   const pricing = await priceCart(input.items, input.locationId);
   if (pricing.lines.length === 0) return { ok: false, reason: "missing_items" };
+
+  // Only services can be intake orders; the flag is ignored for products.
+  const intakeItemIds = new Set(
+    input.items.filter((line) => line.intake === true).map((line) => line.itemId),
+  );
+  const intakeLines = pricing.lines.filter(
+    (line) => line.kind === "SERVICE" && intakeItemIds.has(line.itemId),
+  );
 
   const settings = await db.businessSettings
     .findUnique({
@@ -94,6 +104,20 @@ export async function createSale(input: SaleInput): Promise<SaleResult> {
           },
         },
       });
+
+      if (intakeLines.length > 0) {
+        await tx.serviceOrder.createMany({
+          data: intakeLines.map((line) => ({
+            locationId: input.locationId,
+            saleId: sale.id,
+            itemId: line.itemId,
+            quantity: line.quantity,
+            customerName: input.customerName ?? null,
+            customerPhone: input.customerPhone ?? null,
+            createdById: input.userId,
+          })),
+        });
+      }
 
       for (const line of pricing.lines) {
         if (line.kind !== "PRODUCT") continue;
@@ -179,6 +203,13 @@ export async function voidSale(saleId: string, userId: string) {
       data: { status: "VOID" },
     });
     if (claimed.count === 0) return null;
+
+    // Pending intake services are cancelled with the sale; already finished
+    // ones stay as history.
+    await tx.serviceOrder.updateMany({
+      where: { saleId: sale.id, status: "PENDING" },
+      data: { status: "CANCELLED" },
+    });
 
     for (const item of sale.items) {
       if (item.kind !== "PRODUCT" || !item.itemId) continue;

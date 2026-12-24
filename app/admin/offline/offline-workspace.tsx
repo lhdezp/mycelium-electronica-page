@@ -16,6 +16,7 @@ import {
   ShoppingCart,
   Trash2,
   WifiOff,
+  Wrench,
 } from "lucide-react";
 import {
   offlineDb,
@@ -24,6 +25,7 @@ import {
   type CachedInventory,
   type CachedLocation,
   type CachedPrice,
+  type CachedServiceOrder,
   type PendingOperation,
 } from "@/lib/offline/db";
 import {
@@ -42,12 +44,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 
-type SaleLine = { itemId: string; quantity: number };
+type SaleLine = { itemId: string; quantity: number; intake: boolean };
 
 const operationLabels: Record<PendingOperation["type"], string> = {
   SALE: "Venta",
   STOCK_ADJUSTMENT: "Ajuste de stock",
   VOID_SALE: "Anulación de venta",
+  FINISH_SERVICE_ORDER: "Finalizar servicio",
 };
 
 export function OfflineWorkspace({
@@ -62,7 +65,9 @@ export function OfflineWorkspace({
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [locationId, setLocationId] = useState("");
-  const [tab, setTab] = useState<"SALE" | "STOCK">(canSell ? "SALE" : "STOCK");
+  const [tab, setTab] = useState<"SALE" | "STOCK" | "SERVICE_ORDERS">(
+    canSell ? "SALE" : "STOCK",
+  );
 
   // Per-operation pending flags: prevent double-enqueuing while an operation
   // is being saved locally (and, when online, synced right after).
@@ -71,6 +76,7 @@ export function OfflineWorkspace({
   const [syncing, setSyncing] = useState(false);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [voidingId, setVoidingId] = useState<string | null>(null);
+  const [finishingServiceId, setFinishingServiceId] = useState<string | null>(null);
 
   const [saleQuery, setSaleQuery] = useState("");
   const [lines, setLines] = useState<SaleLine[]>([]);
@@ -104,6 +110,32 @@ export function OfflineWorkspace({
     () => offlineDb().operations.orderBy("createdAt").reverse().toArray(),
     [],
     [] as PendingOperation[],
+  );
+  const cachedServiceOrders = useLiveQuery(
+    () => offlineDb().serviceOrders.orderBy("createdAt").toArray(),
+    [],
+    [] as CachedServiceOrder[],
+  );
+
+  const finishingIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const operation of operations) {
+      if (operation.type !== "FINISH_SERVICE_ORDER") continue;
+      // Hide the cached order while the finish is queued, conflicting, or
+      // synced but not yet refreshed from the server.
+      if (operation.status === "failed") continue;
+      const id = operation.payload.serviceOrderId;
+      if (typeof id === "string") ids.add(id);
+    }
+    return ids;
+  }, [operations]);
+
+  const visibleServiceOrders = useMemo(
+    () =>
+      cachedServiceOrders.filter(
+        (order) => order.locationId === locationId && !finishingIds.has(order.id),
+      ),
+    [cachedServiceOrders, finishingIds, locationId],
   );
 
   const inventoryMap = useMemo(
@@ -245,8 +277,14 @@ export function OfflineWorkspace({
           line.itemId === item.id ? { ...line, quantity: line.quantity + 1 } : line,
         );
       }
-      return [...currentLines, { itemId: item.id, quantity: 1 }];
+      return [...currentLines, { itemId: item.id, quantity: 1, intake: false }];
     });
+  }
+
+  function toggleIntake(itemId: string, intake: boolean) {
+    setLines((current) =>
+      current.map((line) => (line.itemId === itemId ? { ...line, intake } : line)),
+    );
   }
 
   function setLineQuantity(itemId: string, quantity: number) {
@@ -270,12 +308,17 @@ export function OfflineWorkspace({
     if (!canSell || !locationId || pricing.lines.length === 0 || savingSale) return;
     setSavingSale(true);
     try {
-      const payloadItems = pricing.lines.map((line) => ({
-        itemId: line.itemId,
-        quantity: line.quantity,
-        unitPrice: line.unitPrice,
-        discount: line.discount,
-      }));
+      const payloadItems = pricing.lines.map((line) => {
+        const item = itemMap.get(line.itemId);
+        const selected = lines.find((entry) => entry.itemId === line.itemId);
+        return {
+          itemId: line.itemId,
+          quantity: line.quantity,
+          unitPrice: line.unitPrice,
+          discount: line.discount,
+          intake: item?.kind === "SERVICE" && selected?.intake === true ? true : undefined,
+        };
+      });
 
       await enqueueOperation("SALE", {
         locationId,
@@ -351,6 +394,22 @@ export function OfflineWorkspace({
       if (online) await doSync();
     } finally {
       setVoidingId(null);
+    }
+  }
+
+  async function finishCachedServiceOrder(order: CachedServiceOrder) {
+    if (!canSell || finishingServiceId) return;
+    setFinishingServiceId(order.id);
+    try {
+      await enqueueOperation("FINISH_SERVICE_ORDER", { serviceOrderId: order.id });
+      setMessage(
+        online
+          ? "Servicio finalizado. Sincronizando…"
+          : "Finalización guardada localmente. Se sincroniza al reconectar.",
+      );
+      if (online) await doSync();
+    } finally {
+      setFinishingServiceId(null);
     }
   }
 
@@ -455,26 +514,41 @@ export function OfflineWorkspace({
             ))}
           </Select>
         </div>
-        {canSell && canAdjust ? (
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={tab === "SALE" ? "navy" : "outline"}
-              onClick={() => setTab("SALE")}
-            >
-              <ShoppingCart className="h-4 w-4" />
-              Venta
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={tab === "STOCK" ? "navy" : "outline"}
-              onClick={() => setTab("STOCK")}
-            >
-              <Boxes className="h-4 w-4" />
-              Inventario
-            </Button>
+        {canSell || canAdjust ? (
+          <div className="flex flex-wrap gap-2">
+            {canSell ? (
+              <Button
+                type="button"
+                size="sm"
+                variant={tab === "SALE" ? "navy" : "outline"}
+                onClick={() => setTab("SALE")}
+              >
+                <ShoppingCart className="h-4 w-4" />
+                Venta
+              </Button>
+            ) : null}
+            {canAdjust ? (
+              <Button
+                type="button"
+                size="sm"
+                variant={tab === "STOCK" ? "navy" : "outline"}
+                onClick={() => setTab("STOCK")}
+              >
+                <Boxes className="h-4 w-4" />
+                Inventario
+              </Button>
+            ) : null}
+            {canSell ? (
+              <Button
+                type="button"
+                size="sm"
+                variant={tab === "SERVICE_ORDERS" ? "navy" : "outline"}
+                onClick={() => setTab("SERVICE_ORDERS")}
+              >
+                <Wrench className="h-4 w-4" />
+                Servicios en taller ({visibleServiceOrders.length})
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -545,6 +619,22 @@ export function OfflineWorkspace({
                               ? ` · stock ${stockFor(item.id)}`
                               : ""}
                           </p>
+                          {item.kind === "SERVICE" ? (
+                            <label
+                              className="mt-1 inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-slate-600"
+                              title="El equipo ingresa a la sede y la prestación queda pendiente hasta finalizarla"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={line.intake}
+                                onChange={(event) =>
+                                  toggleIntake(line.itemId, event.target.checked)
+                                }
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-brand-blue"
+                              />
+                              Servicio de ingreso
+                            </label>
+                          ) : null}
                         </div>
                         <div className="flex shrink-0 items-center rounded-lg border border-slate-200">
                           <button
@@ -771,6 +861,66 @@ export function OfflineWorkspace({
                 </tbody>
               </table>
             </div>
+          )}
+        </div>
+      ) : null}
+
+      {tab === "SERVICE_ORDERS" && canSell ? (
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-100 px-5 py-4">
+            <h2 className="flex items-center gap-2 text-sm font-extrabold text-brand-navy">
+              <Wrench className="h-4 w-4 text-brand-blue" />
+              Servicios en taller · {selectedLocation?.name ?? "Sede"}
+            </h2>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Prestaciones con ingreso de equipo pendientes en esta sede. Al finalizar, la
+              operación se sincroniza con el servidor.
+            </p>
+          </div>
+          {visibleServiceOrders.length === 0 ? (
+            <p className="px-5 py-10 text-center text-sm text-slate-500">
+              No hay servicios pendientes en esta sede.
+            </p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {visibleServiceOrders.map((order) => (
+                <li
+                  key={order.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-brand-navy">
+                      {order.itemName}
+                      {order.quantity > 1 ? ` · ${order.quantity}x` : ""}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {order.customerName ?? "Sin cliente"}
+                      {order.customerPhone ? ` · ${order.customerPhone}` : ""}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {order.saleCode} ·{" "}
+                      {new Intl.DateTimeFormat("es-419", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      }).format(order.createdAt)}{" "}
+                      · {order.createdByName}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => finishCachedServiceOrder(order)}
+                    disabled={finishingServiceId !== null}
+                  >
+                    {finishingServiceId === order.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : null}
+                    {finishingServiceId === order.id ? "Finalizando…" : "Marcar finalizado"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       ) : null}

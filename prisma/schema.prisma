@@ -60,6 +60,12 @@ enum DiscountType {
   FIXED
 }
 
+enum ServiceOrderStatus {
+  PENDING
+  FINISHED
+  CANCELLED
+}
+
 enum AiProvider {
   OPENAI
   OPENROUTER
@@ -126,6 +132,9 @@ model User {
   agentThreads    AgentThread[]
   imageThreads    ImageThread[]
 
+  serviceOrdersCreated  ServiceOrder[] @relation("ServiceOrderCreatedBy")
+  serviceOrdersFinished ServiceOrder[] @relation("ServiceOrderFinishedBy")
+
   @@index([role])
 }
 
@@ -155,6 +164,7 @@ model Location {
   stockMovements StockMovement[]
   sales          Sale[]
   userAccess     LocationAccess[]
+  serviceOrders  ServiceOrder[]
 
   @@index([isActive])
 }
@@ -228,6 +238,7 @@ model CatalogItem {
   stockMovements StockMovement[]
   discountGroups DiscountGroupItem[]
   priceHistory   PriceHistory[]
+  serviceOrders  ServiceOrder[]
 
   @@index([kind, isActive])
   @@index([categoryId])
@@ -329,6 +340,7 @@ model Sale {
   items          SaleItem[]
   stockMovements StockMovement[]
   invoice        Invoice?
+  serviceOrders  ServiceOrder[]
 
   @@index([locationId, createdAt])
   @@index([userId, createdAt])
@@ -658,4 +670,29 @@ model RateLimit {
   windowStart DateTime
   count       Int      @default(1)
   updatedAt   DateTime @updatedAt
+}
+
+model ServiceOrder {
+  id            String             @id @default(cuid())
+  locationId    String
+  saleId        String
+  itemId        String?
+  quantity      Int                @default(1)
+  customerName  String?
+  customerPhone String?
+  status        ServiceOrderStatus @default(PENDING)
+  createdById   String
+  finishedById  String?
+  finishedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  location   Location     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  sale       Sale         @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  item       CatalogItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  createdBy  User         @relation("ServiceOrderCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  finishedBy User?        @relation("ServiceOrderFinishedBy", fields: [finishedById], references: [id], onDelete: SetNull)
+
+  @@index([locationId, status, createdAt])
+  @@index([saleId])
 }

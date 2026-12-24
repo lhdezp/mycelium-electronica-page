@@ -4,6 +4,7 @@ import { getCurrentUser, can, canWriteLocation } from "@/lib/auth-helpers";
 import { syncSchema } from "@/lib/validation";
 import { adjustStock } from "@/lib/inventory";
 import { createSale, voidSale } from "@/lib/sales";
+import { finishServiceOrder } from "@/lib/service-orders";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -164,6 +165,59 @@ export async function POST(request: Request) {
         operationId: operation.operationId,
         status: "synced",
         result: { saleId: sale.id, code: sale.code, status: "VOID" },
+      });
+      continue;
+    }
+
+    if (operation.type === "FINISH_SERVICE_ORDER") {
+      if (!can(user, "SALES_WRITE")) {
+        results.push({
+          operationId: operation.operationId,
+          status: "error",
+          error: "No tienes permiso para finalizar servicios.",
+        });
+        continue;
+      }
+
+      const order = await db.serviceOrder.findUnique({
+        where: { id: operation.payload.serviceOrderId },
+        select: { id: true, locationId: true },
+      });
+      if (!order) {
+        results.push({
+          operationId: operation.operationId,
+          status: "error",
+          error: "El servicio ya no existe.",
+        });
+        continue;
+      }
+      if (!canWriteLocation(user, order.locationId)) {
+        results.push({
+          operationId: operation.operationId,
+          status: "error",
+          error: "No tienes permiso de escritura en esa sede.",
+        });
+        continue;
+      }
+
+      const finished = await finishServiceOrder(order.id, user.id);
+      if (!finished.ok) {
+        results.push({
+          operationId: operation.operationId,
+          status: "error",
+          error:
+            finished.reason === "cancelled"
+              ? "La venta asociada fue anulada; el servicio quedó cancelado."
+              : "El servicio ya no existe.",
+        });
+        continue;
+      }
+
+      // Idempotent like VOID_SALE: no receipt needed, retries converge to FINISHED.
+      results.push({
+        operationId: operation.operationId,
+        status: "synced",
+        result: { serviceOrderId: order.id, status: "FINISHED" },
       });
       continue;
     }

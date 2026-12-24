@@ -67,6 +67,7 @@ export const saleSchema = z.object({
         quantity: z.coerce.number().int().min(1),
         unitPrice: z.coerce.number().min(0),
         discount: z.coerce.number().min(0).default(0),
+        intake: z.boolean().optional(),
       }),
     )
     .min(1),
@@ -96,6 +97,11 @@ export const syncSchema = z.object({
           operationId: z.string().min(8),
           type: z.literal("VOID_SALE"),
           payload: z.object({ saleId: z.string().min(1) }),
+        }),
+        z.object({
+          operationId: z.string().min(8),
+          type: z.literal("FINISH_SERVICE_ORDER"),
+          payload: z.object({ serviceOrderId: z.string().min(1) }),
         }),
       ]),
     )

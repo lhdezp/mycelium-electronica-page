@@ -2,7 +2,11 @@
 
 import Dexie, { type Table } from "dexie";
 
-export type PendingOperationType = "STOCK_ADJUSTMENT" | "SALE" | "VOID_SALE";
+export type PendingOperationType =
+  | "STOCK_ADJUSTMENT"
+  | "SALE"
+  | "VOID_SALE"
+  | "FINISH_SERVICE_ORDER";
 
 export type PendingOperation = {
   operationId: string;
@@ -62,6 +66,19 @@ export type CachedDiscount = {
   itemIds: string[];
 };
 
+export type CachedServiceOrder = {
+  id: string;
+  locationId: string;
+  itemName: string;
+  sku: string;
+  quantity: number;
+  customerName: string | null;
+  customerPhone: string | null;
+  saleCode: string;
+  createdByName: string;
+  createdAt: number;
+};
+
 export type MetaEntry = { key: string; value: unknown };
 
 class MyceliumOfflineDB extends Dexie {
@@ -72,6 +89,7 @@ class MyceliumOfflineDB extends Dexie {
   prices!: Table<CachedPrice, string>;
   discounts!: Table<CachedDiscount, string>;
   meta!: Table<MetaEntry, string>;
+  serviceOrders!: Table<CachedServiceOrder, string>;
 
   constructor() {
     super("mycelium-offline");
@@ -111,6 +129,18 @@ class MyceliumOfflineDB extends Dexie {
       .upgrade(async (tx) => {
         await tx.table("meta").delete("lastBootstrap");
       });
+    // v4: cache pending intake service orders per branch so they can be
+    // finished offline.
+    this.version(4).stores({
+      operations: "operationId, status, type, createdAt",
+      catalog: "id, name, sku, kind",
+      inventory: "key, locationId, itemId",
+      locations: "id",
+      prices: "key, locationId, itemId",
+      discounts: "id",
+      meta: "key",
+      serviceOrders: "id, locationId, createdAt",
+    });
   }
 }
 

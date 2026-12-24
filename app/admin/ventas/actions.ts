@@ -22,7 +22,7 @@ export async function createSaleAction(
       return { error: "No tienes permiso de escritura en esa sede." };
     }
 
-    let items: { itemId: string; quantity: number }[] = [];
+    let items: { itemId: string; quantity: number; intake: boolean }[] = [];
     try {
       const parsed = JSON.parse(String(formData.get("items") ?? "[]"));
       if (!Array.isArray(parsed)) throw new Error("invalid");
@@ -30,6 +30,7 @@ export async function createSaleAction(
         .map((entry) => ({
           itemId: String(entry?.itemId ?? ""),
           quantity: Math.max(1, Math.trunc(Number(entry?.quantity ?? 0) || 0)),
+          intake: entry?.intake === true,
         }))
         .filter((entry) => entry.itemId && entry.quantity > 0);
     } catch {
@@ -72,6 +73,7 @@ export async function createSaleAction(
 
     revalidatePath("/admin/ventas");
     revalidatePath("/admin/inventario");
+    revalidatePath("/admin/servicios");
     revalidatePath("/admin");
     return { ok: `Venta ${result.code} registrada por ${formatMoney(result.total)}.` };
   } catch (error) {
@@ -94,6 +96,7 @@ export async function voidSaleAction(formData: FormData): Promise<ActionResult> 
   await voidSale(saleId, user.id);
   revalidatePath("/admin/ventas");
   revalidatePath("/admin/inventario");
+  revalidatePath("/admin/servicios");
   revalidatePath("/admin");
   return ok("Venta anulada y stock devuelto.");
 }

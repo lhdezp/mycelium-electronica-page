@@ -26,6 +26,7 @@ import {
   Tags,
   Truck,
   Users,
+  Wrench,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,7 @@ const groups: { label: string; items: NavItem[] }[] = [
       { href: "/admin/sedes", label: "Sedes", icon: Building2, permission: "LOCATIONS_MANAGE" },
       { href: "/admin/inventario", label: "Inventario", icon: Boxes, permission: "INVENTORY_READ" },
       { href: "/admin/ventas", label: "Ventas", icon: ShoppingCart, permission: "SALES_READ" },
+      { href: "/admin/servicios", label: "Servicios en taller", icon: Wrench, permission: "SALES_READ" },
       { href: "/admin/offline", label: "Modo offline", icon: CloudOff, permissions: ["INVENTORY_WRITE", "SALES_WRITE"], reload: true },
       { href: "/admin/reportes", label: "Reportes", icon: ChartBar, permission: "REPORTS_READ" },
       { href: "/admin/reportes/avanzado", label: "Reportes avanzados", icon: ChartBar, permission: "REPORTS_READ" },
