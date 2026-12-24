@@ -179,6 +179,18 @@ pnpm db:seed      # seed de datos
 pnpm db:studio    # Prisma Studio
 ```
 
+## Servicios en taller
+
+- Al registrar una venta, cada línea de servicio puede marcarse como **de ingreso**:
+  en la misma transacción se crea una prestación pendiente (`ServiceOrder`) asociada a
+  la sede, la venta y el cliente.
+- `/admin/servicios` lista las prestaciones por sede (requiere `SALES_READ`; para
+  marcarlas como finalizadas, `SALES_WRITE` y permiso de escritura en la sede).
+- Anular una venta cancela sus prestaciones pendientes; las ya finalizadas se conservan
+  como historial. Finalizar una prestación registra `AuditLog` y es idempotente.
+- En modo offline, las ventas con servicios de ingreso y la finalización de
+  prestaciones se encolan y sincronizan en `/api/sync` (`FINISH_SERVICE_ORDER`).
+
 ## Permisos del panel
 
 El admin puede crear usuarios y sedes y otorgar permisos granulares. Un usuario
