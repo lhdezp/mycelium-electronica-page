@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requirePermission, requireAdminRole } from "@/lib/auth-helpers";
 import { ADMIN_ONLY_PERMISSIONS } from "@/lib/permissions";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { revokeMobileSessionsForUser } from "@/lib/mobile-auth/sessions";
 
 const PERMISSIONS = [
   "CATALOG_READ",
@@ -134,6 +135,7 @@ export async function updateUserAction(formData: FormData): Promise<ActionResult
     if (taken) return fail("Ese nombre de usuario ya está en uso.");
   }
 
+  const passwordChanged = password.length >= 8;
   await db.user.update({
     where: { id },
     data: {
@@ -141,9 +143,15 @@ export async function updateUserAction(formData: FormData): Promise<ActionResult
       username,
       role,
       isActive,
-      ...(password.length >= 8 ? { passwordHash: await bcrypt.hash(password, 12) } : {}),
+      ...(passwordChanged ? { passwordHash: await bcrypt.hash(password, 12) } : {}),
     },
   });
+
+  // Deactivating a user or changing their password immediately invalidates
+  // every mobile session (refresh tokens and their access tokens).
+  if (!isActive || passwordChanged) {
+    await revokeMobileSessionsForUser(id);
+  }
 
   await db.userPermission.deleteMany({ where: { userId: id } });
   if (permissions.length > 0) {
@@ -191,6 +199,7 @@ export async function deleteUserAction(formData: FormData): Promise<ActionResult
   if (target.role === "ADMIN") requireAdminRole(admin);
 
   await db.user.update({ where: { id }, data: { isActive: false } });
+  await revokeMobileSessionsForUser(id);
 
   await db.auditLog.create({
     data: {

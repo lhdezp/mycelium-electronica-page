@@ -77,8 +77,10 @@ modifica un administrador existente.
 | --- | --- |
 | `DB_DATABASE_URL_POOLED` | Conexión *pooled* (`pooled.db.prisma.io`) para el Prisma Client (runtime). Obligatoria. |
 | `DB_DATABASE_URL` | Conexión *direct* (`db.prisma.io`) para `db:deploy`, migraciones y Prisma Studio. Obligatoria. |
-| `AUTH_SECRET` | Secreto de Auth.js (obligatorio). Genera uno con `npx auth secret` u `openssl rand -base64 33`. |
+| `AUTH_SECRET` | Secreto de Auth.js (obligatorio). Genera uno con `npx auth secret` u `openssl rand -base64 33`. También firma los access tokens de la API móvil cuando `MOBILE_AUTH_SECRET` está vacío. |
 | `AUTH_TRUST_HOST` | `true` para producción. |
+| `MOBILE_AUTH_SECRET` | Opcional. Secreto propio para firmar los access tokens móviles (mínimo 32 caracteres); si está vacío se reutiliza `AUTH_SECRET`. |
+| `MOBILE_MIN_APP_VERSION` | Opcional. Versión mínima de la app móvil aceptada (semver; por defecto `1.0.0`). |
 | `ENCRYPTION_KEY` | 32 bytes en base64 para cifrar claves de IA (`openssl rand -base64 32`). Es la única variable de IA: los proveedores y modelos se configuran desde `/admin/ia`. |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp público con código de país (p. ej. `54911...`). |
 | `NEXT_PUBLIC_CUP_PER_USD` | Equivalencia inicial de CUP por 1 USD (fallback; se configura en Ajustes). |

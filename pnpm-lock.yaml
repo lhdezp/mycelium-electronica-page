@@ -238,6 +238,9 @@ importers:
       exceljs:
         specifier: 4.4.0
         version: 4.4.0
+      jose:
+        specifier: 6.3.0
+        version: 6.3.0
       lucide-react:
         specifier: 1.88.0
         version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
