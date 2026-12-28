@@ -8,6 +8,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { updateSettingsAction } from "@/app/admin/ajustes/actions";
 import { LogoUploadField } from "@/app/admin/ajustes/logo-upload-field";
+import { DEFAULT_BRANDING, normalizeHexColor } from "@/lib/branding";
 
 export const dynamic = "force-dynamic";
 
@@ -113,6 +114,46 @@ export default async function SettingsPage() {
               <p className="mt-1 text-[11px] text-slate-400">
                 Se muestran en la portada. Vacío = el bloque no aparece.
               </p>
+            </div>
+          </div>
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+              Colores de marca
+            </h3>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Los usa la app móvil para el tema, la pantalla de carga y el descubrimiento del negocio.
+            </p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="brandPrimary">Color primario</Label>
+                <input
+                  id="brandPrimary"
+                  name="brandPrimary"
+                  type="color"
+                  defaultValue={normalizeHexColor(settings?.brandPrimary, DEFAULT_BRANDING.primary)}
+                  className="mt-1 h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="brandAccent">Color de acento</Label>
+                <input
+                  id="brandAccent"
+                  name="brandAccent"
+                  type="color"
+                  defaultValue={normalizeHexColor(settings?.brandAccent, DEFAULT_BRANDING.accent)}
+                  className="mt-1 h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="brandNavy">Color oscuro</Label>
+                <input
+                  id="brandNavy"
+                  name="brandNavy"
+                  type="color"
+                  defaultValue={normalizeHexColor(settings?.brandNavy, DEFAULT_BRANDING.navy)}
+                  className="mt-1 h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
+                />
+              </div>
             </div>
           </div>
         </section>

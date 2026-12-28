@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
+import { DEFAULT_BRANDING, normalizeHexColor } from "@/lib/branding";
 
 export type PublicSettings = {
   businessName: string;
@@ -34,6 +35,10 @@ export type PublicSettings = {
   showUsdPrices: boolean;
   timezone: string;
   aiEnabled: boolean;
+  /** Brand palette exposed to the mobile app (hex colors). */
+  brandPrimary: string;
+  brandAccent: string;
+  brandNavy: string;
 };
 
 const fallback: PublicSettings = {
@@ -60,6 +65,9 @@ const fallback: PublicSettings = {
   showUsdPrices: true,
   timezone: "America/Argentina/Buenos_Aires",
   aiEnabled: false,
+  brandPrimary: DEFAULT_BRANDING.primary,
+  brandAccent: DEFAULT_BRANDING.accent,
+  brandNavy: DEFAULT_BRANDING.navy,
 };
 
 /** Parses the newline-separated hero bullet list, capping it at four entries. */
@@ -132,6 +140,9 @@ export const getSettings = cache(async (): Promise<PublicSettings> => {
     showUsdPrices: settings.showUsdPrices,
     timezone: settings.timezone,
     aiEnabled: settings.aiEnabled,
+    brandPrimary: normalizeHexColor(settings.brandPrimary, DEFAULT_BRANDING.primary),
+    brandAccent: normalizeHexColor(settings.brandAccent, DEFAULT_BRANDING.accent),
+    brandNavy: normalizeHexColor(settings.brandNavy, DEFAULT_BRANDING.navy),
   };
 });
 

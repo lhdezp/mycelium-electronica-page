@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { ok, fail, type ActionResult } from "@/lib/action-result";
 import { uploadImageBuffer, destroyImage, isCloudinaryConfigured } from "@/lib/cloudinary";
+import { DEFAULT_BRANDING, normalizeHexColor } from "@/lib/branding";
 
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 const LOGO_FOLDER = "mycelium/brand";
@@ -189,6 +190,9 @@ export async function updateSettingsAction(formData: FormData): Promise<ActionRe
     businessDescription: get("businessDescription") || null,
     defaultHashtag: get("defaultHashtag").replace(/^#/, "") || null,
     heroBulletins: get("heroBulletins") || null,
+    brandPrimary: normalizeHexColor(get("brandPrimary"), DEFAULT_BRANDING.primary),
+    brandAccent: normalizeHexColor(get("brandAccent"), DEFAULT_BRANDING.accent),
+    brandNavy: normalizeHexColor(get("brandNavy"), DEFAULT_BRANDING.navy),
     logoUrl: logo.url,
     logoPublicId: logo.publicId,
     logoPngUrl: logoPng.url,
