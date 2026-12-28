@@ -131,6 +131,7 @@ model User {
   generatedAssets GeneratedAsset[]
   agentThreads    AgentThread[]
   imageThreads    ImageThread[]
+  mobileSessions  MobileSession[]
 
   serviceOrdersCreated  ServiceOrder[] @relation("ServiceOrderCreatedBy")
   serviceOrdersFinished ServiceOrder[] @relation("ServiceOrderFinishedBy")
@@ -425,6 +426,9 @@ model BusinessSettings {
   businessDescription String?
   defaultHashtag      String?
   heroBulletins       String?
+  brandPrimary        String   @default("#0387D1")
+  brandAccent         String   @default("#81CF5F")
+  brandNavy           String   @default("#0C2235")
   updatedAt    DateTime @updatedAt
 }
 
@@ -670,6 +674,31 @@ model RateLimit {
   windowStart DateTime
   count       Int      @default(1)
   updatedAt   DateTime @updatedAt
+}
+
+// Refresh-token session used by the mobile API (Bearer tokens). Each login
+// starts a token family; rotating a refresh token revokes the previous row and
+// links it through replacedBySessionId so reuse can be detected.
+model MobileSession {
+  id                  String    @id @default(cuid())
+  userId              String
+  familyId            String
+  refreshTokenHash    String    @unique
+  deviceLabel         String?
+  platform            String?
+  appVersion          String?
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  replacedBySessionId String?
+  lastUsedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@index([expiresAt])
 }
 
 model ServiceOrder {
