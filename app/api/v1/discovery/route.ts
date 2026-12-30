@@ -1,3 +1,4 @@
+import { absoluteAssetUrl as absoluteUrl } from "@/lib/api/v1/assets";
 import { apiJson, handleApi } from "@/lib/api/v1/http";
 import {
   ACCESS_TOKEN_TTL_SECONDS,
@@ -8,18 +9,6 @@ import {
 import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
-
-/** Resolves relative asset paths (e.g. /logo.svg) against the request origin. */
-function absoluteUrl(value: string | null, origin: string): string | null {
-  if (!value) return null;
-  try {
-    const resolved = new URL(value, origin);
-    if (resolved.protocol !== "https:" && resolved.protocol !== "http:") return null;
-    return resolved.toString();
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Public discovery endpoint. The mobile app calls it before saving a
